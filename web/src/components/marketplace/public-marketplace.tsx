@@ -474,7 +474,7 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
         </div>
       </header>
 
-      <section className="public-hero" id="top"><div className="public-hero-inner"><div className="public-hero-copy"><span className="public-kicker"><span />{t("FREIGHT MARKETPLACE · MOROCCO")}</span><h1>{t("Find the right truck")} {t("for your next load.")}</h1><p>{t("Compare available carriers, plan your shipment and book when you’re ready.")}</p><div className="public-trust-row"><span><ShieldCheck size={16} />{t("Verified carrier profiles")}</span><i /> <span><Navigation size={15} />{t("Routes across Morocco")}</span></div></div></div></section>
+      <section className="public-hero" id="top"><div className="public-hero-inner"><div className="public-hero-copy"><span className="public-kicker"><span />{t("FREIGHT MARKETPLACE · MOROCCO")}</span><h1>{t("Find the right truck")} {t("for your next load.")}</h1><div className="public-trust-row"><span><ShieldCheck size={16} />{t("Verified carrier profiles")}</span><i /> <span><Navigation size={15} />{t("Routes across Morocco")}</span></div></div></div></section>
 
       <div className="public-content">
         <section className="marketplace-grid" id="find-truck" aria-label={t("Search for freight trucks")}>
