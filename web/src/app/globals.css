@@ -27,6 +27,11 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
+html[lang="ar"] { direction: rtl; }
+html[lang="ar"] body { font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif; line-height: 1.55; }
+html[lang="ar"] * { letter-spacing: normal; }
+html[dir="rtl"] svg.lucide-arrow-right,
+html[dir="rtl"] svg.lucide-arrow-left { transform: scaleX(-1); }
 button, input, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 a { color: inherit; text-decoration: none; }
@@ -626,6 +631,25 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .language-toggle button:hover { background: #f1f7f5; color: var(--teal); }
 .language-toggle button.language-active { background: var(--teal-tint); color: var(--teal); }
 
+/* Arabic layout */
+html[dir="rtl"] .sidebar { inset: 0 0 0 auto; border-right: 0; border-left: 1px solid #e5ece9; }
+html[dir="rtl"] .dashboard-main { margin-right: 252px; margin-left: 0; }
+html[dir="rtl"] .sidebar-admin .nav-item { text-align: right; }
+html[dir="rtl"] .workspace-switcher > svg,
+html[dir="rtl"] .sidebar-profile > svg { margin-right: auto; margin-left: 0; }
+html[dir="rtl"] .nav-count { margin-right: auto; margin-left: 0; }
+html[dir="rtl"] .notification-dot { right: auto; left: 7px; }
+html[dir="rtl"] .notice-popover { right: auto; left: -10px; }
+html[dir="rtl"] .shipment-table { text-align: right; }
+html[dir="rtl"] .shipment-table th:first-child,
+html[dir="rtl"] .shipment-table td:first-child { padding-right: 17px; padding-left: 9px; }
+html[dir="rtl"] .public-toast { right: auto; left: 24px; padding: 11px 10px 11px 15px; }
+html[dir="rtl"] .public-faq-list summary { padding-right: 15px; padding-left: 38px; }
+html[dir="rtl"] .public-faq-list summary::after { right: auto; left: 15px; }
+html[dir="rtl"] .public-route-cards small { text-align: left; }
+html[dir="rtl"] input[type="email"],
+html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
+
 /* Rich public marketplace pages */
 .public-value-section, .public-routes-section, .public-faq-section { margin: 0 2px; padding: 28px 0; border-top: 1px solid #dfe7e3; }
 .public-section-heading { max-width: 630px; margin-bottom: 17px; }
@@ -858,4 +882,21 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .functional-earnings-total strong { font-size: 25px; }
   .functional-alert { align-items: flex-start; flex-wrap: wrap; }
   .functional-alert .button { margin-left: 0; }
+}
+
+@media (max-width: 1180px) {
+  html[dir="rtl"] .dashboard-main { margin-right: 224px; margin-left: 0; }
+}
+@media (max-width: 800px) {
+  html[dir="rtl"] .sidebar { transform: translateX(105%); }
+  html[dir="rtl"] .sidebar.sidebar-open { transform: translateX(0); }
+  html[dir="rtl"] .dashboard-main { margin-right: 0; margin-left: 0; }
+  html[dir="rtl"] .topbar-actions { margin-right: auto; margin-left: 0; }
+  html[dir="rtl"] .verification-banner .text-action { margin-right: 27px; margin-left: 0; }
+  html[dir="rtl"] .functional-card-price > strong { align-self: flex-end; }
+}
+@media (max-width: 560px) {
+  html[dir="rtl"] .public-header-actions { margin-right: auto; margin-left: 0; }
+  html[dir="rtl"] .public-toast { right: 12px; left: 12px; padding-inline: 10px; }
+  html[dir="rtl"] .no-truck-results > button { margin-right: 48px; margin-left: 0; }
 }
