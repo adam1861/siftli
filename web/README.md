@@ -1,6 +1,14 @@
 # Siftli Web
 
-The Siftli MVP is one responsive web app. Guests land on a freight search page with GPS-assisted pickup, cargo details, and sample truck matches. Booking prompts for a shipper sign-in or sign-up. Clients can also open the shipper, carrier, and Siftli admin demo workspaces from the public page.
+Siftli is a bilingual freight marketplace web app for Morocco. French is the default language. The public search is open to guests; a shipper signs in or creates an account to send a shipment request.
+
+## Workspaces
+
+- **Shipper:** create and track shipment requests, compare carrier offers, accept, decline or counter, and view confirmed bookings.
+- **Carrier:** register trucks and availability, upload private verification documents, quote compatible requests, respond to shipper counters, and update booked trips.
+- **Admin:** review carrier profiles and documents, monitor shipment/offer/booking records, and manage the cost assumptions used by price estimates.
+
+All marketplace records are stored in Supabase and protected with row-level security. Carrier records become visible in public search after an admin approves the carrier. A booking is created when a shipper accepts an offer or a carrier accepts the shipper's counter-offer. Settlement happens outside Siftli for this MVP.
 
 ## Run locally
 
@@ -9,46 +17,51 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). Copy `.env.example` to `.env.local` and add the Siftli Supabase project URL and publishable key.
 
-Copy `.env.example` to `.env.local` and add the Siftli Supabase project URL and publishable key. Real shipper sign-up, sign-in, sign-out, and booking-request persistence require these values.
+## Price estimates
 
-## Current foundation
-
-- Next.js App Router and TypeScript
-- Tailwind CSS with Siftli design tokens
-- Supabase Auth with cookie-based sessions for browser and server use
-- Supabase migration for account profiles, row-protected shipment requests, and private carrier-document policies
-- Zod shipment input schema
-- Lucide icons and reusable button styles
-- Public freight search with OpenStreetMap, browser geolocation, route and cargo inputs, and sample carrier results
-- Responsive shipper, carrier and admin workspaces with dedicated Overview, Shipments/Loads, Offers, Pricing, Fleet, Earnings, Verification, and Profile pages where relevant
-- Working local demo flows for creating shipments, reviewing and accepting/countering offers, managing trucks and availability, reviewing carriers, updating operations statuses, and editing sample settings
-
-Shipper accounts and booking requests use Supabase when the project environment variables are configured. Truck matches and indicative prices remain sample values, and carrier/admin workspaces still use local demo data. Booking requests are saved to the signed-in shipper’s account; they do not contact a carrier or take payment.
+Prices use editable diesel, fuel-use, driver, vehicle, toll, loading, margin and platform-fee assumptions stored in Supabase. Route length is a city-to-city estimate adjusted by a road factor; it is not truck navigation. Carriers provide the offer that a shipper approves.
 
 ## Supabase setup
 
-The remote project `siftli` is connected to this app (project ref `tkjoymqtpbbfbjcyriul`). Its URL and publishable key are already in the local, git-ignored `.env.local` file. `.env.example` is a template for other machines.
+The Supabase project is `siftli` (project ref `tkjoymqtpbbfbjcyriul`). Its URL and publishable key are configured in local `.env.local` and Vercel. Do not use a service-role key in the browser.
 
-The initial migration in `supabase/migrations/20261018125828_siftli_mvp_core.sql` has been applied in the Dashboard SQL editor. It creates `profiles` and `shipments`, enables RLS, adds profile creation on signup, and adds four user-scoped carrier-document policies. The private `carrier-documents` bucket is already created with a 10 MB limit and PDF, JPEG, and PNG allowed. Email/password sign-up is enabled with email confirmation, and `http://localhost:3000/auth/callback` is allow-listed. Custom SMTP is not configured yet; Supabase's default sender only delivers to project organization members and currently allows 2 emails per hour, so client email confirmations need SMTP before wider onboarding.
+Apply migrations in order:
 
-The schema was applied before the Supabase CLI was authenticated, so the remote CLI migration history has not been initialized. Before the next `db push`, authenticate and link the CLI, then register this already-applied migration:
+1. `supabase/migrations/20261018125828_siftli_mvp_core.sql`
+2. `supabase/migrations/20261018135440_marketplace_workflows.sql`
+
+Both migrations are applied to the remote project. The second migration adds the live carrier, offers, bookings, events, private document metadata and pricing workflows. The Supabase CLI has not been authenticated in this workspace, so `supabase migration list` will not yet show the Dashboard-applied migrations until the CLI is linked and its history is repaired.
+
+The project was configured in the Dashboard before the Supabase CLI was authenticated. Before using `supabase db push`, authenticate and link the CLI, then register both migrations as already applied:
 
 ```bash
 npx supabase login
 npx supabase link --project-ref tkjoymqtpbbfbjcyriul
-npx supabase migration repair --status applied 20261018125828 --linked
+npx supabase migration repair --status applied 20261018125828 20261018135440 --linked
 ```
 
-After that, create future changes as migration files and apply them with `npx supabase db push`. The CLI link may ask for the database password. The browser app only uses the publishable key; it does not use the database password or a service-role/secret key.
+Email/password signup is enabled with email confirmation. The production Site URL is `https://siftli-xi.vercel.app`; both local and production `/auth/callback` URLs are allowed. Custom SMTP has not been configured. Supabase's default sender is limited to organization members and two emails per hour, so public email-confirmation delivery requires SMTP.
 
-Only shipper sign-up/sign-in and shipment-request persistence are live in this MVP. Carrier and admin workspaces still use local demo data, and truck matches/prices are illustrative rather than live carrier inventory or quotes.
+### Provision the first admin
+
+Admin access cannot be self-assigned through the app. After creating an account for the trusted operations user, run this once in the Dashboard SQL Editor, replacing the email:
+
+```sql
+update public.profiles as profile
+set role = 'admin'
+from auth.users as account
+where profile.id = account.id
+  and lower(account.email) = lower('operations@example.com');
+```
+
+Then sign in through the app; the account opens the admin workspace based on its saved profile role.
 
 ## Vercel deployment
 
-The `siftli` Next.js project is deployed to [https://siftli-xi.vercel.app](https://siftli-xi.vercel.app) in the Paris (`cdg1`) region. The public Supabase URL and publishable key are configured in Vercel for production, preview, and development. This app is the `web` directory in the private `adam1861/siftli` GitHub repository; Vercel should use `web` as its Root Directory. Pushes to `main` deploy to production, and other branches create preview deployments.
+The `siftli` Next.js project is deployed to [https://siftli-xi.vercel.app](https://siftli-xi.vercel.app) in Paris (`cdg1`). The app is the `web` directory in the private `adam1861/siftli` GitHub repository; Vercel uses `web` as its Root Directory. Pushes to `main` deploy to production; other branches create previews.
 
-Supabase Auth still has `http://localhost:3000` as its Site URL and only the local callback URL in its redirect allow-list. Before production sign-ups can return to the deployed app, update the Site URL to `https://siftli-xi.vercel.app` and add `https://siftli-xi.vercel.app/auth/callback` to Redirect URLs. Custom SMTP remains unconfigured, as noted above.
+The production Supabase URL and publishable key are configured in Vercel for production, preview and development. Auth redirects point to the production domain and `/auth/callback`.
 
-The visual identity and palette are documented in the repository-level [`brand.md`](../brand.md). The production logo mark is `public/brand/siftli-mark.svg`.
+The brand identity is documented in the repository-level [`brand.md`](../brand.md). The logo mark is `public/brand/siftli-mark.svg`.
