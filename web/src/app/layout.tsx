@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import { LanguageProvider } from "@/lib/language";
+import "./globals.css";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  title: "Siftli | Trouvez un transporteur",
+  description:
+    "Trouvez un camion adapté au Maroc, comparez les transporteurs et réservez votre expédition.",
+  icons: {
+    icon: "/icon.svg",
+  },
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="fr" className={`${geistSans.variable} ${geistMono.variable}`}>
+      <body><LanguageProvider>{children}</LanguageProvider></body>
+    </html>
+  );
+}
