@@ -14,4 +14,4 @@ Copy `web/.env.example` to `web/.env.local` and add the Supabase project URL and
 
 ## Deployment
 
-The production site is [siftli-xi.vercel.app](https://siftli-xi.vercel.app). Vercel should use `web` as the project root directory. Pushes to `main` deploy to production; other branches create preview deployments.
+The source repository is [github.com/adam1861/siftli](https://github.com/adam1861/siftli). The production site is [siftli-xi.vercel.app](https://siftli-xi.vercel.app). Vercel uses `web` as the project root directory. Pushes to `main` deploy to production; other branches create preview deployments.
