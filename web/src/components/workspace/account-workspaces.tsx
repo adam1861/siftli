@@ -3,28 +3,23 @@
 import { useState } from "react";
 import type { AccountRole } from "@/lib/account-roles";
 import { PublicMarketplace } from "@/components/marketplace/public-marketplace";
-import { ShipperDashboard } from "@/components/shipper/shipper-dashboard";
-import { AdminWorkspace, CarrierWorkspace } from "@/components/workspace/role-workspaces";
+import { MarketplaceWorkspace } from "@/components/workspace/marketplace-workspace";
 import { useLanguage } from "@/lib/language";
 
-export function AccountWorkspaces({ initialDemo }: { initialDemo?: AccountRole }) {
+export function AccountWorkspaces() {
   const { language } = useLanguage();
-  const [activeRole, setActiveRole] = useState<AccountRole>(initialDemo ?? "shipper");
-  const [activeSurface, setActiveSurface] = useState<"marketplace" | "workspace">(initialDemo ? "workspace" : "marketplace");
+  const [activeRole, setActiveRole] = useState<AccountRole>("shipper");
+  const [activeSurface, setActiveSurface] = useState<"marketplace" | "workspace">("marketplace");
 
-  function openDemo(role: AccountRole = "shipper") {
+  function openWorkspace(role: AccountRole) {
     setActiveRole(role);
     setActiveSurface("workspace");
   }
 
-  return (
-    <>
-      <div data-language={language} hidden={activeSurface !== "marketplace"}><PublicMarketplace onOpenWorkspace={() => openDemo("shipper")} onOpenDemo={openDemo} /></div>
-      <div data-language={language} hidden={activeSurface !== "workspace"}>
-        <div hidden={activeRole !== "shipper"}><ShipperDashboard onRoleChange={setActiveRole} onBackToMarketplace={() => setActiveSurface("marketplace")} /></div>
-        <div hidden={activeRole !== "carrier"}><CarrierWorkspace onRoleChange={setActiveRole} onBackToMarketplace={() => setActiveSurface("marketplace")} /></div>
-        <div hidden={activeRole !== "admin"}><AdminWorkspace onRoleChange={setActiveRole} onBackToMarketplace={() => setActiveSurface("marketplace")} /></div>
-      </div>
-    </>
-  );
+  return <>
+    <div data-language={language} hidden={activeSurface !== "marketplace"}><PublicMarketplace onOpenWorkspace={openWorkspace} /></div>
+    <div data-language={language} hidden={activeSurface !== "workspace"}>
+      <MarketplaceWorkspace role={activeRole} onBackToMarketplace={() => setActiveSurface("marketplace")} />
+    </div>
+  </>;
 }
