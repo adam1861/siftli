@@ -88,7 +88,7 @@ type PublicTruckRow = {
 };
 type PublicRouteTruckRow = { id: string; carrier_id: string; home_city: string; destination_cities: string[] | null };
 type MapRouteStatus = "loading" | "ready" | "partial" | "empty" | "not-configured" | "error";
-type RoadRouteManifest = { routes: Record<string, Coordinates[]> };
+type RoadRouteManifest = { routes: Record<string, (Coordinates | [number, number])[]> };
 
 const roadRouteCachePrefix = "siftli-road-route-v1:";
 
@@ -111,6 +111,14 @@ function writeRoadRouteCache(origin: string, destination: string, coordinates: C
   } catch {
     // The live road geometry is still drawn for this visit when browser storage is unavailable.
   }
+}
+
+function readManifestRouteCoordinates(points: (Coordinates | [number, number])[]) {
+  return points.flatMap((point): Coordinates[] => {
+    const lat = Array.isArray(point) ? point[0] : (point as Coordinates).lat;
+    const lon = Array.isArray(point) ? point[1] : (point as Coordinates).lon;
+    return Number.isFinite(lat) && Number.isFinite(lon) ? [{ lat, lon }] : [];
+  });
 }
 
 const cargoOptions: CargoType[] = ["Steel & metal", "Construction materials", "General cargo", "Wood & furniture", "Food & produce", "Refrigerated goods"];
@@ -230,12 +238,13 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
 
       const routes = [...lanes].map(([id, lane]) => {
         const cachedCoordinates = readRoadRouteCache(lane.origin, lane.destination);
+        const manifestCoordinates = readManifestRouteCoordinates(manifestRoutes[id] ?? []);
         return {
           id,
           origin: lane.origin,
           destination: lane.destination,
           truckCount: lane.truckIds.size,
-          coordinates: cachedCoordinates.length >= 2 ? cachedCoordinates : manifestRoutes[id] ?? [],
+          coordinates: cachedCoordinates.length >= 2 ? cachedCoordinates : manifestCoordinates,
         };
       });
       setPublishedRoutes(routes);
