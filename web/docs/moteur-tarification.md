@@ -17,7 +17,7 @@ Le calcul principal est dans [`src/lib/pricing.ts`](../src/lib/pricing.ts). Les 
 | Consommation frigorifique (`refrigerated_consumption_l_per_100km`) | Hypothèse de consommation Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Litres/100 km | 34 |
 | Coût du chauffeur (`driver_cost_per_hour_mad`) | Hypothèse de coût horaire Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | MAD par heure estimée | 45 MAD/h |
 | Coût du véhicule (`vehicle_cost_per_km_mad`) | Hypothèse de coût au kilomètre Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | MAD par kilomètre estimé | 3,50 MAD/km |
-| Distance et durée routières | API TomTom Calculate Route, appelée côté serveur avec un profil commercial poids lourd (`truck`), les restrictions routières disponibles et `traffic=true`. Le profil de référence est un semi-remorque de 40 t, 5 essieux, 16,5 × 2,55 × 4 m. | Calcul à la demande ; réponse TomTom mise en cache 5 minutes côté serveur et côté navigateur. Le trafic correspond à l’heure de départ calculée. | Distance pour le carburant et le véhicule ; durée avec trafic pour le coût chauffeur | Selon l’itinéraire |
+| Distance et durée routières | API [TomTom Calculate Route](https://docs.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route), appelée côté serveur avec un profil commercial poids lourd (`truck`), les restrictions routières disponibles et `traffic=true`. Le profil de référence est un semi-remorque de 40 t, 5 essieux, 16,5 × 2,55 × 4 m. | Calcul à la demande ; résultat réutilisé jusqu’à 5 minutes dans le cache mémoire du navigateur. L’API est appelée avec `departAt=now` : le trafic décrit les conditions au moment du calcul. | Distance pour le carburant et le véhicule ; durée avec trafic pour le coût chauffeur | Selon l’itinéraire |
 | Péage ADM (`adm_toll_tariffs`) | Grille officielle ADM, importée par gare d’entrée, gare de sortie et classe du véhicule. La classe est enregistrée sur chaque camion. | Contrôle manuel lorsque ADM modifie sa grille ; dernière grille intégrée le 19/10/2026. Aucune vérification quotidienne. | Somme des péages des tronçons ADM associés au trajet | Casablanca–Rabat : 25 / 36 / 43 MAD pour les classes 1 / 2 / 3 |
 | Chargement (`loading_cost_mad`) | Forfait de chargement défini par Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Forfait par course | 250 MAD |
 | Marge transporteur (`carrier_margin_percent`) | Paramètre commercial défini par Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Marge incluse dans le prix transporteur | 20 % |
@@ -32,14 +32,14 @@ L’ancien paramètre `toll_reserve_per_km_mad` reste stocké pour compatibilit�
 
 ### 1. Itinéraire routier et durée TomTom
 
-Les villes de départ et d’arrivée sont normalisées puis envoyées à l’API TomTom côté serveur. TomTom calcule un itinéraire commercial poids lourd en mode `truck`, avec `traffic=true` et le profil de semi-remorque indiqué dans le tableau :
+Les villes marocaines prises en charge sont normalisées puis envoyées à l’API TomTom côté serveur via `/api/route-estimate`. La clé `TOMTOM_API_KEY` reste côté serveur. TomTom calcule l’itinéraire le plus rapide pour un véhicule commercial en mode `truck`, avec `traffic=true`, `departAt=now` et le profil de semi-remorque indiqué dans le tableau :
 
 ```text
 distance (km) = longueur de l’itinéraire TomTom, arrondie au dixième de kilomètre
 durée routière (h) = durée TomTom avec les conditions de circulation disponibles au moment du calcul
 ```
 
-La réponse fournit aussi le retard dû au trafic lorsqu’il est disponible. L’interface affiche l’heure de calcul et ce retard. Ce n’est pas une position GPS ni une prédiction garantie du trafic à la date future du chargement. L’estimation utilise un semi-remorque de référence, car les dimensions complètes de chaque camion ne sont pas encore collectées. Les restrictions poids lourds dépendent de la couverture cartographique TomTom.
+La réponse fournit aussi le retard dû au trafic lorsqu’il est disponible. L’interface affiche l’heure de départ de l’estimation et le retard inclus. Le trajet est calculé pour un départ **maintenant**, même si le chargement est prévu plus tard : le trafic observé n’est donc pas une prévision garantie pour la date de chargement. Le navigateur réutilise la même estimation pendant cinq minutes ; une nouvelle requête après expiration recalcule la route. Ce cache ne constitue pas un suivi en temps réel. L’estimation utilise un semi-remorque de référence, car les dimensions complètes de chaque camion ne sont pas encore collectées. Les restrictions poids lourds dépendent de la couverture cartographique TomTom et ne garantissent pas l’absence de restrictions manquantes.
 
 ### 2. Consommation et carburant
 
@@ -64,7 +64,7 @@ coût chauffeur (MAD) = durée rémunérée × coût horaire du chauffeur
 coût véhicule (MAD) = distance × coût véhicule par km
 ```
 
-Les deux heures ajoutées représentent une provision fixe pour les temps hors conduite dans ce modèle simplifié. Le prix du carburant et le coût du véhicule utilisent la distance routière TomTom, pas une distance directe corrigée. Si TomTom ne calcule pas d’itinéraire, les pages concernées affichent une erreur et ne créent pas de demande ou de prix avec une distance approximative.
+Les deux heures ajoutées représentent une provision fixe pour les temps hors conduite dans ce modèle simplifié. Le prix du carburant et le coût du véhicule utilisent la distance routière TomTom, pas une distance directe corrigée. Si TomTom ne calcule pas l’itinéraire, la recherche publique et la création d’une demande ne remplacent pas la route par une distance approximative. Dans le formulaire d’offre transporteur, l’estimation automatique est alors indisponible, mais le transporteur peut toujours saisir une offre manuelle à partir du prix indicatif de l’expéditeur.
 
 ### 4. Péages et chargement
 
