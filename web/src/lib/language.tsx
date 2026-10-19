@@ -2183,8 +2183,8 @@ function makeInterpolatedTranslations(dictionary: Record<string, string>) {
 const frenchInterpolatedTranslations = makeInterpolatedTranslations({ ...french, ...workspaceFrench });
 const arabicInterpolatedTranslations = makeInterpolatedTranslations(arabic);
 
-export function t(source: string, values?: Record<string, string | number>) {
-  const language = activeLanguage();
+export function t(source: string, values?: Record<string, string | number>, languageOverride?: Language) {
+  const language = languageOverride ?? activeLanguage();
   let translated = language === "fr"
     ? workspaceFrench[source] ?? french[source] ?? source
     : language === "ar"
