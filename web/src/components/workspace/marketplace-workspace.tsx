@@ -213,6 +213,11 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     if (message) setPageErrorPage(scope);
   }
 
+  useEffect(() => {
+    const documentUrl = documentViewer?.url;
+    return () => { if (documentUrl?.startsWith("blob:")) URL.revokeObjectURL(documentUrl); };
+  }, [documentViewer?.url]);
+
   function navigateToPage(page: WorkspacePage) {
     setPageError("");
     setNotice("");
@@ -551,9 +556,9 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     setDocumentViewer({ document, url: null, loading: true });
     const fileName = document.storage_path.split("/").pop() ?? "";
     const demoType = document.storage_path.includes("demo-seed/") ? demoDocumentPreviews[fileName] ?? "other" : undefined;
-    const { data, error } = await createClient().storage.from("carrier-documents").createSignedUrl(document.storage_path, 60);
-    if (!error && data?.signedUrl) {
-      setDocumentViewer({ document, url: data.signedUrl, loading: false });
+    const { data, error } = await createClient().storage.from("carrier-documents").download(document.storage_path);
+    if (!error && data) {
+      setDocumentViewer({ document, url: URL.createObjectURL(data), loading: false });
       return;
     }
     if (demoType) {
