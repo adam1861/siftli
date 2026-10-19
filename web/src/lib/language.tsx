@@ -729,6 +729,11 @@ const french: Record<string, string> = {
 };
 
 const workspaceFrench: Record<string, string> = {
+  "Location needs a secure HTTPS page. Open Siftli using the HTTPS address.": "La localisation nécessite une page HTTPS sécurisée. Ouvrez Siftli avec son adresse HTTPS.",
+  "Allow location access to Siftli in your browser and phone settings, then try again.": "Autorisez l’accès à la position pour Siftli dans le navigateur et les réglages du téléphone, puis réessayez.",
+  "Your phone took too long to find your location. Keep Location Services on and retry, or enter a city.": "Le téléphone a mis trop de temps à trouver votre position. Activez les services de localisation et réessayez, ou saisissez une ville.",
+  "Your location could not be found. Turn on Location Services and retry, or enter a city.": "Votre position est introuvable. Activez les services de localisation et réessayez, ou saisissez une ville.",
+  "Pickup set near {city}. Carrier matching uses the nearest supported city.": "Départ défini près de {city}. La recherche utilise la ville prise en charge la plus proche.",
   "Diesel reference price": "Prix de référence du diesel",
   "National reference, not a price for a specific station.": "Référence nationale, et non prix d’une station précise.",
   "Data as of": "Données du",
@@ -890,6 +895,11 @@ const workspaceFrench: Record<string, string> = {
 };
 
 const arabic: Record<string, string> = {
+  "Location needs a secure HTTPS page. Open Siftli using the HTTPS address.": "يتطلب تحديد الموقع صفحة HTTPS آمنة. افتح سيفتلي باستخدام عنوان HTTPS.",
+  "Allow location access to Siftli in your browser and phone settings, then try again.": "اسمح لسيفتلي بالوصول إلى الموقع من إعدادات المتصفح والهاتف، ثم حاول مرة أخرى.",
+  "Your phone took too long to find your location. Keep Location Services on and retry, or enter a city.": "استغرق الهاتف وقتًا طويلًا لتحديد موقعك. فعّل خدمات الموقع وحاول مرة أخرى، أو أدخل اسم مدينة.",
+  "Your location could not be found. Turn on Location Services and retry, or enter a city.": "تعذّر العثور على موقعك. فعّل خدمات الموقع وحاول مرة أخرى، أو أدخل اسم مدينة.",
+  "Pickup set near {city}. Carrier matching uses the nearest supported city.": "تم تحديد نقطة التحميل قرب {city}. يستخدم البحث أقرب مدينة مدعومة لمطابقة الناقلين.",
   "Diesel reference price": "السعر المرجعي للديزل",
   "National reference, not a price for a specific station.": "سعر مرجعي وطني وليس سعرًا لمحطة بعينها.",
   "Data as of": "البيانات بتاريخ",
