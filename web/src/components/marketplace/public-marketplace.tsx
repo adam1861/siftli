@@ -242,27 +242,50 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
   }
 
   function useMyLocation() {
+    if (!window.isSecureContext) {
+      setGpsMessage("Location needs a secure HTTPS page. Open Siftli using the HTTPS address.");
+      return;
+    }
     if (!navigator.geolocation) {
       setGpsMessage("This browser does not support location access. Enter your pickup city instead.");
       return;
     }
     setLocationPending(true);
     setGpsMessage("");
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const currentCoordinates = { lat: coords.latitude, lon: coords.longitude };
-        const nearbyCity = closestCity(currentCoordinates);
-        setGpsCoordinates(currentCoordinates);
-        setOrigin(nearbyCity);
-        setGpsMessage(`Pickup set near ${nearbyCity}. Carrier availability is filtered by the nearest listed city.`);
+    let retriedWithNetworkLocation = false;
+    const onPosition = ({ coords }: GeolocationPosition) => {
+      const currentCoordinates = { lat: coords.latitude, lon: coords.longitude };
+      const nearbyCity = closestCity(currentCoordinates);
+      setGpsCoordinates(currentCoordinates);
+      setOrigin(nearbyCity);
+      setGpsMessage(`Pickup set near ${nearbyCity}. Carrier matching uses the nearest supported city.`);
+      setLocationPending(false);
+    };
+    const onLocationError = (error: GeolocationPositionError) => {
+      if (error.code === 1) {
+        setGpsMessage("Allow location access to Siftli in your browser and phone settings, then try again.");
         setLocationPending(false);
-      },
-      () => {
-        setGpsMessage("Location access was not available. Enter a pickup city instead.");
-        setLocationPending(false);
-      },
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
-    );
+        return;
+      }
+      if (!retriedWithNetworkLocation && (error.code === 2 || error.code === 3)) {
+        retriedWithNetworkLocation = true;
+        navigator.geolocation.getCurrentPosition(onPosition, onLocationError, {
+          enableHighAccuracy: false,
+          timeout: 25_000,
+          maximumAge: 300_000,
+        });
+        return;
+      }
+      setGpsMessage(error.code === 3
+        ? "Your phone took too long to find your location. Keep Location Services on and retry, or enter a city."
+        : "Your location could not be found. Turn on Location Services and retry, or enter a city.");
+      setLocationPending(false);
+    };
+    navigator.geolocation.getCurrentPosition(onPosition, onLocationError, {
+      enableHighAccuracy: true,
+      timeout: 15_000,
+      maximumAge: 120_000,
+    });
   }
 
   async function submitSearch(event: FormEvent<HTMLFormElement>) {
