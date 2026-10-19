@@ -34,6 +34,12 @@ Apply migrations in order:
 
 Both migrations are applied to the remote project. The second migration adds the live carrier, offers, bookings, events, private document metadata and pricing workflows. The Supabase CLI has not been authenticated in this workspace, so `supabase migration list` will not yet show the Dashboard-applied migrations until the CLI is linked and its history is repaired.
 
+### Demo seed data
+
+`supabase/seed.sql` adds repeatable demo trucks, shipment requests in each workflow status, carrier offers, bookings, shipment events and carrier document review records. It uses only the named `Demo Shipper`, `Demo Carrier` and `Demo Admin` profiles and approves the demo carrier so its trucks appear in public search. It does not create or modify other accounts. Rerunning the file resets only the fixture rows with its fixed IDs.
+
+The Supabase CLI runs this seed after migrations for local development (`npx supabase db reset`). To add the fixture to the linked Siftli project without resetting its schema, run `supabase/seed.sql` in the Supabase SQL Editor. The seeded document records are metadata examples; upload real sample files in the carrier workspace to exercise private file previews.
+
 The project was configured in the Dashboard before the Supabase CLI was authenticated. Before using `supabase db push`, authenticate and link the CLI, then register both migrations as already applied:
 
 ```bash
