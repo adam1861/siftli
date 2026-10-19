@@ -209,7 +209,29 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   const translatedToday = new Date().toLocaleDateString(currentLocale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   function setPageError(message: string, scope: WorkspacePage | "workspace" = activePage) {
-    setPageErrorState(message);
+    const providerErrorPrefixes = [
+      "Some workspace data could not be loaded:",
+      "Shipment request was not saved:",
+      "Offer was not saved:",
+      "Offer update failed:",
+      "Counter offer update failed:",
+      "Trip status was not updated:",
+      "Truck was not saved:",
+      "ADM vehicle class was not updated:",
+      "Availability was not updated:",
+      "Truck was not removed:",
+      "Document upload failed:",
+      "Document record failed:",
+      "Carrier review failed:",
+      "Document review failed:",
+      "Shipment update failed:",
+      "Profile was not saved:",
+      "Pricing parameters were not saved:",
+    ];
+    const displayMessage = providerErrorPrefixes.some((prefix) => message.startsWith(prefix))
+      ? "We couldn't complete this action. Please try again."
+      : message;
+    setPageErrorState(displayMessage);
     if (message) setPageErrorPage(scope);
   }
 
@@ -355,7 +377,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     if (!Number.isFinite(weight) || weight <= 0 || weight > 100 || !pickupDate) { setPageError("Enter a valid cargo weight and pickup date."); return; }
     if (!isShipmentFrequency(submittedFrequency)) { setPageError(t("Choose a valid shipment frequency.")); return; }
     const frequencyError = shipmentFrequencyError(submittedFrequency, frequencyDays);
-    if (frequencyError) { setPageError(t(frequencyError)); return; }
+    if (frequencyError) { setPageError(frequencyError); return; }
     const estimate = calculateTransportPrice(distanceKm, vehicleType as (typeof truckTypes)[number] | "Any compatible truck", pricing, weight);
     if (!Number.isSafeInteger(estimate.recommendedPriceMad) || estimate.recommendedPriceMad <= 0) {
       setPageError("The route estimate is unavailable. Check the pricing settings and try again.");
@@ -444,7 +466,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
         return;
       }
       if (!response.ok || !result.checkoutUrl) {
-        setPageError(result.error || "ChariPay could not start this payment.");
+        setPageError("ChariPay could not start this payment. Please try again.");
         setBusy(false);
         return;
       }
@@ -664,7 +686,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     <div className="dashboard-shell functional-workspace" id={`workspace-${role}`} data-language={language}>
       <aside className={`sidebar ${mobileNavOpen ? "sidebar-open" : ""}`}>
         <div className="sidebar-brand-row"><button className="brand-lockup functional-brand" type="button" onClick={onBackToMarketplace}><img className="brand-mark" src="/brand/siftli-mark.svg" alt="" /><span className="brand-copy"><strong className="brand-name">{t("siftli")}</strong><span className="brand-descriptor">{t("FREIGHT, IN MOTION")}</span></span></button><button className="icon-button mobile-close" aria-label={t("Close navigation")} onClick={() => setMobileNavOpen(false)}><X size={18} /></button></div>
-        <div className="functional-account"><span className={`company-monogram company-monogram-${role}`}>{initials(company)}</span><span className="workspace-copy"><strong>{company}</strong><small>{t(roleLabel)} {t("workspace")}</small></span></div>
+        <div className="functional-account"><span className={`company-monogram company-monogram-${role}`}>{initials(company)}</span><span className="workspace-copy"><strong>{t(company)}</strong><small>{t(roleLabel)} {t("workspace")}</small></span></div>
         <div className="nav-label">{t("WORKSPACE")}</div>
         <nav className="side-nav" aria-label={`${t(roleLabel)} ${t("Navigation")}`}>{pageItems.map(({ id, label, icon: Icon }) => <button className={`nav-item nav-button ${activePage === id ? "nav-item-active" : ""}`} key={id} type="button" aria-current={activePage === id ? "page" : undefined} onClick={() => navigateToPage(id)}><Icon size={17} />{t(label)}{id === "loads" && role === "carrier" && <span className="nav-count">{matchingShipments.length}</span>}{id === "offers" && role === "shipper" && <span className="nav-count">{pendingOffers.filter((offer) => myShipments.some((shipment) => shipment.id === offer.shipment_id)).length}</span>}</button>)}</nav>
         <div className="sidebar-spacer" />
@@ -916,7 +938,7 @@ function ShipmentForm({ onSubmit, pricing, busy }: { onSubmit: (event: FormEvent
       <label>{t("Cargo type")}<select name="cargo" defaultValue="General cargo">{cargoTypes.map((cargo) => <option key={cargo} value={cargo}>{t(cargo)}</option>)}</select></label>
       <label>{t("Weight (tonnes)")}<input type="number" name="weight" min="0.1" max="100" step="0.1" required defaultValue="10" /></label>
       <label>{t("Pickup date")}<input type="date" name="pickupDate" min={pickupDate || undefined} value={pickupDate} onChange={(event) => setPickupDate(event.target.value)} required /></label>
-      <label>{t("Truck type")}<select name="vehicleType" defaultValue="Any compatible truck"><option>Any compatible truck</option>{truckTypes.map((type) => <option key={type} value={type}>{t(type)}</option>)}</select></label>
+      <label>{t("Truck type")}<select name="vehicleType" defaultValue="Any compatible truck"><option>{t("Any compatible truck")}</option>{truckTypes.map((type) => <option key={type} value={type}>{t(type)}</option>)}</select></label>
       <fieldset className="shipment-frequency-picker">
         <legend>{t("Frequency")}</legend>
         <select name="frequency" value={frequency} onChange={(event) => {
