@@ -109,6 +109,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .welcome-row p { margin: 0; color: var(--slate); font-size: 11px; }
 .button { display: inline-flex; min-height: 39px; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid transparent; border-radius: 9px; font-size: 10px; font-weight: 720; cursor: pointer; transition: transform 150ms ease, background 150ms ease, border-color 150ms ease; }
 .button:hover { transform: translateY(-1px); }
+.button:disabled, .text-action:disabled { cursor: not-allowed; opacity: .55; }
+.button:disabled:hover { transform: none; }
 .button-primary { background: var(--teal); color: white; box-shadow: 0 5px 12px rgba(11, 127, 116, .13); }
 .button-primary:hover { background: #086f66; }
 .button-secondary { border-color: var(--border); background: white; color: var(--ink); }
