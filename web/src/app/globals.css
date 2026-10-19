@@ -899,6 +899,18 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .functional-form-grid input, .functional-form-grid select, .functional-pricing-grid input, .functional-upload-form input, .functional-upload-form select, .functional-panel > select, .functional-card select, .shipment-table select { min-width: 0; min-height: 39px; padding: 8px 10px; border: 1px solid #dfe9e5; border-radius: 8px; outline: 0; background: #fff; color: #294b4d; font: inherit; font-size: 11px; }
 .functional-form-grid input:focus, .functional-form-grid select:focus, .functional-pricing-grid input:focus, .functional-upload-form input:focus, .functional-upload-form select:focus { border-color: #51a89b; box-shadow: 0 0 0 3px #e4f4ef; }
 .shipment-frequency-picker { display: grid; grid-column: 1 / -1; gap: 8px; min-width: 0; margin: 0; padding: 12px 13px; border: 1px solid #e3ece8; border-radius: 9px; background: #fbfdfc; }
+.shipment-groupage-option { display: flex !important; grid-column: 1 / -1; align-items: flex-start; gap: 10px !important; padding: 12px 13px; border: 1px solid #dcece6; border-radius: 9px; background: #f5fbf8; }
+.shipment-groupage-option > input { flex: 0 0 auto; width: 16px; min-height: 16px !important; margin: 2px 0 0; accent-color: #0b8278; }
+.shipment-groupage-option > span { display: grid; gap: 4px; }
+.shipment-groupage-option strong { color: #294b4d; font-size: 11px; }
+.shipment-groupage-option small, .carrier-trip-stops > small { color: #788f8d; font-size: 10px; font-weight: 450; line-height: 1.5; }
+.groupage-status { color: #0b8278 !important; font-size: 10px; font-weight: 650; }
+.carrier-trip-stops { display: grid; gap: 10px; margin: 0 0 15px; padding: 12px 13px; border: 1px solid #e3ece8; border-radius: 9px; background: #fbfdfc; }
+.carrier-trip-stops legend { padding: 0 4px; color: #536f71; font-size: 10px; font-weight: 650; }
+.carrier-trip-stop { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.carrier-trip-stop label { display: grid; gap: 6px; color: #536f71; font-size: 10px; font-weight: 650; }
+.carrier-trip-stop select, .carrier-trip-form input, .carrier-trip-form select { min-width: 0; min-height: 39px; padding: 8px 10px; border: 1px solid #dfe9e5; border-radius: 8px; outline: 0; background: #fff; color: #294b4d; font: inherit; font-size: 11px; }
+.carrier-trip-form .functional-form-grid { padding-inline: 0; }
 .shipment-frequency-picker legend { padding: 0 4px; color: #536f71; font-size: 10px; font-weight: 650; }
 .shipment-frequency-picker > select { width: min(420px, 100%); min-height: 39px; padding: 8px 10px; border: 1px solid #dfe9e5; border-radius: 8px; outline: 0; background: #fff; color: #294b4d; font: inherit; font-size: 11px; }
 .shipment-frequency-picker > select:focus { border-color: #51a89b; box-shadow: 0 0 0 3px #e4f4ef; }
