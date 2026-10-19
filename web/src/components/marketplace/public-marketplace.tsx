@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   ArrowDownUp,
@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FreightMap } from "@/components/marketplace/freight-map";
 import type { AccountRole } from "@/lib/account-roles";
 import { currentLocale, LanguageToggle, t, useLanguage } from "@/lib/language";
 import { localizedHref } from "@/lib/workspace-routes";
@@ -106,16 +107,6 @@ function closestCity(coords: Coordinates) {
   }, { name: "Casablanca", distance: Number.POSITIVE_INFINITY }).name;
 }
 
-function buildMapUrl(origin: string, gpsCoordinates: Coordinates | null) {
-  const center = gpsCoordinates ?? coordinatesForCity(origin) ?? cityCoordinates.Casablanca;
-  const latSpan = gpsCoordinates ? 0.13 : 0.2;
-  const lonSpan = gpsCoordinates ? 0.17 : 0.26;
-  const bounds = [center.lon - lonSpan, center.lat - latSpan, center.lon + lonSpan, center.lat + latSpan]
-    .map((coordinate) => coordinate.toFixed(5))
-    .join(",");
-  return `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bounds)}&layer=mapnik&marker=${center.lat.toFixed(5)}%2C${center.lon.toFixed(5)}`;
-}
-
 function initials(value: string) {
   return value.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "TR";
 }
@@ -150,7 +141,12 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
   const [requestedTrucks, setRequestedTrucks] = useState<string[]>([]);
   const [toast, setToast] = useState("");
   const [pricingParameters, setPricingParameters] = useState<PricingParameters>(defaultPricingParameters);
-  const mapUrl = useMemo(() => buildMapUrl(origin, gpsCoordinates), [origin, gpsCoordinates]);
+  const routeMapRequest = searchRequest && !searchLoading && searchResults.length > 0 ? searchRequest : null;
+  const mapOrigin = routeMapRequest?.pickupCoordinates
+    ?? (routeMapRequest ? coordinatesForCity(routeMapRequest.origin) : gpsCoordinates ?? coordinatesForCity(origin))
+    ?? cityCoordinates.Casablanca;
+  const mapDestination = routeMapRequest ? coordinatesForCity(routeMapRequest.destination) : undefined;
+  const routeMapActive = Boolean(routeMapRequest && mapDestination);
 
   useEffect(() => {
     const today = localDateString(new Date());
@@ -525,10 +521,10 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
           </form>
 
           <aside className="public-map-card" aria-label={t("Pickup map")}>
-            <div className="public-map-heading"><div><span className="public-section-kicker">{t("PICKUP LOCATION")}</span><h2>{gpsCoordinates ? t("Your current area") : t(origin)}</h2></div><span className="map-live-chip"><i />{t("Map preview")}</span></div>
-            <div className="map-frame-wrap"><iframe key={mapUrl} className="public-map-frame" src={mapUrl} title={t("OpenStreetMap around {place}", { place: gpsCoordinates ? t("Your current location") : t(origin) })} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" /></div>
-            <div className="map-caption"><span><MapPin size={14} />{gpsCoordinates ? t("GPS pickup point") : t("Pickup area")}</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">{t("© OpenStreetMap contributors")}</a></div>
-            <p className="map-help-text">{t("Carrier matches use the pickup city, truck capacity and route preference.")}</p>
+            <div className="public-map-heading"><div><span className="public-section-kicker">{t(routeMapActive ? "TRUCK ROUTE" : "PICKUP LOCATION")}</span><h2 className={routeMapActive ? "map-route-title" : ""}>{routeMapActive && routeMapRequest ? <>{t(routeMapRequest.origin)} <ArrowRight size={15} /> {t(routeMapRequest.destination)}</> : gpsCoordinates ? t("Your current area") : t(origin)}</h2></div><span className={`map-live-chip ${routeMapActive ? "map-route-chip" : ""}`}><i />{routeMapActive ? <>{searchResults.length} {t(searchResults.length === 1 ? "matching truck" : "matching trucks")}</> : t("Map preview")}</span></div>
+            <div className="map-frame-wrap"><FreightMap origin={mapOrigin} destination={mapDestination} routeActive={routeMapActive} label={t(routeMapActive ? "Freight route map" : "Pickup map")} /></div>
+            <div className="map-caption"><span>{routeMapActive ? <><Navigation size={14} />{t("Truck direction")}</> : <><MapPin size={14} />{gpsCoordinates ? t("GPS pickup point") : t("Pickup area")}</>}</span></div>
+            <p className="map-help-text">{routeMapActive ? t("Indicative route line; trucks are not tracked live.") : t("Carrier matches use the pickup city, truck capacity and route preference.")}</p>
           </aside>
         </section>
 
