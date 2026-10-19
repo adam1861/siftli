@@ -759,6 +759,17 @@ const french: Record<string, string> = {
 };
 
 const workspaceFrench: Record<string, string> = {
+  "Choose and pay": "Choisir et payer",
+  "Awaiting payment": "En attente du paiement",
+  "Selected offer and bookings": "Offre s\u00e9lectionn\u00e9e et r\u00e9servations",
+  "Pay the selected carrier offer securely through ChariPay. The request stays open until payment is confirmed.": "Payez l\u2019offre s\u00e9lectionn\u00e9e avec ChariPay. La demande reste ouverte jusqu\u2019\u00e0 la confirmation du paiement.",
+  "One offer is selected and awaiting payment. Other carriers can still send offers; pay or change this selection before choosing a different one.": "Une offre est s\u00e9lectionn\u00e9e et attend son paiement. Les autres transporteurs peuvent continuer \u00e0 envoyer des offres. Payez ou changez cette s\u00e9lection avant d\u2019en choisir une autre.",
+  "Other carriers can still send offers until payment is confirmed.": "Les autres transporteurs peuvent encore envoyer des offres jusqu\u2019\u00e0 la confirmation du paiement.",
+  "Choose another offer": "Choisir une autre offre",
+  "Finish or wait for the active ChariPay payment session before changing the selected offer.": "Terminez la session de paiement ChariPay en cours ou attendez son expiration avant de changer l\u2019offre s\u00e9lectionn\u00e9e.",
+  "Offer selected. It remains available to other carriers until payment is confirmed.": "Offre s\u00e9lectionn\u00e9e. La demande reste ouverte aux autres transporteurs jusqu\u2019\u00e0 la confirmation du paiement.",
+  "Counter offer accepted. Pay to reserve the shipment.": "Contre-offre accept\u00e9e. R\u00e9glez-la pour r\u00e9server l\u2019exp\u00e9dition.",
+  "Offer selection cancelled. Choose another offer before paying.": "S\u00e9lection annul\u00e9e. Choisissez une autre offre avant de payer.",
   "Source": "Source",
   "Fuel cost formula: distance × estimated truck consumption × current diesel price per liter.": "Calcul du carburant : distance du trajet × consommation estimée du camion × prix actuel du diesel au litre.",
   "Checked daily by Siftli.": "Vérifié chaque jour par Siftli.",
@@ -1128,6 +1139,17 @@ const workspaceFrench: Record<string, string> = {
 };
 
 const arabic: Record<string, string> = {
+  "Choose and pay": "\u0627\u062e\u062a\u0631 \u0648\u0627\u062f\u0641\u0639",
+  "Awaiting payment": "\u0641\u064a \u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u062f\u0641\u0639",
+  "Selected offer and bookings": "\u0627\u0644\u0639\u0631\u0636 \u0627\u0644\u0645\u062e\u062a\u0627\u0631 \u0648\u0627\u0644\u062d\u062c\u0648\u0632\u0627\u062a",
+  "Pay the selected carrier offer securely through ChariPay. The request stays open until payment is confirmed.": "\u0627\u062f\u0641\u0639 \u0639\u0631\u0636 \u0627\u0644\u0646\u0627\u0642\u0644 \u0627\u0644\u0645\u062e\u062a\u0627\u0631 \u0628\u0623\u0645\u0627\u0646 \u0639\u0628\u0631 ChariPay. \u064a\u0638\u0644 \u0627\u0644\u0637\u0644\u0628 \u0645\u0641\u062a\u0648\u062d\u064b\u0627 \u062d\u062a\u0649 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062f\u0641\u0639.",
+  "One offer is selected and awaiting payment. Other carriers can still send offers; pay or change this selection before choosing a different one.": "\u062a\u0645 \u0627\u062e\u062a\u064a\u0627\u0631 \u0639\u0631\u0636 \u0648\u0647\u0648 \u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u062f\u0641\u0639. \u064a\u0645\u0643\u0646 \u0644\u0644\u0646\u0627\u0642\u0644\u064a\u0646 \u0627\u0644\u0622\u062e\u0631\u064a\u0646 \u0645\u0648\u0627\u0635\u0644\u0629 \u0625\u0631\u0633\u0627\u0644 \u0639\u0631\u0648\u0636\u0647\u0645\u061b \u0627\u062f\u0641\u0639 \u0623\u0648 \u063a\u064a\u0651\u0631 \u0647\u0630\u0627 \u0627\u0644\u0627\u062e\u062a\u064a\u0627\u0631 \u0642\u0628\u0644 \u0627\u062e\u062a\u064a\u0627\u0631 \u0639\u0631\u0636 \u0622\u062e\u0631.",
+  "Other carriers can still send offers until payment is confirmed.": "\u064a\u0645\u0643\u0646 \u0644\u0644\u0646\u0627\u0642\u0644\u064a\u0646 \u0627\u0644\u0622\u062e\u0631\u064a\u0646 \u0645\u0648\u0627\u0635\u0644\u0629 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0639\u0631\u0648\u0636 \u0625\u0644\u0649 \u062d\u064a\u0646 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062f\u0641\u0639.",
+  "Choose another offer": "\u0627\u062e\u062a\u064a\u0627\u0631 \u0639\u0631\u0636 \u0622\u062e\u0631",
+  "Finish or wait for the active ChariPay payment session before changing the selected offer.": "\u0623\u0643\u0645\u0644 \u062c\u0644\u0633\u0629 \u0627\u0644\u062f\u0641\u0639 \u0627\u0644\u0646\u0634\u0637\u0629 \u0639\u0628\u0631 ChariPay \u0623\u0648 \u0627\u0646\u062a\u0638\u0631 \u0627\u0646\u062a\u0647\u0627\u0621 \u0635\u0644\u0627\u062d\u064a\u062a\u0647\u0627 \u0642\u0628\u0644 \u062a\u063a\u064a\u064a\u0631 \u0627\u0644\u0639\u0631\u0636 \u0627\u0644\u0645\u062e\u062a\u0627\u0631.",
+  "Offer selected. It remains available to other carriers until payment is confirmed.": "\u062a\u0645 \u0627\u062e\u062a\u064a\u0627\u0631 \u0627\u0644\u0639\u0631\u0636. \u064a\u0638\u0644 \u0627\u0644\u0637\u0644\u0628 \u0645\u062a\u0627\u062d\u064b\u0627 \u0644\u0644\u0646\u0627\u0642\u0644\u064a\u0646 \u0627\u0644\u0622\u062e\u0631\u064a\u0646 \u062d\u062a\u0649 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062f\u0641\u0639.",
+  "Counter offer accepted. Pay to reserve the shipment.": "\u062a\u0645 \u0642\u0628\u0648\u0644 \u0627\u0644\u0639\u0631\u0636 \u0627\u0644\u0645\u0636\u0627\u062f. \u0627\u062f\u0641\u0639 \u0644\u062d\u062c\u0632 \u0627\u0644\u0634\u062d\u0646\u0629.",
+  "Offer selection cancelled. Choose another offer before paying.": "\u062a\u0645 \u0625\u0644\u063a\u0627\u0621 \u0627\u062e\u062a\u064a\u0627\u0631 \u0627\u0644\u0639\u0631\u0636. \u0627\u062e\u062a\u0631 \u0639\u0631\u0636\u064b\u0627 \u0622\u062e\u0631 \u0642\u0628\u0644 \u0627\u0644\u062f\u0641\u0639.",
   "Source": "المصدر",
   "Fuel cost formula: distance × estimated truck consumption × current diesel price per liter.": "حساب تكلفة الوقود: مسافة الرحلة × استهلاك الشاحنة التقديري × سعر الديزل الحالي للتر.",
   "Checked daily by Siftli.": "تتحقق سيفتلي من السعر يوميًا.",
