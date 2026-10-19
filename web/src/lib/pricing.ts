@@ -87,6 +87,25 @@ export function routeDistanceKm(origin: string, destination: string, parameters:
   return Math.max(1, Math.round(directDistance * Number(parameters.road_distance_factor)));
 }
 
+function canonicalTruckType(value: string): TruckType {
+  const normalized = normalizePlace(value);
+  const aliases: Record<string, TruckType> = {
+    flatbed: "Flatbed",
+    plateau: "Flatbed",
+    curtainsider: "Curtainsider",
+    bache: "Curtainsider",
+    "box truck": "Box truck",
+    fourgon: "Box truck",
+    refrigerated: "Refrigerated",
+    frigorifique: "Refrigerated",
+    "شاحنة مسطحة": "Flatbed",
+    "شاحنة بستائر جانبية": "Curtainsider",
+    "شاحنة مغلقة": "Box truck",
+    "شاحنة مبردة": "Refrigerated",
+  };
+  return aliases[normalized] ?? "Flatbed";
+}
+
 export function calculateTransportPrice(
   distanceKm: number,
   truckType: TruckType | "Any compatible truck",
@@ -99,7 +118,7 @@ export function calculateTransportPrice(
     "Box truck": "box_truck_consumption_l_per_100km",
     Refrigerated: "refrigerated_consumption_l_per_100km",
   };
-  const selectedTruckType: TruckType = truckType === "Any compatible truck" ? "Flatbed" : truckType;
+  const selectedTruckType = truckType === "Any compatible truck" ? "Flatbed" : canonicalTruckType(truckType);
   const baseConsumption = Number(parameters[consumptionKey[selectedTruckType]]);
   const loadFactor = 0.9 + Math.min(Math.max(weightTonnes, 0), 40) * 0.005;
   const consumption = baseConsumption * loadFactor;
