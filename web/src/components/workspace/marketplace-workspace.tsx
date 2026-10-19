@@ -6,6 +6,7 @@ import {
   LayoutDashboard, MapPin, Package, Plus, ShieldCheck, Truck, Wallet, X,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/account-roles";
+import type { WorkspacePage } from "@/lib/workspace-routes";
 import { Button } from "@/components/ui/button";
 import { LanguageToggle, currentLocale, t, useLanguage } from "@/lib/language";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -18,7 +19,7 @@ type OfferRow = { id: string; shipment_id: string; carrier_id: string; truck_id:
 type BookingRow = { id: string; shipment_id: string; offer_id: string; shipper_id: string; carrier_id: string; truck_id: string; accepted_price_mad: number; status: string; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "weight_tonnes"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: { company_name?: string } | null; shipper?: { company_name?: string } | null };
 type CarrierDocument = { id: string; carrier_id: string; document_type: string; storage_path: string; review_status: string; review_notes: string; created_at: string; carrier?: { company_name?: string; full_name?: string } | null };
 type AdminProfile = Pick<Profile, "id" | "role" | "full_name" | "company_name" | "phone" | "verification_status">;
-type PageItem = { id: string; label: string; icon: typeof LayoutDashboard };
+type PageItem = { id: WorkspacePage; label: string; icon: typeof LayoutDashboard };
 
 const demoDocumentPreviews: Record<string, string> = {
   "demo-seed/company-registration.pdf": "company_registration",
@@ -74,7 +75,12 @@ function Metric({ label, value, detail, icon: Icon }: { label: string; value: st
   return <article className="metric-card"><div className="metric-top"><span>{t(label)}</span><span className="metric-icon metric-icon-teal"><Icon size={17} /></span></div><div className="metric-value">{value}</div><div className="metric-caption">{t(detail)}</div></article>;
 }
 
-export function MarketplaceWorkspace({ role, onBackToMarketplace }: { role: AccountRole; onBackToMarketplace: () => void }) {
+export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMarketplace }: {
+  role: AccountRole;
+  activePage: WorkspacePage;
+  onNavigate: (page: WorkspacePage) => void;
+  onBackToMarketplace: () => void;
+}) {
   const { language } = useLanguage();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [trucks, setTrucks] = useState<TruckRow[]>([]);
@@ -84,11 +90,11 @@ export function MarketplaceWorkspace({ role, onBackToMarketplace }: { role: Acco
   const [documents, setDocuments] = useState<CarrierDocument[]>([]);
   const [carrierProfiles, setCarrierProfiles] = useState<AdminProfile[]>([]);
   const [pricing, setPricing] = useState<PricingParameters>(defaultPricingParameters);
-  const [activePage, setActivePage] = useState("overview");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const [pageError, setPageError] = useState("");
+  const [pageError, setPageErrorState] = useState("");
+  const [pageErrorPage, setPageErrorPage] = useState<WorkspacePage | "workspace">(activePage);
   const [reloadKey, setReloadKey] = useState(0);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [newTruckOpen, setNewTruckOpen] = useState(false);
@@ -105,11 +111,19 @@ export function MarketplaceWorkspace({ role, onBackToMarketplace }: { role: Acco
   const [quoteWeight, setQuoteWeight] = useState("18.5");
   const [quoteTruckType, setQuoteTruckType] = useState<(typeof truckTypes)[number]>("Flatbed");
   const [pricingDraft, setPricingDraft] = useState<Record<string, string>>({});
-  const [translatedToday, setTranslatedToday] = useState("");
+  const translatedToday = new Date().toLocaleDateString(currentLocale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
-  useEffect(() => {
-    setTranslatedToday(new Date().toLocaleDateString(currentLocale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
-  }, [language]);
+  function setPageError(message: string, scope: WorkspacePage | "workspace" = activePage) {
+    setPageErrorState(message);
+    if (message) setPageErrorPage(scope);
+  }
+
+  function navigateToPage(page: WorkspacePage) {
+    setPageError("");
+    setNotice("");
+    setMobileNavOpen(false);
+    onNavigate(page);
+  }
 
   useEffect(() => {
     let active = true;
@@ -117,23 +131,23 @@ export function MarketplaceWorkspace({ role, onBackToMarketplace }: { role: Acco
       setLoading(true);
       setPageError("");
       if (!isSupabaseConfigured()) {
-        if (active) { setPageError("Supabase is not configured for this deployment."); setLoading(false); }
+        if (active) { setPageError("Supabase is not configured for this deployment.", "workspace"); setLoading(false); }
         return;
       }
       const supabase = createClient();
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError || !auth.user) {
-        if (active) { setPageError("Sign in to open your Siftli workspace."); setLoading(false); }
+        if (active) { setPageError("Sign in to open your Siftli workspace.", "workspace"); setLoading(false); }
         return;
       }
       const { data: account, error: profileError } = await supabase.from("profiles").select("id,role,full_name,company_name,phone,verification_status").eq("id", auth.user.id).maybeSingle();
       if (profileError || !account) {
-        if (active) { setPageError("Your Siftli profile could not be loaded. Contact support if the issue continues."); setLoading(false); }
+        if (active) { setPageError("Your Siftli profile could not be loaded. Contact support if the issue continues.", "workspace"); setLoading(false); }
         return;
       }
       const accountWithEmail = { ...account, email: auth.user.email ?? "" } as Profile;
       if (account.role !== role) {
-        if (active) { setProfile(accountWithEmail); setPageError("This session does not have access to this workspace. Sign out and choose the matching account."); setLoading(false); }
+        if (active) { setProfile(accountWithEmail); setPageError("This session does not have access to this workspace. Sign out and choose the matching account.", "workspace"); setLoading(false); }
         return;
       }
       const [truckResult, shipmentResult, offerResult, bookingResult, documentResult, pricingResult, profileResult] = await Promise.all([
@@ -147,7 +161,7 @@ export function MarketplaceWorkspace({ role, onBackToMarketplace }: { role: Acco
       ]);
       if (!active) return;
       const firstError = [truckResult, shipmentResult, offerResult, bookingResult, documentResult, pricingResult, profileResult].find((item) => item.error)?.error;
-      if (firstError) setPageError(`Some workspace data could not be loaded: ${firstError.message}`);
+      if (firstError) setPageError(`Some workspace data could not be loaded: ${firstError.message}`, "workspace");
       setProfile(accountWithEmail);
       setTrucks((truckResult.data ?? []) as TruckRow[]);
       setShipments((shipmentResult.data ?? []) as ShipmentRow[]);
@@ -218,7 +232,7 @@ export function MarketplaceWorkspace({ role, onBackToMarketplace }: { role: Acco
     if (error) { setPageError(`Shipment request was not saved: ${error.message}`); return; }
     form.reset();
     setReloadKey((key) => key + 1);
-    setActivePage("shipments");
+    navigateToPage("shipments");
     ping("Shipment request created. Verified carriers can now send an offer.");
   }
 
@@ -421,7 +435,7 @@ export function MarketplaceWorkspace({ role, onBackToMarketplace }: { role: Acco
         <div className="sidebar-brand-row"><button className="brand-lockup functional-brand" type="button" onClick={onBackToMarketplace}><img className="brand-mark" src="/brand/siftli-mark.svg" alt="" /><span className="brand-copy"><strong className="brand-name">{t("siftli")}</strong><span className="brand-descriptor">{t("FREIGHT, IN MOTION")}</span></span></button><button className="icon-button mobile-close" aria-label={t("Close navigation")} onClick={() => setMobileNavOpen(false)}><X size={18} /></button></div>
         <div className="functional-account"><span className={`company-monogram company-monogram-${role}`}>{initials(company)}</span><span className="workspace-copy"><strong>{company}</strong><small>{t(roleLabel)} {t("workspace")}</small></span></div>
         <div className="nav-label">{t("WORKSPACE")}</div>
-        <nav className="side-nav" aria-label={`${t(roleLabel)} ${t("Navigation")}`}>{pageItems.map(({ id, label, icon: Icon }) => <button className={`nav-item nav-button ${activePage === id ? "nav-item-active" : ""}`} key={id} type="button" aria-current={activePage === id ? "page" : undefined} onClick={() => { setActivePage(id); setMobileNavOpen(false); }}><Icon size={17} />{t(label)}{id === "loads" && role === "carrier" && <span className="nav-count">{matchingShipments.length}</span>}{id === "offers" && role === "shipper" && <span className="nav-count">{pendingOffers.filter((offer) => myShipments.some((shipment) => shipment.id === offer.shipment_id)).length}</span>}</button>)}</nav>
+        <nav className="side-nav" aria-label={`${t(roleLabel)} ${t("Navigation")}`}>{pageItems.map(({ id, label, icon: Icon }) => <button className={`nav-item nav-button ${activePage === id ? "nav-item-active" : ""}`} key={id} type="button" aria-current={activePage === id ? "page" : undefined} onClick={() => navigateToPage(id)}><Icon size={17} />{t(label)}{id === "loads" && role === "carrier" && <span className="nav-count">{matchingShipments.length}</span>}{id === "offers" && role === "shipper" && <span className="nav-count">{pendingOffers.filter((offer) => myShipments.some((shipment) => shipment.id === offer.shipment_id)).length}</span>}</button>)}</nav>
         <div className="sidebar-spacer" />
         <div className="sidebar-help-card"><div className="help-icon"><CircleHelp size={17} /></div><strong>{t("Need a hand?")}</strong><p>{t("Contact Siftli operations if you need help with your account.")}</p><a href="mailto:hello@siftli.ma">{t("Contact support")} <ArrowRight size={13} /></a></div>
         <div className="sidebar-profile"><div className="avatar">{initials(person)}</div><span className="profile-copy"><strong>{person}</strong><small>{t(roleLabel)} {t("account")}</small></span><button type="button" className="functional-signout" onClick={signOut} aria-label={t("Sign out")}><X size={15} /></button></div>
@@ -431,8 +445,8 @@ export function MarketplaceWorkspace({ role, onBackToMarketplace }: { role: Acco
         <header className="topbar"><button className="icon-button mobile-menu" aria-label={t("Open navigation")} onClick={() => setMobileNavOpen(true)}><span className="mobile-menu-bars">☰</span></button><div className="breadcrumb"><span>{t(roleLabel)}</span><span className="breadcrumb-slash">/</span><strong>{t(pageItems.find((item) => item.id === activePage)?.label ?? "Overview")}</strong></div><div className="topbar-actions"><span className="today-label"><CalendarDays size={15} /> {translatedToday}</span><button className="icon-button functional-refresh" type="button" aria-label={t("Refresh workspace data")} title={t("Refresh workspace data")} disabled={loading || busy} onClick={() => setReloadKey((key) => key + 1)}><RefreshCw size={16} /></button><LanguageToggle /><span className="topbar-avatar">{initials(person)}</span></div></header>
         <div className="dashboard-content functional-content">
           {loading && <div className="functional-empty"><span className="empty-icon"><CircleHelp size={19} /></span><strong>{t("Loading your workspace…")}</strong></div>}
-          {!loading && pageError && <div className="functional-alert" role="alert"><CircleHelp size={16} />{t(pageError)}{pageError.includes("Sign in") && <Button variant="secondary" onClick={onBackToMarketplace}>{t("Back to Siftli")}</Button>}</div>}
-          {!loading && profile && !pageError && <>
+          {!loading && pageError && (pageErrorPage === "workspace" || pageErrorPage === activePage) && <div className="functional-alert" role="alert"><CircleHelp size={16} />{t(pageError)}{pageError.includes("Sign in") && <Button variant="secondary" onClick={onBackToMarketplace}>{t("Back to Siftli")}</Button>}</div>}
+          {!loading && profile && (!pageError || (pageErrorPage !== "workspace" && pageErrorPage !== activePage)) && <>
             {role === "shipper" && <ShipperPages activePage={activePage} profile={profile} shipments={myShipments} offers={offers.filter((offer) => myShipments.some((shipment) => shipment.id === offer.shipment_id))} bookings={bookings.filter((booking) => booking.shipper_id === profile.id)} pricing={pricing} filteredShipments={filteredShipments} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} quoteOrigin={quoteOrigin} setQuoteOrigin={setQuoteOrigin} quoteDestination={quoteDestination} setQuoteDestination={setQuoteDestination} quoteWeight={quoteWeight} setQuoteWeight={setQuoteWeight} quoteTruckType={quoteTruckType} setQuoteTruckType={setQuoteTruckType} quote={currentQuote} onCreateShipment={saveShipment} onRespond={respondToOffer} counterTarget={counterTarget} setCounterTarget={setCounterTarget} counterPrice={counterPrice} setCounterPrice={setCounterPrice} busy={busy} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
             {role === "carrier" && <CarrierPages activePage={activePage} profile={profile} trucks={trucks.filter((truck) => truck.carrier_id === profile.id)} loads={matchingShipments} offers={myOffers} bookings={bookings.filter((booking) => booking.carrier_id === profile.id)} documents={documents} pricing={pricing} busy={busy} offerTarget={offerTarget} setOfferTarget={setOfferTarget} onSendOffer={sendCarrierOffer} onRespondCounter={respondToCounter} onUpdateTrip={updateTrip} onAddTruck={addTruck} newTruckOpen={newTruckOpen} setNewTruckOpen={setNewTruckOpen} onToggleTruck={toggleTruck} onRemoveTruck={removeTruck} docFile={docFile} setDocFile={setDocFile} docType={docType} setDocType={setDocType} onUploadDocument={uploadDocument} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
             {role === "admin" && <AdminPages activePage={activePage} pendingCarriers={pendingCarriers} carriers={carrierProfiles} documents={documents} shipments={shipments} offers={offers} bookings={bookings} pricing={pricing} pricingDraft={pricingDraft} setPricingDraft={setPricingDraft} busy={busy} onReviewCarrier={reviewCarrier} onOpenDocument={openDocument} onReviewDocument={reviewDocument} onUpdateShipment={updateAdminShipment} onSavePricing={savePricing} />}
