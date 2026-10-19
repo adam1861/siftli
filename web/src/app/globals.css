@@ -836,6 +836,16 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .functional-form-grid label, .functional-pricing-grid label, .functional-upload-form label { display: grid; min-width: 0; align-content: start; gap: 6px; color: #536f71; font-size: 10px; font-weight: 650; }
 .functional-form-grid input, .functional-form-grid select, .functional-pricing-grid input, .functional-upload-form input, .functional-upload-form select, .functional-panel > select, .functional-card select, .shipment-table select { min-width: 0; min-height: 39px; padding: 8px 10px; border: 1px solid #dfe9e5; border-radius: 8px; outline: 0; background: #fff; color: #294b4d; font: inherit; font-size: 11px; }
 .functional-form-grid input:focus, .functional-form-grid select:focus, .functional-pricing-grid input:focus, .functional-upload-form input:focus, .functional-upload-form select:focus { border-color: #51a89b; box-shadow: 0 0 0 3px #e4f4ef; }
+.shipment-frequency-picker { display: grid; grid-column: 1 / -1; gap: 8px; min-width: 0; margin: 0; padding: 12px 13px; border: 1px solid #e3ece8; border-radius: 9px; background: #fbfdfc; }
+.shipment-frequency-picker legend { padding: 0 4px; color: #536f71; font-size: 10px; font-weight: 650; }
+.shipment-frequency-picker > select { width: min(420px, 100%); min-height: 39px; padding: 8px 10px; border: 1px solid #dfe9e5; border-radius: 8px; outline: 0; background: #fff; color: #294b4d; font: inherit; font-size: 11px; }
+.shipment-frequency-picker > select:focus { border-color: #51a89b; box-shadow: 0 0 0 3px #e4f4ef; }
+.shipment-frequency-hint { color: #829390; font-size: 9px; }
+.shipment-frequency-days { display: flex; flex-wrap: wrap; gap: 7px; }
+.shipment-frequency-days label { display: flex !important; align-items: center; gap: 6px !important; width: auto; padding: 7px 9px; border: 1px solid #dfe9e5; border-radius: 999px; background: #fff; color: #536f71; cursor: pointer; font-size: 9px !important; }
+.shipment-frequency-days label.is-selected { border-color: #76bcb0; background: #eaf7f3; color: #087f73; }
+.shipment-frequency-days input { width: 14px; height: 14px; min-height: 0 !important; margin: 0; padding: 0; accent-color: #0b897b; }
+.shipment-cadence { display: block; margin-top: 3px; color: #148779; font-size: 9px; }
 .functional-form-submit { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 14px; border-top: 1px solid #edf2ef; color: #829390; font-size: 10px; }
 .functional-form-submit .button { flex: 0 0 auto; }
 .functional-two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, .78fr); align-items: start; gap: 17px; }
