@@ -1,6 +1,8 @@
-import { Suspense } from "react";
 import { AccountWorkspaces } from "@/components/workspace/account-workspaces";
 
-export default function WorkspaceRoutePage() {
-  return <Suspense fallback={null}><AccountWorkspaces /></Suspense>;
+export const instant = false;
+
+export default async function WorkspaceRoutePage({ params }: { params: Promise<{ workspace: string[] }> }) {
+  const { workspace } = await params;
+  return <AccountWorkspaces pathname={`/${workspace.join("/")}`} />;
 }
