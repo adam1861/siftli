@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   ArrowDownUp,
@@ -23,11 +23,12 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FreightMap } from "@/components/marketplace/freight-map";
+import { FreightMap, type FreightMapRoute } from "@/components/marketplace/freight-map";
 import type { AccountRole } from "@/lib/account-roles";
 import { currentLocale, LanguageToggle, t, useLanguage } from "@/lib/language";
 import { localizedHref } from "@/lib/workspace-routes";
 import { createClient as createSupabaseClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { fetchAdmTollQuote } from "@/lib/adm-tolls";
 import {
   calculateTransportPrice,
   canonicalCity,
@@ -36,6 +37,9 @@ import {
   moroccanCities,
   normalizePlace,
   routeDistanceKm,
+  sanitizePricingParameters,
+  type AdmTollQuote,
+  type PriceEstimate,
   type PricingParameters,
 } from "@/lib/pricing";
 
@@ -55,6 +59,8 @@ type TruckMatch = {
   destinationCities: string[];
   availableFrom: string;
   price: number;
+  estimate: PriceEstimate;
+  admClass: number | null;
   distanceKm: number;
   badge: string;
 };
@@ -72,6 +78,7 @@ type PublicTruckRow = {
   carrier_id: string;
   label: string;
   vehicle_type: TruckType;
+  adm_class: number | null;
   capacity_tonnes: number;
   home_city: string;
   destination_cities: string[];
@@ -79,6 +86,31 @@ type PublicTruckRow = {
   available_from: string;
   profiles?: { company_name?: string } | { company_name?: string }[] | null;
 };
+type PublicRouteTruckRow = { id: string; carrier_id: string; home_city: string; destination_cities: string[] | null };
+type MapRouteStatus = "loading" | "ready" | "partial" | "empty" | "not-configured" | "error";
+
+const roadRouteCachePrefix = "siftli-road-route-v1:";
+
+function readRoadRouteCache(origin: string, destination: string) {
+  try {
+    const cached = window.localStorage.getItem(`${roadRouteCachePrefix}${origin}:${destination}`);
+    if (!cached) return [];
+    const coordinates = JSON.parse(cached) as Coordinates[];
+    return Array.isArray(coordinates) && coordinates.length >= 2
+      ? coordinates.filter((point) => Number.isFinite(point?.lat) && Number.isFinite(point?.lon))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeRoadRouteCache(origin: string, destination: string, coordinates: Coordinates[]) {
+  try {
+    window.localStorage.setItem(`${roadRouteCachePrefix}${origin}:${destination}`, JSON.stringify(coordinates));
+  } catch {
+    // The live road geometry is still drawn for this visit when browser storage is unavailable.
+  }
+}
 
 const cargoOptions: CargoType[] = ["Steel & metal", "Construction materials", "General cargo", "Wood & furniture", "Food & produce", "Refrigerated goods"];
 const truckOptions: TruckType[] = ["Flatbed", "Curtainsider", "Box truck", "Refrigerated"];
@@ -88,11 +120,6 @@ const resolveCityLabel = (value: string) => cityNames.find((city) => t(city).toL
 function localDateString(date: Date) {
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
   return localDate.toISOString().slice(0, 10);
-}
-
-function coordinatesForCity(cityName: string) {
-  const city = canonicalCity(cityName);
-  return city ? cityCoordinates[city] : undefined;
 }
 
 function formatPickupDate(value: string) {
@@ -111,7 +138,11 @@ function initials(value: string) {
   return value.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "TR";
 }
 
-export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role: AccountRole) => void }) {
+export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBookingCreated }: {
+  onOpenWorkspace: (role: AccountRole) => void;
+  embedded?: boolean;
+  onBookingCreated?: () => void;
+}) {
   const { language } = useLanguage();
   const [origin, setOrigin] = useState("Casablanca");
   const [destination, setDestination] = useState("Marrakech");
@@ -141,16 +172,113 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
   const [requestedTrucks, setRequestedTrucks] = useState<string[]>([]);
   const [toast, setToast] = useState("");
   const [pricingParameters, setPricingParameters] = useState<PricingParameters>(defaultPricingParameters);
-  const mapOrigin = gpsCoordinates ?? coordinatesForCity(origin) ?? cityCoordinates.Casablanca;
-  const mapDestination = coordinatesForCity(destination);
-  const routeMapActive = Boolean(mapDestination && normalizePlace(origin) !== normalizePlace(destination));
-  const matchingTruckCount = searchRequest
-    && !searchLoading
-    && normalizePlace(searchRequest.origin) === normalizePlace(origin)
-    && normalizePlace(searchRequest.destination) === normalizePlace(destination)
-    && searchResults.length > 0
-    ? searchResults.length
-    : 0;
+  const [publishedRoutes, setPublishedRoutes] = useState<FreightMapRoute[]>([]);
+  const [mapRouteStatus, setMapRouteStatus] = useState<MapRouteStatus>("loading");
+  const routeLabel = useCallback((route: FreightMapRoute) => t("{origin} to {destination} · {count} trucks", {
+    origin: t(route.origin),
+    destination: t(route.destination),
+    count: route.truckCount,
+  }), [language]);
+  useEffect(() => {
+    if (!isSupabaseConfigured()) {
+      setMapRouteStatus("error");
+      return;
+    }
+
+    let active = true;
+    async function loadPublishedRoutes() {
+      const { data, error } = await createSupabaseClient()
+        .from("trucks")
+        .select("id,carrier_id,home_city,destination_cities")
+        .eq("is_available", true)
+        .order("home_city");
+      if (!active) return;
+      if (error) {
+        setMapRouteStatus("error");
+        return;
+      }
+
+      const lanes = new Map<string, { origin: string; destination: string; truckIds: Set<string> }>();
+      ((data ?? []) as unknown as PublicRouteTruckRow[]).forEach((row) => {
+        const originCity = canonicalCity(row.home_city);
+        if (!originCity) return;
+        const destinations = row.destination_cities?.length
+          ? row.destination_cities
+          : cityNames.filter((city) => city !== originCity);
+        destinations.forEach((destinationName) => {
+          const destinationCity = canonicalCity(destinationName);
+          if (!destinationCity || originCity === destinationCity) return;
+          const id = `${originCity}:${destinationCity}`;
+          const lane = lanes.get(id) ?? { origin: originCity, destination: destinationCity, truckIds: new Set<string>() };
+          lane.truckIds.add(row.id);
+          lanes.set(id, lane);
+        });
+      });
+
+      const routes = [...lanes].map(([id, lane]) => ({
+        id,
+        origin: lane.origin,
+        destination: lane.destination,
+        truckCount: lane.truckIds.size,
+        coordinates: readRoadRouteCache(lane.origin, lane.destination),
+      }));
+      setPublishedRoutes(routes);
+      if (!routes.length) {
+        setMapRouteStatus("empty");
+        return;
+      }
+
+      const uncachedRoutes = routes.filter((route) => route.coordinates.length < 2);
+      if (!uncachedRoutes.length) {
+        setMapRouteStatus("ready");
+        return;
+      }
+
+      try {
+        const roadRoutes = new Map<string, Coordinates[]>();
+        let failedCount = 0;
+        for (let offset = 0; offset < uncachedRoutes.length; offset += 20) {
+          const batch = uncachedRoutes.slice(offset, offset + 20);
+          const response = await fetch("/api/road-routes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ routes: batch.map(({ origin, destination }) => ({ origin, destination })) }),
+          });
+          const result = await response.json() as {
+            configured?: boolean;
+            failedCount?: number;
+            routes?: { origin: string; destination: string; coordinates: Coordinates[] }[];
+          };
+          if (!active) return;
+          if (!response.ok) {
+            setMapRouteStatus("error");
+            return;
+          }
+          if (result.configured === false) {
+            setMapRouteStatus("not-configured");
+            return;
+          }
+          (result.routes ?? []).forEach((route) => roadRoutes.set(`${route.origin}:${route.destination}`, route.coordinates));
+          failedCount += result.failedCount ?? 0;
+        }
+
+        roadRoutes.forEach((coordinates, id) => {
+          const [routeOrigin, routeDestination] = id.split(":");
+          if (coordinates.length >= 2) writeRoadRouteCache(routeOrigin, routeDestination, coordinates);
+        });
+        setPublishedRoutes((currentRoutes) => currentRoutes.map((route) => {
+          const coordinates = roadRoutes.get(route.id);
+          return coordinates?.length && coordinates.length >= 2 ? { ...route, coordinates } : route;
+        }));
+        setMapRouteStatus(failedCount ? "partial" : "ready");
+      } catch {
+        if (active) setMapRouteStatus("error");
+      }
+    }
+
+    void loadPublishedRoutes();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const today = localDateString(new Date());
@@ -167,7 +295,7 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
       supabase.auth.getUser(),
     ]).then(async ([pricingResult, authResult]) => {
       if (!active) return;
-      if (pricingResult.data) setPricingParameters(pricingResult.data as PricingParameters);
+      if (pricingResult.data) setPricingParameters(sanitizePricingParameters(pricingResult.data as PricingParameters));
       const user = authResult.data.user;
       if (!user) return;
       const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
@@ -203,7 +331,7 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
     }
     const { data, error } = await createSupabaseClient()
       .from("trucks")
-      .select("id,carrier_id,label,vehicle_type,capacity_tonnes,home_city,destination_cities,cargo_types,available_from,profiles!trucks_carrier_id_fkey(company_name)")
+      .select("id,carrier_id,label,vehicle_type,adm_class,capacity_tonnes,home_city,destination_cities,cargo_types,available_from,profiles!trucks_carrier_id_fkey(company_name)")
       .eq("is_available", true)
       .lte("available_from", request.pickupDate)
       .gte("capacity_tonnes", request.weight)
@@ -214,6 +342,11 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
       return;
     }
     const rows = (data ?? []) as unknown as PublicTruckRow[];
+    const admClasses = [...new Set(rows.map((row) => row.adm_class))];
+    const tollQuotes = new Map<number | null, AdmTollQuote | null>();
+    await Promise.all(admClasses.map(async (vehicleClass) => {
+      tollQuotes.set(vehicleClass, await fetchAdmTollQuote(request.origin, request.destination, vehicleClass));
+    }));
     const matches = rows.flatMap((row) => {
       const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
       const cityMatch = normalizePlace(row.home_city) === normalizePlace(request.origin);
@@ -221,7 +354,7 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
       const vehicleMatch = request.vehicleType === "Any compatible truck" || row.vehicle_type === request.vehicleType;
       const cargoMatch = !row.cargo_types.length || row.cargo_types.some((cargo) => normalizePlace(cargo) === normalizePlace(request.cargoType) || normalizePlace(cargo) === normalizePlace("General cargo"));
       if (!cityMatch || !destinationMatch || !vehicleMatch || !cargoMatch) return [];
-      const quote = calculateTransportPrice(distanceKm, row.vehicle_type, pricingParameters, request.weight);
+      const estimate = calculateTransportPrice(distanceKm, row.vehicle_type, pricingParameters, request.weight, tollQuotes.get(row.adm_class) ?? null);
       return [{
         id: row.id,
         carrierId: row.carrier_id,
@@ -234,7 +367,9 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
         cargoTypes: row.cargo_types,
         destinationCities: row.destination_cities,
         availableFrom: row.available_from,
-        price: quote.recommendedPriceMad,
+        price: estimate.recommendedPriceMad,
+        estimate,
+        admClass: row.adm_class,
         distanceKm,
         badge: row.destination_cities.length ? "Route preference match" : "Capacity match",
       } satisfies TruckMatch];
@@ -444,6 +579,7 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
       setAuthOpen(false);
       setPendingBooking(null);
       setAuthStep("credentials");
+      onBookingCreated?.();
       setToast("Your request was sent to the carrier. You can follow it and review their offer in your shipper workspace.");
       window.setTimeout(() => setToast(""), 5500);
     } catch {
@@ -477,8 +613,9 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
     setAuthNotice("");
   }
 
+  const MarketplaceRoot = embedded ? "div" : "main";
   return (
-    <main className="public-marketplace" data-language={language}>
+    <MarketplaceRoot className={`public-marketplace${embedded ? " embedded-marketplace-search" : ""}`} data-language={language}>
       <header className="public-header">
         <a className="public-brand" href="#top" aria-label={t("Siftli marketplace home")}>
           <img src="/brand/siftli-mark.svg" alt="" />
@@ -524,11 +661,18 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
             <div className="public-search-footer"><span><CircleHelp size={15} />{t("Free to search · Requests require a shipper account")}</span><Button className="public-search-button" type="submit" disabled={searchLoading}><Search size={17} />{searchLoading ? t("Searching…") : t("Search trucks")}</Button></div>
           </form>
 
-          <aside className="public-map-card" aria-label={t("Pickup map")}>
-            <div className="public-map-heading"><div><span className="public-section-kicker">{t(routeMapActive ? (matchingTruckCount ? "TRUCK ROUTE" : "ROUTE PREVIEW") : "PICKUP LOCATION")}</span><h2 className={routeMapActive ? "map-route-title" : ""}>{routeMapActive ? <>{t(origin)} <ArrowRight size={15} /> {t(destination)}</> : gpsCoordinates ? t("Your current area") : t(origin)}</h2></div><span className={`map-live-chip ${routeMapActive ? "map-route-chip" : ""}`}><i />{matchingTruckCount ? <>{matchingTruckCount} {t(matchingTruckCount === 1 ? "matching truck" : "matching trucks")}</> : t(routeMapActive ? "Route preview" : "Map preview")}</span></div>
-            <div className="map-frame-wrap"><FreightMap origin={mapOrigin} destination={mapDestination} routeActive={routeMapActive} label={t(routeMapActive ? "Freight route map" : "Pickup map")} /></div>
-            <div className="map-caption"><span>{routeMapActive ? <><Navigation size={14} />{t("Truck direction")}</> : <><MapPin size={14} />{gpsCoordinates ? t("GPS pickup point") : t("Pickup area")}</>}</span></div>
-            <p className="map-help-text">{routeMapActive ? matchingTruckCount ? t("Indicative route line; trucks are not tracked live.") : t("Search to see trucks available for this route.") : t("Carrier matches use the pickup city, truck capacity and route preference.")}</p>
+          <aside className="public-map-card" aria-label={t("Carrier route map")}>
+            <div className="public-map-heading"><div><span className="public-section-kicker">{t("SIFTLI NETWORK")}</span><h2>{t("Available truck routes")}</h2></div><span className={`map-live-chip ${mapRouteStatus === "loading" ? "map-route-chip" : ""}`}><i />{mapRouteStatus === "loading" ? t("Loading routes…") : t("{count} road corridors", { count: publishedRoutes.filter((route) => route.coordinates.length > 1).length })}</span></div>
+            <div className="map-frame-wrap"><FreightMap routes={publishedRoutes} routeLabel={routeLabel} label={t("Carrier route map")} /></div>
+            <div className="map-caption"><span><Navigation size={14} />{t("Arrows show route direction")}</span><span>{t("{visible} of {total} corridors shown", { visible: publishedRoutes.filter((route) => route.coordinates.length > 1).length, total: publishedRoutes.length })}</span></div>
+            <p className={`map-help-text ${mapRouteStatus === "not-configured" || mapRouteStatus === "error" ? "map-help-text-warning" : ""}`} role="status">{t({
+              loading: "Loading road routes published by carriers…",
+              ready: "All published carrier routes are shown across supported Moroccan cities. The map follows road corridors, not live truck locations.",
+              partial: "Some road routes could not be loaded. The available routes are still shown.",
+              empty: "No carrier routes have been published yet.",
+              "not-configured": "Add an OpenRouteService API key to display road-following routes.",
+              error: "Carrier routes could not be loaded. Refresh the page to try again.",
+            }[mapRouteStatus])}</p>
           </aside>
         </section>
 
@@ -538,12 +682,12 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
             const requested = requestedTrucks.includes(truck.id);
             return <article className="truck-result-card" key={truck.id}>
               <div className="truck-carrier-avatar">{truck.initials}</div>
-              <div className="truck-result-main"><div className="truck-result-top"><strong>{truck.carrier}</strong><span className="truck-match-badge">{t(truck.badge)}</span></div><div className="truck-result-meta"><span><Truck size={14} />{truck.vehicle} · {t(truck.vehicleType)} · {t("up to")} {truck.capacityTonnes.toLocaleString(currentLocale())} {t("t")}</span><span><Clock3 size={14} />{t("Available from")} {formatPickupDate(truck.availableFrom)}</span><span><MapPin size={14} />{t(truck.homeCity)}{truck.destinationCities.length ? ` · ${t("route to")} ${truck.destinationCities.map((city) => t(city)).join(", ")}` : ` · ${t("Morocco routes")}`}</span></div><div className="truck-route-line"><span>{searchRequest.origin}</span><i /><ArrowRight size={14} /><span>{searchRequest.destination}</span></div></div>
-              <div className="truck-price-block"><span>{t("Cost-based estimate")}</span><strong>{truck.price.toLocaleString(currentLocale())} <small>{t("MAD")}</small></strong><Button className="truck-book-button" disabled={requested} variant={requested ? "secondary" : "primary"} onClick={() => beginBooking(truck)}>{requested ? <><Check size={14} />{t("Request sent")}</> : t("Request this truck")}</Button></div>
+              <div className="truck-result-main"><div className="truck-result-top"><strong>{truck.carrier}</strong><span className="truck-match-badge">{t(truck.badge)}</span></div><div className="truck-result-meta"><span><Truck size={14} />{truck.vehicle} · {t(truck.vehicleType)} · {t("up to")} {truck.capacityTonnes.toLocaleString(currentLocale())} {t("t")}</span><span><Clock3 size={14} />{t("Available from")} {formatPickupDate(truck.availableFrom)}</span><span><MapPin size={14} />{t(truck.homeCity)}{truck.destinationCities.length ? ` · ${t("route to")} ${truck.destinationCities.map((city) => t(city)).join(", ")}` : ` · ${t("Morocco routes")}`}</span><span className="adm-toll-inline">{truck.admClass ? t("ADM class {class}", { class: truck.admClass }) : t("ADM class missing")} · {truck.estimate.tollKnown ? `${t("ADM toll")}: ${truck.estimate.tollMad.toLocaleString(currentLocale())} ${t("MAD")}` : t("ADM toll to confirm; estimate excludes tolls.")}{truck.estimate.tollSourceUrl && <> · <a href={truck.estimate.tollSourceUrl} target="_blank" rel="noreferrer">{t("ADM source")}</a></>}</span>{truck.estimate.tollLegs.length > 0 && <span className="adm-toll-legs">{truck.estimate.tollLegs.map((leg, index) => <span key={`${leg.entry_gate}-${leg.exit_gate}-${index}`}>{leg.entry_gate} → {leg.exit_gate}: {leg.amount_mad === null ? t("Class needed") : `${Number(leg.amount_mad).toLocaleString(currentLocale())} ${t("MAD")}`}</span>)}</span>}</div><div className="truck-route-line"><span>{searchRequest.origin}</span><i /><ArrowRight size={14} /><span>{searchRequest.destination}</span></div></div>
+              <div className="truck-price-block"><span>{t(truck.estimate.tollKnown ? "Cost-based estimate" : "Provisional estimate (ADM toll excluded)")}</span><strong>{truck.price.toLocaleString(currentLocale())} <small>{t("MAD")}</small></strong><Button className="truck-book-button" disabled={requested} variant={requested ? "secondary" : "primary"} onClick={() => beginBooking(truck)}>{requested ? <><Check size={14} />{t("Request sent")}</> : t("Request this truck")}</Button></div>
             </article>;
           })}</div> : !searchLoading ? <div className="no-truck-results"><span className="no-results-icon"><Search size={19} /></span><div><strong>{t("No verified truck fits this search yet")}</strong><p>{t("Try another pickup city, date, truck type or cargo weight. Carriers can add availability from their workspace.")}</p></div><button type="button" onClick={() => { setSearchRequest(null); document.getElementById("find-truck")?.scrollIntoView({ behavior: "smooth" }); }}>{t("Edit search")}</button></div> : null}
           <p className="public-demo-note"><CircleHelp size={14} />{t("Estimates use Siftli's published cost assumptions and a road-distance approximation. The carrier confirms the final offer.")}</p>
-          {pricingParameters.diesel_price_source && pricingParameters.diesel_price_data_as_of && <div className="public-fuel-note"><Fuel size={13} /><strong>{t("Diesel reference price")}: {Number(pricingParameters.diesel_price_mad).toLocaleString(currentLocale())} MAD/L</strong><span>{t("National reference, not a price for a specific station.")}</span><span>{t("Data as of")} {new Date(pricingParameters.diesel_price_data_as_of).toLocaleDateString(currentLocale())}</span><span>{t(pricingParameters.diesel_price_sync_status === "error" ? "Latest daily check failed; showing the last available data." : "Checked daily; source prices refresh weekly.")}</span><a href={pricingParameters.diesel_price_source_url ?? "https://openvan.camp/"} target="_blank" rel="noreferrer">{t("Fuel data: OpenVan.camp (CC BY 4.0)")}</a></div>}
+          {pricingParameters.diesel_price_source && <div className="public-fuel-note"><Fuel size={13} /><strong>{t("Diesel reference price")}: {Number(pricingParameters.diesel_price_mad).toLocaleString(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MAD/L</strong><span>{t("National reference, not a price for a specific station.")}</span>{pricingParameters.diesel_price_data_as_of && <span>{t("Data as of")} {new Date(pricingParameters.diesel_price_data_as_of).toLocaleDateString(currentLocale())}</span>}<span>{t(pricingParameters.diesel_price_sync_status === "error" ? "Latest daily check failed; showing the last available data." : "Siftli checks the source daily; the publication date shows when its price was last updated.")}</span>{pricingParameters.diesel_price_last_checked_at && <span>{t("Last check")} {new Date(pricingParameters.diesel_price_last_checked_at).toLocaleString(currentLocale())}</span>}<a href={pricingParameters.diesel_price_source_url ?? "https://openvan.camp/"} target="_blank" rel="noreferrer">{t("Fuel data: OpenVan.camp (CC BY 4.0)")}</a></div>}
         </section>}
 
         <section className="how-it-works" id="how-it-works"><div><span className="public-section-kicker">{t("SIMPLE FROM THE START")}</span><h2>{t("From cargo details to a truck that fits.")}</h2></div><div className="how-steps"><article><span>01</span><strong>{t("Tell us what you’re moving")}</strong><p>{t("Set your route, date and cargo requirements.")}</p></article><article><span>02</span><strong>{t("Compare suitable trucks")}</strong><p>{t("Review verified carrier capacity and the cost-based estimate.")}</p></article><article><span>03</span><strong>{t("Confirm with a carrier")}</strong><p>{t("Send a request, review the carrier's offer and confirm when ready.")}</p></article></div></section>
@@ -587,6 +731,6 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
         </section>
       </div>}
       {toast && <div className="public-toast" role="status"><span><Check size={15} /></span>{t(toast)}</div>}
-    </main>
+    </MarketplaceRoot>
   );
 }

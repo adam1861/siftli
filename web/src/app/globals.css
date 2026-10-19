@@ -228,6 +228,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .price-breakdown > div, .price-breakdown > div > span { display: flex; align-items: center; }
 .price-breakdown > div { justify-content: space-between; gap: 8px; color: #718587; font-size: 8px; }
 .price-breakdown > div > span { gap: 6px; }
+.price-breakdown > .price-breakdown-fuel { display: grid; justify-content: initial; gap: 4px; }
+.price-breakdown-fuel-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.price-breakdown-fuel p { margin: 0; color: #879996; font-size: 7px; line-height: 1.45; }
+.price-breakdown-fuel p strong { color: #526f6c; font-size: inherit; }
+.price-breakdown-fuel a { color: var(--teal); text-decoration: underline; text-underline-offset: 2px; }
 .price-breakdown svg { color: #91a7a1; }
 .price-breakdown strong { color: #546d70; font-size: 8px; font-weight: 680; }
 .price-breakdown .saving-value { color: #2b8973; }
@@ -465,6 +470,16 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
 /* Public freight marketplace */
 .public-marketplace { min-height: 100vh; overflow-x: hidden; background: #f5f7f4; color: var(--ink); }
+.embedded-marketplace-search { min-height: 0; overflow: visible; background: transparent; }
+.embedded-marketplace-search .public-content { width: 100%; margin: 0; }
+.embedded-marketplace-search .public-header,
+.embedded-marketplace-search .public-hero,
+.embedded-marketplace-search .how-it-works,
+.embedded-marketplace-search .public-value-section,
+.embedded-marketplace-search .public-routes-section,
+.embedded-marketplace-search .public-faq-section,
+.embedded-marketplace-search .public-cta-section,
+.embedded-marketplace-search .public-footer { display: none; }
 .public-header { position: relative; z-index: 5; display: flex; min-height: 76px; align-items: center; justify-content: space-between; gap: 28px; padding: 0 max(28px, calc((100vw - 1240px) / 2)); border-bottom: 1px solid #e7ece9; background: white; }
 .public-brand { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 10px; }
 .public-brand img { width: 40px; height: 40px; object-fit: contain; }
@@ -546,7 +561,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .freight-route-arrow { display: grid; width: 15px; height: 15px; place-items: center; border: 0; border-radius: 0; background: transparent; color: #087e73; filter: drop-shadow(0 0 1px #fff); font-size: 13px; line-height: 1; }
 .freight-map-canvas .leaflet-overlay-pane path.leaflet-interactive[stroke="#ffffff"] { stroke-width: 2.5px !important; }
 .freight-map-canvas .leaflet-overlay-pane path.leaflet-interactive[stroke="#07877c"] { stroke-width: 1.25px !important; }
-.freight-map-canvas .leaflet-overlay-pane path.leaflet-interactive[stroke="#e39a37"] { stroke-width: 1.5px !important; }
 .map-caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 11px; color: #728887; font-size: 8px; }
 .map-caption span { display: inline-flex; align-items: center; gap: 5px; font-weight: 680; }
 .map-caption span svg { color: #168174; }
@@ -854,6 +868,17 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .functional-price-card .price-estimate { gap: 7px; }
 .functional-note { display: flex; align-items: flex-start; gap: 9px; padding: 12px 15px; border: 1px solid #e6ede9; border-radius: 9px; background: #f8fbf9; color: #738986; font-size: 10px; line-height: 1.5; }
 .functional-note svg { flex: 0 0 auto; margin-top: 1px; color: #188b7e; }
+.functional-note-warning { border-color: #f1dfc4; background: #fff9ef; color: #87683e; }
+.functional-note-warning svg { color: #d39231; }
+.price-breakdown .price-toll-leg { padding-inline-start: 13px; color: #829491; font-size: 8px; }
+.price-toll-leg strong { color: #627976; }
+.adm-tariff-source { margin: 8px 15px 12px; color: #829390; font-size: 9px; line-height: 1.5; }
+.adm-tariff-source a, .adm-toll-inline a { color: #087f73; text-decoration: underline; text-underline-offset: 2px; }
+.functional-card-main > .adm-toll-inline { display: block; color: #748a86; font-size: 9px; line-height: 1.5; }
+.adm-toll-legs { display: flex; flex-wrap: wrap; gap: 4px 10px; color: #748a86; font-size: 9px; line-height: 1.5; }
+.functional-card-main .fleet-adm-class { display: grid; max-width: 260px; gap: 5px; margin-top: 3px; color: #536f71; font-size: 9px; }
+.functional-card-main .fleet-adm-class select { min-height: 34px; padding: 6px 9px; border: 1px solid #dfe9e5; border-radius: 7px; background: #fff; color: #294b4d; font: inherit; font-size: 10px; }
+.functional-card-main .fleet-adm-class small { color: #899a97; font-size: 8px; line-height: 1.45; }
 .functional-upload-form { display: grid; grid-template-columns: minmax(170px, .65fr) minmax(220px, 1fr) auto; align-items: end; gap: 12px; padding: 18px 20px 21px; }
 .functional-document-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .functional-document-form > .button { justify-self: start; }

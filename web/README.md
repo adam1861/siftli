@@ -1,6 +1,6 @@
 # Siftli Web
 
-Siftli is a bilingual freight marketplace web app for Morocco. French is the default language. The public search is open to guests; a shipper signs in or creates an account to send a shipment request.
+Siftli is a freight marketplace web app for Morocco in French, English and Arabic. French is the default language. The public search is open to guests; a shipper signs in or creates an account to send a shipment request.
 
 ## Workspaces
 
@@ -8,7 +8,7 @@ Siftli is a bilingual freight marketplace web app for Morocco. French is the def
 - **Carrier:** register trucks and availability, upload private verification documents, quote compatible requests, respond to shipper counters, and update booked trips.
 - **Admin:** review carrier profiles and documents, monitor shipment/offer/booking records, and manage the cost assumptions used by price estimates.
 
-All marketplace records are stored in Supabase and protected with row-level security. Carrier records become visible in public search after an admin approves the carrier. A booking is created when a shipper accepts an offer or a carrier accepts the shipper's counter-offer. Settlement happens outside Siftli for this MVP.
+All marketplace records are stored in Supabase and protected with row-level security. Carrier records become visible in public search after required documents are approved and an admin approves the carrier. A booking is created when a shipper accepts an offer or a carrier accepts the shipper's counter-offer. Settlement happens outside Siftli for this MVP.
 
 ## Run locally
 
@@ -19,9 +19,17 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). Copy `.env.example` to `.env.local` and add the Siftli Supabase project URL and publishable key.
 
+### Road-following carrier routes
+
+The public map loads every published origin and destination pair from available, approved carrier trucks. It requests road geometry from OpenRouteService's `driving-hgv` profile, draws thin directional corridors, and caches geometry for one week. Add `OPENROUTESERVICE_API_KEY` to `.env.local` for local development and as an encrypted Vercel environment variable for Production (and Preview if needed). Keep this key server-side; never prefix it with `NEXT_PUBLIC_`. The map includes OpenRouteService and OpenStreetMap attribution.
+
 ## Price estimates
 
 Prices use editable diesel, fuel-use, driver, vehicle, toll, loading, margin and platform-fee assumptions stored in Supabase. Route length is a city-to-city estimate adjusted by a road factor; it is not truck navigation. Carriers provide the offer that a shipper approves.
+
+## Carrier document verification
+
+Carriers upload each document separately. Company-level requirements are RC, ICE, IF, transport authorization, RC Pro insurance, goods insurance under 1M MAD, a Kbis extract issued within three months, and a CNSS certificate. For each truck, collect its registration card, technical inspection, four side photos, and GPS proof; refrigerated trucks also require an ATP certificate. For each driver, collect a CIN and C/EC driving licence under the same driver name. Documents remain in the private `carrier-documents` bucket. Operations must approve every required file before approving a carrier profile.
 
 ## Supabase setup
 
@@ -31,8 +39,11 @@ Apply migrations in order:
 
 1. `supabase/migrations/20261018125828_siftli_mvp_core.sql`
 2. `supabase/migrations/20261018135440_marketplace_workflows.sql`
+3. `supabase/migrations/20261019105608_daily_diesel_reference_sync.sql`
+4. `supabase/migrations/20261019105720_diesel_manual_pricing_provenance.sql`
+5. `supabase/migrations/20261019124322_carrier_document_requirements.sql`
 
-Both migrations are applied to the remote project. The second migration adds the live carrier, offers, bookings, events, private document metadata and pricing workflows. The Supabase CLI has not been authenticated in this workspace, so `supabase migration list` will not yet show the Dashboard-applied migrations until the CLI is linked and its history is repaired.
+These migrations are applied to the remote project. The second migration adds the live carrier, offers, bookings, events, private document metadata and pricing workflows. The latest migration adds the carrier document checklist, truck/driver associations, and a database approval gate. The Supabase CLI has not been authenticated in this workspace, so its migration list may not show migrations applied through the Dashboard or Supabase tools until the CLI is linked and its history is repaired.
 
 ### Demo seed data
 
@@ -48,7 +59,7 @@ npx supabase link --project-ref tkjoymqtpbbfbjcyriul
 npx supabase migration repair --status applied 20261018125828 20261018135440 --linked
 ```
 
-Email/password signup is enabled with email confirmation. The production Site URL is `https://siftli-xi.vercel.app`; both local and production `/auth/callback` URLs are allowed. Custom SMTP has not been configured. Supabase's default sender is limited to organization members and two emails per hour, so public email-confirmation delivery requires SMTP.
+Email/password signup is enabled without email confirmation for now, as requested until Brevo is configured. The production Site URL is `https://siftli-xi.vercel.app`; both local and production `/auth/callback` URLs are allowed. Custom SMTP has not been configured.
 
 ### Provision the first admin
 
@@ -69,5 +80,7 @@ Then sign in through the app; the account opens the admin workspace based on its
 The `siftli` Next.js project is deployed to [https://siftli-xi.vercel.app](https://siftli-xi.vercel.app) in Paris (`cdg1`). The app is the `web` directory in the private `adam1861/siftli` GitHub repository; Vercel uses `web` as its Root Directory. Pushes to `main` deploy to production; other branches create previews.
 
 The production Supabase URL and publishable key are configured in Vercel for production, preview and development. Auth redirects point to the production domain and `/auth/callback`.
+
+The OpenRouteService key is not currently configured in Vercel; without it the map reports that road-routing setup is required and does not draw straight-line approximations.
 
 The brand identity is documented in the repository-level [`brand.md`](../brand.md). The logo mark is `public/brand/siftli-mark.svg`.
