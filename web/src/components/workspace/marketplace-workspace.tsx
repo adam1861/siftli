@@ -194,6 +194,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   const [docTruckId, setDocTruckId] = useState("");
   const [docDriverName, setDocDriverName] = useState("");
   const [docIssueDate, setDocIssueDate] = useState("");
+  const [documentViewer, setDocumentViewer] = useState<{ document: CarrierDocument; url: string | null; loading: boolean } | null>(null);
   const [profileSaved, setProfileSaved] = useState(false);
   const [statusFilter, setStatusFilter] = useState("all");
   const [query, setQuery] = useState("");
@@ -546,21 +547,20 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   }
 
   async function openDocument(document: CarrierDocument) {
-    const documentTab = window.open("about:blank", "_blank");
-    if (!documentTab) { setPageError("Allow pop-ups to view private documents."); return; }
-    documentTab.opener = null;
+    setPageError("");
+    setDocumentViewer({ document, url: null, loading: true });
     const fileName = document.storage_path.split("/").pop() ?? "";
     const demoType = document.storage_path.includes("demo-seed/") ? demoDocumentPreviews[fileName] ?? "other" : undefined;
     const { data, error } = await createClient().storage.from("carrier-documents").createSignedUrl(document.storage_path, 60);
     if (!error && data?.signedUrl) {
-      documentTab.location.replace(data.signedUrl);
+      setDocumentViewer({ document, url: data.signedUrl, loading: false });
       return;
     }
     if (demoType) {
-      documentTab.location.replace(`/demo-document-preview.html?type=${encodeURIComponent(demoType)}`);
+      setDocumentViewer({ document, url: `/demo-document-preview.html?type=${encodeURIComponent(demoType)}`, loading: false });
       return;
     }
-    documentTab.close();
+    setDocumentViewer(null);
     setPageError("Could not open this private document.");
   }
 
@@ -680,6 +680,21 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
         </div>
       </main>
       {notice && <div className="toast-message" role="status"><span><Check size={15} /></span>{t(notice)}</div>}
+      {documentViewer && <div className="auth-overlay document-viewer-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setDocumentViewer(null); }}>
+        <section className="document-viewer-dialog" role="dialog" aria-modal="true" aria-labelledby="document-viewer-title">
+          <header className="document-viewer-header">
+            <div><small>{t("Private carrier document")}</small><h2 id="document-viewer-title">{t(carrierDocumentTypeLabel(documentViewer.document.document_type))} · {t(carrierDocumentDetailLabel(documentViewer.document.document_type, documentViewer.document.document_detail))}</h2></div>
+            <button className="icon-button" type="button" aria-label={t("Close document preview")} onClick={() => setDocumentViewer(null)}><X size={18} /></button>
+          </header>
+          <div className="document-viewer-content">
+            {documentViewer.loading && <p role="status">{t("Loading private document…")}</p>}
+            {!documentViewer.loading && documentViewer.url && (documentViewer.document.storage_path.toLowerCase().endsWith(".jpg") || documentViewer.document.storage_path.toLowerCase().endsWith(".jpeg") || documentViewer.document.storage_path.toLowerCase().endsWith(".png")
+              ? <img src={documentViewer.url} alt={t("Private carrier document")} />
+              : <iframe src={documentViewer.url} title={t("Private carrier document")} />)}
+          </div>
+          <footer className="document-viewer-footer">{documentViewer.document.storage_path.includes("demo-seed/") && t("Fictional demo document — not valid proof.")}</footer>
+        </section>
+      </div>}
     </div>
   );
 }
