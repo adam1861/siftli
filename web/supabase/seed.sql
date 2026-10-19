@@ -159,21 +159,39 @@ begin
     created_at = excluded.created_at,
     updated_at = excluded.updated_at;
 
-  -- These rows exercise every document type and review state. The app maps
-  -- these demo paths to a clearly labeled static preview. Upload real test
-  -- files from the carrier workspace to exercise private-file signed URLs.
+  -- These rows exercise every required document detail and review state.
+  -- Demo paths open clearly labeled previews; real uploads use private signed URLs.
   insert into public.carrier_documents (
-    id, carrier_id, document_type, storage_path, review_status,
-    review_notes, reviewed_by, reviewed_at, created_at
+    id, carrier_id, document_type, document_detail, truck_id, driver_name,
+    document_issued_at, storage_path, review_status, review_notes,
+    reviewed_by, reviewed_at, created_at
   ) values
-    ('d4000000-0000-4000-8000-000000000001', v_carrier, 'company_registration', 'demo-seed/company-registration.pdf', 'pending', '', null, null, now() - interval '3 days'),
-    ('d4000000-0000-4000-8000-000000000002', v_carrier, 'insurance', 'demo-seed/insurance.pdf', 'approved', 'Demo record reviewed.', v_admin, now() - interval '2 days', now() - interval '5 days'),
-    ('d4000000-0000-4000-8000-000000000003', v_carrier, 'transport_license', 'demo-seed/transport-license.pdf', 'rejected', 'Demo record: replace with a current license.', v_admin, now() - interval '1 day', now() - interval '4 days'),
-    ('d4000000-0000-4000-8000-000000000004', v_carrier, 'vehicle_registration', 'demo-seed/vehicle-registration.pdf', 'approved', 'Demo record reviewed.', v_admin, now() - interval '2 days', now() - interval '6 days'),
-    ('d4000000-0000-4000-8000-000000000005', v_carrier, 'other', 'demo-seed/other-document.pdf', 'pending', '', null, null, now() - interval '1 day')
+    ('d4000000-0000-4000-8000-000000000001', v_carrier, 'company_registration', 'rc', null, '', null, 'demo-seed/company-registration.pdf', 'pending', '', null, null, now() - interval '3 days'),
+    ('d4000000-0000-4000-8000-000000000002', v_carrier, 'insurance', 'professional_liability', null, '', null, 'demo-seed/insurance.pdf', 'approved', 'Demo record reviewed.', v_admin, now() - interval '2 days', now() - interval '5 days'),
+    ('d4000000-0000-4000-8000-000000000003', v_carrier, 'transport_license', 'transport_permit', null, '', null, 'demo-seed/transport-license.pdf', 'rejected', 'Demo record: replace with a current authorization.', v_admin, now() - interval '1 day', now() - interval '4 days'),
+    ('d4000000-0000-4000-8000-000000000004', v_carrier, 'vehicle_registration', 'registration_card', v_truck_flatbed, '', null, 'demo-seed/vehicle-registration.pdf', 'approved', 'Demo record reviewed.', v_admin, now() - interval '2 days', now() - interval '6 days'),
+    ('d4000000-0000-4000-8000-000000000005', v_carrier, 'other', 'recent_kbis', null, '', current_date - 30, 'demo-seed/kbis.pdf', 'pending', '', null, null, now() - interval '1 day'),
+    ('d4000000-0000-4000-8000-000000000006', v_carrier, 'company_registration', 'ice', null, '', null, 'demo-seed/company-registration-ice.pdf', 'approved', 'Demo record reviewed.', v_admin, now() - interval '2 days', now() - interval '5 days'),
+    ('d4000000-0000-4000-8000-000000000007', v_carrier, 'company_registration', 'if', null, '', null, 'demo-seed/company-registration-if.pdf', 'pending', '', null, null, now() - interval '2 days'),
+    ('d4000000-0000-4000-8000-000000000008', v_carrier, 'insurance', 'goods_cover_under_1m_mad', null, '', null, 'demo-seed/insurance-goods.pdf', 'pending', '', null, null, now() - interval '2 days'),
+    ('d4000000-0000-4000-8000-000000000009', v_carrier, 'other', 'cnss_certificate', null, '', null, 'demo-seed/cnss.pdf', 'approved', 'Demo record reviewed.', v_admin, now() - interval '2 days', now() - interval '3 days'),
+    ('d4000000-0000-4000-8000-000000000010', v_carrier, 'driver_documents', 'cin', null, 'Youssef Amrani', null, 'demo-seed/driver-cin.pdf', 'pending', '', null, null, now() - interval '2 days'),
+    ('d4000000-0000-4000-8000-000000000011', v_carrier, 'driver_documents', 'driving_license', null, 'Youssef Amrani', null, 'demo-seed/driver-license.pdf', 'approved', 'Demo record reviewed.', v_admin, now() - interval '2 days', now() - interval '3 days'),
+    ('d4000000-0000-4000-8000-000000000012', v_carrier, 'technical_visit', 'technical_inspection', v_truck_flatbed, '', null, 'demo-seed/technical-visit-flatbed.pdf', 'approved', 'Demo record reviewed.', v_admin, now() - interval '2 days', now() - interval '5 days'),
+    ('d4000000-0000-4000-8000-000000000013', v_carrier, 'technical_visit', 'technical_inspection', v_truck_refrigerated, '', null, 'demo-seed/technical-visit-refrigerated.pdf', 'pending', '', null, null, now() - interval '2 days'),
+    ('d4000000-0000-4000-8000-000000000014', v_carrier, 'technical_visit', 'atp_certificate', v_truck_refrigerated, '', null, 'demo-seed/atp-certificate.pdf', 'pending', '', null, null, now() - interval '2 days'),
+    ('d4000000-0000-4000-8000-000000000015', v_carrier, 'other', 'truck_photo_front', v_truck_flatbed, '', null, 'demo-seed/truck-photo-front.jpg', 'approved', 'Demo record reviewed.', v_admin, now() - interval '2 days', now() - interval '3 days'),
+    ('d4000000-0000-4000-8000-000000000016', v_carrier, 'other', 'truck_photo_back', v_truck_flatbed, '', null, 'demo-seed/truck-photo-back.jpg', 'pending', '', null, null, now() - interval '2 days'),
+    ('d4000000-0000-4000-8000-000000000017', v_carrier, 'other', 'truck_photo_left', v_truck_flatbed, '', null, 'demo-seed/truck-photo-left.jpg', 'approved', 'Demo record reviewed.', v_admin, now() - interval '2 days', now() - interval '3 days'),
+    ('d4000000-0000-4000-8000-000000000018', v_carrier, 'other', 'truck_photo_right', v_truck_flatbed, '', null, 'demo-seed/truck-photo-right.jpg', 'pending', '', null, null, now() - interval '2 days'),
+    ('d4000000-0000-4000-8000-000000000019', v_carrier, 'other', 'gps_proof', v_truck_flatbed, '', null, 'demo-seed/gps-proof.pdf', 'approved', 'Demo record reviewed.', v_admin, now() - interval '2 days', now() - interval '3 days')
   on conflict (id) do update set
     carrier_id = excluded.carrier_id,
     document_type = excluded.document_type,
+    document_detail = excluded.document_detail,
+    truck_id = excluded.truck_id,
+    driver_name = excluded.driver_name,
+    document_issued_at = excluded.document_issued_at,
     storage_path = excluded.storage_path,
     review_status = excluded.review_status,
     review_notes = excluded.review_notes,
