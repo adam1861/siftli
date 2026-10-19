@@ -9,6 +9,13 @@ type PublishedTruckRouteRow = { home_city: string; destination_cities: string[] 
 type OpenRouteServiceFeatureCollection = {
   features?: { geometry?: { type?: string; coordinates?: unknown } }[];
 };
+type FailedRoadRoute = { route: RoadRouteRequest; status: number | null; retryAfterSeconds: number | null };
+
+class RoadRouteError extends Error {
+  constructor(message: string, readonly status: number, readonly retryAfterSeconds: number | null) {
+    super(message);
+  }
+}
 
 export const maxDuration = 60;
 
@@ -24,12 +31,20 @@ async function getCachedRoadRoute(origin: string, destination: string) {
   const url = new URL("https://api.heigit.org/openrouteservice/v2/directions/driving-hgv");
   url.searchParams.set("start", `${originCoordinates.lon},${originCoordinates.lat}`);
   url.searchParams.set("end", `${destinationCoordinates.lon},${destinationCoordinates.lat}`);
+  url.searchParams.set("geometry_simplify", "true");
+  url.searchParams.set("instructions", "false");
 
   const response = await fetch(url, {
     headers: { Authorization: apiKey, Accept: "application/geo+json, application/json" },
     signal: AbortSignal.timeout(15_000),
   });
-  if (!response.ok) throw new Error(`Road route request failed with status ${response.status}.`);
+  if (!response.ok) {
+    const retryAfterHeader = response.headers.get("retry-after");
+    const retryAfterSeconds = retryAfterHeader && Number.isFinite(Number(retryAfterHeader))
+      ? Math.max(1, Number(retryAfterHeader))
+      : null;
+    throw new RoadRouteError(`Road route request failed with status ${response.status}.`, response.status, retryAfterSeconds);
+  }
 
   const data = await response.json() as OpenRouteServiceFeatureCollection;
   const geometry = data.features?.[0]?.geometry;
@@ -65,8 +80,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  if (!Array.isArray(body.routes) || body.routes.length > 80) {
-    return NextResponse.json({ error: "Send up to 80 published route corridors." }, { status: 400 });
+  if (!Array.isArray(body.routes) || body.routes.length > 20) {
+    return NextResponse.json({ error: "Send up to 20 published route corridors." }, { status: 400 });
   }
 
   const uniqueRoutes = new Map<string, RoadRouteRequest>();
@@ -111,24 +126,45 @@ export async function POST(request: Request) {
   const pendingRoutes = [...uniqueRoutes.values()];
   const results: (RoadRouteResult | null)[] = [];
   const batchSize = 2;
+  let rateLimited = false;
+  let retryAfterSeconds = 60;
   for (let offset = 0; offset < pendingRoutes.length; offset += batchSize) {
-    const batch = await Promise.all(pendingRoutes.slice(offset, offset + batchSize).map(async (route): Promise<RoadRouteResult | null> => {
+    const batch = await Promise.all(pendingRoutes.slice(offset, offset + batchSize).map(async (route): Promise<{ result: RoadRouteResult | null; failure: FailedRoadRoute | null }> => {
       try {
-        return { ...route, coordinates: await getCachedRoadRoute(route.origin, route.destination) };
+        return { result: { ...route, coordinates: await getCachedRoadRoute(route.origin, route.destination) }, failure: null };
       } catch (error) {
         const message = error instanceof Error ? error.message : "Unknown routing error.";
-        if (message.includes("status 429")) {
-          console.warn("OpenRouteService rate limit reached while loading a published carrier route.");
+        if (error instanceof RoadRouteError && error.status === 429) {
+          console.warn("OpenRouteService rate limit reached while loading published carrier routes.");
+          return {
+            result: null,
+            failure: { route, status: error.status, retryAfterSeconds: error.retryAfterSeconds },
+          };
         } else {
           console.error("Could not load road geometry for a published carrier route.", error);
         }
-        return null;
+        return { result: null, failure: { route, status: error instanceof RoadRouteError ? error.status : null, retryAfterSeconds: null } };
       }
     }));
-    results.push(...batch);
-    if (offset + batchSize < pendingRoutes.length) await new Promise((resolve) => setTimeout(resolve, 350));
+    results.push(...batch.map(({ result }) => result));
+    const rateLimitFailure = batch.find(({ failure }) => failure?.status === 429)?.failure;
+    if (rateLimitFailure) {
+      rateLimited = true;
+      retryAfterSeconds = rateLimitFailure.retryAfterSeconds ?? 60;
+      break;
+    }
+    // Directions has a shared per-minute quota. Leave the same spacing after
+    // the final pair so the next browser batch cannot immediately start early.
+    await new Promise((resolve) => setTimeout(resolve, 3_100));
   }
 
   const routes = results.filter((route): route is RoadRouteResult => route !== null);
-  return NextResponse.json({ configured: true, routes, failedCount: results.length - routes.length });
+  const failedCount = uniqueRoutes.size - routes.length;
+  return NextResponse.json({
+    configured: true,
+    routes,
+    failedCount,
+    rateLimited,
+    retryAfterSeconds: rateLimited ? retryAfterSeconds : undefined,
+  });
 }

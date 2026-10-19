@@ -88,6 +88,7 @@ type PublicTruckRow = {
 };
 type PublicRouteTruckRow = { id: string; carrier_id: string; home_city: string; destination_cities: string[] | null };
 type MapRouteStatus = "loading" | "ready" | "partial" | "empty" | "not-configured" | "error";
+type RoadRouteManifest = { routes: Record<string, Coordinates[]> };
 
 const roadRouteCachePrefix = "siftli-road-route-v1:";
 
@@ -198,6 +199,18 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
         return;
       }
 
+      let manifestRoutes: RoadRouteManifest["routes"] = {};
+      try {
+        const manifestResponse = await fetch("/data/morocco-road-routes.json");
+        if (manifestResponse.ok) {
+          const manifest = await manifestResponse.json() as RoadRouteManifest;
+          manifestRoutes = manifest.routes ?? {};
+        }
+      } catch {
+        // Dynamically calculate any routes not present in the bundled route manifest.
+      }
+      if (!active) return;
+
       const lanes = new Map<string, { origin: string; destination: string; truckIds: Set<string> }>();
       ((data ?? []) as unknown as PublicRouteTruckRow[]).forEach((row) => {
         const originCity = canonicalCity(row.home_city);
@@ -215,13 +228,16 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
         });
       });
 
-      const routes = [...lanes].map(([id, lane]) => ({
-        id,
-        origin: lane.origin,
-        destination: lane.destination,
-        truckCount: lane.truckIds.size,
-        coordinates: readRoadRouteCache(lane.origin, lane.destination),
-      }));
+      const routes = [...lanes].map(([id, lane]) => {
+        const cachedCoordinates = readRoadRouteCache(lane.origin, lane.destination);
+        return {
+          id,
+          origin: lane.origin,
+          destination: lane.destination,
+          truckCount: lane.truckIds.size,
+          coordinates: cachedCoordinates.length >= 2 ? cachedCoordinates : manifestRoutes[id] ?? [],
+        };
+      });
       setPublishedRoutes(routes);
       if (!routes.length) {
         setMapRouteStatus("empty");
@@ -235,44 +251,92 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
       }
 
       try {
-        const roadRoutes = new Map<string, Coordinates[]>();
-        let failedCount = 0;
-        for (let offset = 0; offset < uncachedRoutes.length; offset += 20) {
-          const batch = uncachedRoutes.slice(offset, offset + 20);
-          const response = await fetch("/api/road-routes", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ routes: batch.map(({ origin, destination }) => ({ origin, destination })) }),
-          });
-          const result = await response.json() as {
-            configured?: boolean;
-            failedCount?: number;
-            routes?: { origin: string; destination: string; coordinates: Coordinates[] }[];
-          };
+        const batchSize = 2;
+        const attempts = new Map<string, number>();
+        let pendingRoutes = uncachedRoutes;
+        let visibleRouteCount = routes.filter((route) => route.coordinates.length >= 2).length;
+
+        while (pendingRoutes.length && active) {
+          let quotaRetryAfterSeconds: number | null = null;
+          const failedThisRound: FreightMapRoute[] = [];
+
+          for (let offset = 0; offset < pendingRoutes.length; offset += batchSize) {
+            const batch = pendingRoutes.slice(offset, offset + batchSize);
+            const response = await fetch("/api/road-routes", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ routes: batch.map(({ origin, destination }) => ({ origin, destination })) }),
+            });
+            const result = await response.json() as {
+              configured?: boolean;
+              rateLimited?: boolean;
+              retryAfterSeconds?: number;
+              routes?: { origin: string; destination: string; coordinates: Coordinates[] }[];
+            };
+            if (!active) return;
+            if (!response.ok) {
+              if (response.status === 429) {
+                quotaRetryAfterSeconds = Math.max(1, Number(response.headers.get("Retry-After")) || 60);
+                failedThisRound.push(...batch, ...pendingRoutes.slice(offset + batchSize));
+                break;
+              }
+              setMapRouteStatus(visibleRouteCount ? "partial" : "error");
+              return;
+            }
+            if (result.configured === false) {
+              setMapRouteStatus("not-configured");
+              return;
+            }
+
+            const loadedIds = new Set<string>();
+            (result.routes ?? []).forEach((route) => {
+              const id = `${route.origin}:${route.destination}`;
+              if (route.coordinates.length < 2) return;
+              loadedIds.add(id);
+              writeRoadRouteCache(route.origin, route.destination, route.coordinates);
+            });
+            if (loadedIds.size) {
+              visibleRouteCount += loadedIds.size;
+              setPublishedRoutes((currentRoutes) => currentRoutes.map((route) => {
+                const loaded = result.routes?.find((candidate) => `${candidate.origin}:${candidate.destination}` === route.id);
+                return loaded?.coordinates.length && loaded.coordinates.length >= 2
+                  ? { ...route, coordinates: loaded.coordinates }
+                  : route;
+              }));
+            }
+
+            const notLoaded = batch.filter((route) => !loadedIds.has(route.id));
+            if (result.rateLimited) {
+              quotaRetryAfterSeconds = Math.max(1, result.retryAfterSeconds ?? 60);
+              failedThisRound.push(...notLoaded, ...pendingRoutes.slice(offset + batchSize));
+              break;
+            }
+            failedThisRound.push(...notLoaded);
+          }
+
           if (!active) return;
-          if (!response.ok) {
-            setMapRouteStatus("error");
-            return;
+          const uniqueFailures = [...new Map(failedThisRound.map((route) => [route.id, route])).values()];
+          if (!uniqueFailures.length) {
+            pendingRoutes = [];
+            break;
           }
-          if (result.configured === false) {
-            setMapRouteStatus("not-configured");
-            return;
+
+          uniqueFailures.forEach((route) => attempts.set(route.id, (attempts.get(route.id) ?? 0) + 1));
+          pendingRoutes = uniqueFailures.filter((route) => (attempts.get(route.id) ?? 0) < 3);
+          if (!pendingRoutes.length) break;
+
+          if (quotaRetryAfterSeconds !== null) {
+            await new Promise((resolve) => window.setTimeout(resolve, quotaRetryAfterSeconds * 1_000));
+          } else {
+            const retryDelay = Math.min(8_000, 1_000 * 2 ** Math.max(...pendingRoutes.map((route) => (attempts.get(route.id) ?? 1) - 1)));
+            await new Promise((resolve) => window.setTimeout(resolve, retryDelay));
           }
-          (result.routes ?? []).forEach((route) => roadRoutes.set(`${route.origin}:${route.destination}`, route.coordinates));
-          failedCount += result.failedCount ?? 0;
+          if (active) setMapRouteStatus("loading");
         }
 
-        roadRoutes.forEach((coordinates, id) => {
-          const [routeOrigin, routeDestination] = id.split(":");
-          if (coordinates.length >= 2) writeRoadRouteCache(routeOrigin, routeDestination, coordinates);
-        });
-        setPublishedRoutes((currentRoutes) => currentRoutes.map((route) => {
-          const coordinates = roadRoutes.get(route.id);
-          return coordinates?.length && coordinates.length >= 2 ? { ...route, coordinates } : route;
-        }));
-        setMapRouteStatus(failedCount ? "partial" : "ready");
+        setMapRouteStatus(pendingRoutes.length || visibleRouteCount < routes.length ? "partial" : "ready");
       } catch {
-        if (active) setMapRouteStatus("error");
+        if (active) setMapRouteStatus("partial");
       }
     }
 
