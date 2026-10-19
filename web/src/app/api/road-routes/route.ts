@@ -19,7 +19,7 @@ async function getCachedRoadRoute(origin: string, destination: string) {
 
   const originCoordinates = moroccanCities[origin as keyof typeof moroccanCities];
   const destinationCoordinates = moroccanCities[destination as keyof typeof moroccanCities];
-  const url = new URL("https://api.openrouteservice.org/v2/directions/driving-hgv");
+  const url = new URL("https://api.heigit.org/openrouteservice/v2/directions/driving-hgv");
   url.searchParams.set("start", `${originCoordinates.lon},${originCoordinates.lat}`);
   url.searchParams.set("end", `${destinationCoordinates.lon},${destinationCoordinates.lat}`);
 
