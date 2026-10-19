@@ -21,6 +21,73 @@ const cityNames = [
   "Meknes", "Safi", "El Jadida", "Settat", "Beni Mellal", "Tetouan", "Nador", "Laayoune",
 ];
 
+function simplifyCoordinates(coordinates, toleranceMeters = 80) {
+  if (coordinates.length <= 2) return coordinates.map(({ lat, lon }) => [Number(lat.toFixed(5)), Number(lon.toFixed(5))]);
+
+  const latitudeScale = 111_320;
+  const averageLatitude = coordinates.reduce((total, point) => total + point.lat, 0) / coordinates.length;
+  const longitudeScale = latitudeScale * Math.cos((averageLatitude * Math.PI) / 180);
+  const keep = new Uint8Array(coordinates.length);
+  keep[0] = 1;
+  keep[coordinates.length - 1] = 1;
+  const segments = [[0, coordinates.length - 1]];
+
+  while (segments.length) {
+    const [start, end] = segments.pop();
+    const first = coordinates[start];
+    const last = coordinates[end];
+    const ax = first.lon * longitudeScale;
+    const ay = first.lat * latitudeScale;
+    const bx = last.lon * longitudeScale;
+    const by = last.lat * latitudeScale;
+    const dx = bx - ax;
+    const dy = by - ay;
+    let farthestDistance = toleranceMeters;
+    let farthestIndex = -1;
+
+    for (let index = start + 1; index < end; index += 1) {
+      const point = coordinates[index];
+      const px = point.lon * longitudeScale;
+      const py = point.lat * latitudeScale;
+      const projection = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
+      const distance = Math.hypot(px - (ax + projection * dx), py - (ay + projection * dy));
+      if (distance > farthestDistance) {
+        farthestDistance = distance;
+        farthestIndex = index;
+      }
+    }
+
+    if (farthestIndex < 0) continue;
+    keep[farthestIndex] = 1;
+    segments.push([start, farthestIndex], [farthestIndex, end]);
+  }
+
+  return coordinates.flatMap((point, index) => keep[index]
+    ? [[Number(point.lat.toFixed(5)), Number(point.lon.toFixed(5))]]
+    : []);
+}
+
+if (process.argv.includes("--compact-existing")) {
+  const manifest = JSON.parse(await readFile(outputPath, "utf8"));
+  let originalPointCount = 0;
+  let compactPointCount = 0;
+  for (const [routeId, coordinates] of Object.entries(manifest.routes ?? {})) {
+    originalPointCount += coordinates.length;
+    const objects = coordinates.map((point) => Array.isArray(point)
+      ? { lat: Number(point[0]), lon: Number(point[1]) }
+      : point);
+    const compact = simplifyCoordinates(objects);
+    compactPointCount += compact.length;
+    manifest.routes[routeId] = compact;
+  }
+  manifest.coordinateFormat = "[latitude, longitude] pairs; simplified to 80 m tolerance";
+  await writeFile(`${outputPath}.tmp`, `${JSON.stringify(manifest)}\n`, "utf8");
+  await rename(`${outputPath}.tmp`, outputPath);
+  console.log(`Compacted ${Object.keys(manifest.routes).length} route geometries from ${originalPointCount} to ${compactPointCount} points.`);
+  console.log(`Wrote ${outputPath}; ${JSON.stringify(manifest).length} bytes.`);
+  process.exit(0);
+}
+
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error("Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in web/.env.local.");
 }
@@ -46,7 +113,7 @@ for (const truck of trucks ?? []) {
   }
 }
 
-const manifest = { version: 1, generatedAt: new Date().toISOString(), source: "OpenRouteService driving-hgv", routes: {} };
+const manifest = { version: 1, generatedAt: new Date().toISOString(), source: "OpenRouteService driving-hgv", coordinateFormat: "[latitude, longitude] pairs; simplified to 80 m tolerance", routes: {} };
 const pause = (milliseconds) => new Promise((resolvePause) => setTimeout(resolvePause, milliseconds));
 const saveManifest = async () => {
   await mkdir(dirname(outputPath), { recursive: true });
@@ -82,7 +149,7 @@ while (pending.length) {
   for (const route of result.routes ?? []) {
     if (Array.isArray(route.coordinates) && route.coordinates.length >= 2) {
       const routeId = `${route.origin}:${route.destination}`;
-      manifest.routes[routeId] = route.coordinates;
+      manifest.routes[routeId] = simplifyCoordinates(route.coordinates);
       const requestId = `${route.requestedOrigin ?? route.origin}:${route.requestedDestination ?? route.destination}`;
       loadedIds.add(requestId);
       completedRequests.add(requestId);
