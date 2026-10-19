@@ -1,5 +1,5 @@
-import { AccountWorkspaces } from "@/components/workspace/account-workspaces";
+import { redirect } from "next/navigation";
 
 export default function HomePage() {
-  return <AccountWorkspaces pathname="/" />;
+  redirect("/fr");
 }

@@ -4,8 +4,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Mail, MapPinned, PackageCheck, Truck } from "lucide-react";
 import { LanguageToggle, t, useLanguage } from "@/lib/language";
+import { localizedHref } from "@/lib/workspace-routes";
 
-type InfoPage = "how" | "carriers" | "about" | "contact";
+export type InfoPage = "how" | "carriers" | "about" | "contact";
 
 type InfoCard = {
   number: string;
@@ -118,18 +119,18 @@ export function PublicInfoPage({ page }: { page: InfoPage }) {
   return (
     <main className="public-marketplace public-info-page" data-language={language}>
       <header className="public-header">
-        <Link className="public-brand" href="/" aria-label={t("Siftli marketplace home")}>
+        <Link className="public-brand" href={localizedHref(language, "/")} aria-label={t("Siftli marketplace home")}>
           <Image src="/brand/siftli-mark.svg" alt="" width={40} height={40} priority />
           <span><strong>{t("siftli")}</strong><small>{t("FREIGHT, IN MOTION")}</small></span>
         </Link>
         <nav className="public-nav" aria-label={t("Main navigation")}>
-          <Link href="/#find-truck">{t("Find a truck")}</Link>
-          <Link href="/transporteurs">{t("For carriers")}</Link>
-          <Link href="/comment-ca-marche">{t("How it works")}</Link>
+          <Link href={localizedHref(language, "/#find-truck")}>{t("Find a truck")}</Link>
+          <Link href={localizedHref(language, "/transporteurs")}>{t("For carriers")}</Link>
+          <Link href={localizedHref(language, "/comment-ca-marche")}>{t("How it works")}</Link>
         </nav>
         <div className="public-header-actions">
           <LanguageToggle />
-          <Link className="button button-secondary" href="/#find-truck">{t("Search trucks")}</Link>
+          <Link className="button button-secondary" href={localizedHref(language, "/#find-truck")}>{t("Search trucks")}</Link>
         </div>
       </header>
 
@@ -140,8 +141,8 @@ export function PublicInfoPage({ page }: { page: InfoPage }) {
             <h1>{t(copy.title)}</h1>
             <p>{t(copy.introduction)}</p>
             <div className="public-info-hero-links">
-              <Link className="button button-primary" href={copy.ctaHref}>{t(copy.ctaLabel)}<ArrowRight size={15} /></Link>
-              {page !== "how" && page !== "about" && <Link className="public-text-link" href="/comment-ca-marche">{t("See how it works")}<ArrowUpRight size={14} /></Link>}
+              <Link className="button button-primary" href={localizedHref(language, copy.ctaHref)}>{t(copy.ctaLabel)}<ArrowRight size={15} /></Link>
+              {page !== "how" && page !== "about" && <Link className="public-text-link" href={localizedHref(language, "/comment-ca-marche")}>{t("See how it works")}<ArrowUpRight size={14} /></Link>}
             </div>
           </div>
           <div className="public-info-visual" aria-hidden="true">
@@ -168,13 +169,13 @@ export function PublicInfoPage({ page }: { page: InfoPage }) {
 
         <section className="public-info-note"><span className="public-info-note-icon">{contactPage ? <Mail size={19} /> : <PackageCheck size={19} />}</span><div><h2>{t(copy.noteTitle)}</h2><p>{t(copy.noteDescription)}</p></div>{contactPage && <a href="mailto:demo@example.com">demo@example.com<ArrowUpRight size={14} /></a>}</section>
 
-        <section className="public-cta-section"><div><span className="public-section-kicker">{t("SIFTLI FREIGHT MARKETPLACE")}</span><h2>{t(copy.ctaTitle)}</h2><p>{t(copy.ctaDescription)}</p></div><Link className="button button-primary" href={copy.ctaHref}>{t(copy.ctaLabel)}<ArrowRight size={15} /></Link></section>
+        <section className="public-cta-section"><div><span className="public-section-kicker">{t("SIFTLI FREIGHT MARKETPLACE")}</span><h2>{t(copy.ctaTitle)}</h2><p>{t(copy.ctaDescription)}</p></div><Link className="button button-primary" href={localizedHref(language, copy.ctaHref)}>{t(copy.ctaLabel)}<ArrowRight size={15} /></Link></section>
       </div>
 
       <footer className="public-footer public-info-footer">
-        <Link className="public-brand public-brand-footer" href="/"><Image src="/brand/siftli-mark.svg" alt="" width={32} height={32} /><span><strong>{t("siftli")}</strong><small>{t("FREIGHT, IN MOTION")}</small></span></Link>
+        <Link className="public-brand public-brand-footer" href={localizedHref(language, "/")}><Image src="/brand/siftli-mark.svg" alt="" width={32} height={32} /><span><strong>{t("siftli")}</strong><small>{t("FREIGHT, IN MOTION")}</small></span></Link>
         <span>{t("Freight that moves both ways.")}</span>
-        <div className="public-footer-links"><Link href="/a-propos">{t("About Siftli")}</Link><Link href="/contact">{t("Contact")}</Link><Link href="/comment-ca-marche">{t("How it works")}</Link></div>
+        <div className="public-footer-links"><Link href={localizedHref(language, "/a-propos")}>{t("About Siftli")}</Link><Link href={localizedHref(language, "/contact")}>{t("Contact")}</Link><Link href={localizedHref(language, "/comment-ca-marche")}>{t("How it works")}</Link></div>
       </footer>
     </main>
   );

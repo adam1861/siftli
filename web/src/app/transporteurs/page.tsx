@@ -1,5 +1,5 @@
-import { PublicInfoPage } from "@/components/marketplace/public-info-page";
+import { redirect } from "next/navigation";
 
 export default function CarriersPage() {
-  return <PublicInfoPage page="carriers" />;
+  redirect("/fr/transporteurs");
 }

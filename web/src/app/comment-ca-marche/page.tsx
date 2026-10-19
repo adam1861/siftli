@@ -1,5 +1,5 @@
-import { PublicInfoPage } from "@/components/marketplace/public-info-page";
+import { redirect } from "next/navigation";
 
 export default function HowItWorksPage() {
-  return <PublicInfoPage page="how" />;
+  redirect("/fr/comment-ca-marche");
 }

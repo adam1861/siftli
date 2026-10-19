@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { localizedHref } from "@/lib/workspace-routes";
 
 export type Language = "fr" | "en" | "ar";
 
@@ -1681,7 +1682,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("siftli-language");
+    const routeLanguage = window.location.pathname.split("/").filter(Boolean)[0];
+    const saved = routeLanguage === "fr" || routeLanguage === "en" || routeLanguage === "ar"
+      ? routeLanguage
+      : window.localStorage.getItem("siftli-language");
     if (saved === "fr" || saved === "en" || saved === "ar") {
       document.documentElement.lang = saved;
       document.documentElement.dir = saved === "ar" ? "rtl" : "ltr";
@@ -1794,11 +1798,17 @@ export function currentLocale() {
 
 export function LanguageToggle() {
   const { language, setLanguage } = useLanguage();
+  const switchLanguage = (next: Language) => {
+    if (next === language) return;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    setLanguage(next);
+    window.location.assign(localizedHref(next, currentUrl));
+  };
   return (
     <div className="language-toggle" dir="ltr" role="group" aria-label={t("Language")}>
-      <button type="button" className={language === "fr" ? "language-active" : ""} aria-pressed={language === "fr"} title={t("Switch to French")} onClick={() => setLanguage("fr")}>FR</button>
-      <button type="button" className={language === "en" ? "language-active" : ""} aria-pressed={language === "en"} title={t("Switch to English")} onClick={() => setLanguage("en")}>EN</button>
-      <button type="button" className={language === "ar" ? "language-active" : ""} aria-pressed={language === "ar"} title={t("Switch to Arabic")} onClick={() => setLanguage("ar")}>AR</button>
+      <button type="button" className={language === "fr" ? "language-active" : ""} aria-pressed={language === "fr"} title={t("Switch to French")} onClick={() => switchLanguage("fr")}>FR</button>
+      <button type="button" className={language === "en" ? "language-active" : ""} aria-pressed={language === "en"} title={t("Switch to English")} onClick={() => switchLanguage("en")}>EN</button>
+      <button type="button" className={language === "ar" ? "language-active" : ""} aria-pressed={language === "ar"} title={t("Switch to Arabic")} onClick={() => switchLanguage("ar")}>AR</button>
     </div>
   );
 }
