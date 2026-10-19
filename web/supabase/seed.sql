@@ -560,3 +560,189 @@ begin
     );
 end;
 $expanded_demo_seed$;
+
+-- Clearly labeled sample feedback for the Efaix shipper and demo carrier.
+-- Create only enough demo completed bookings to give each profile 12 received reviews.
+-- Every review is marked is_demo so it cannot be mistaken for customer feedback.
+do $demo_review_seed$
+declare
+  v_shipper uuid;
+  v_carrier uuid;
+  v_truck uuid;
+  v_truck_type text;
+  v_truck_label text;
+  v_pair_count integer;
+  v_next integer := 1;
+  v_shipment_id uuid;
+  v_offer_id uuid;
+  v_booking_id uuid;
+  v_origin text;
+  v_destination text;
+  v_weight numeric;
+  v_price integer;
+  v_routes text[] := array[
+    'Casablanca|Rabat', 'Tangier|Casablanca', 'Agadir|Marrakech', 'Fes|Kenitra',
+    'Marrakech|Casablanca', 'Rabat|Oujda', 'Safi|El Jadida', 'Meknes|Agadir',
+    'Kenitra|Fes', 'Casablanca|Agadir', 'Rabat|Marrakech', 'Tangier|Fes'
+  ];
+begin
+  select id into v_shipper
+  from public.profiles
+  where role = 'shipper' and full_name = 'Adam Lachkar' and company_name = 'Efaix'
+  order by created_at limit 1;
+
+  if v_shipper is null then
+    select id into v_shipper
+    from public.profiles
+    where role = 'shipper' and full_name = 'Demo Shipper' and company_name = 'Atlas Steel Trading'
+    order by created_at limit 1;
+  end if;
+
+  select id into v_carrier
+  from public.profiles
+  where role = 'carrier' and full_name = 'Demo Carrier' and company_name = 'Atlas Transport Demo'
+  order by created_at limit 1;
+
+  select id, vehicle_type, label into v_truck, v_truck_type, v_truck_label
+  from public.trucks
+  where carrier_id = v_carrier
+  order by capacity_tonnes desc, id
+  limit 1;
+
+  if v_shipper is null or v_carrier is null or v_truck is null then
+    raise exception 'Demo review seed requires a demo shipper, carrier, and truck.';
+  end if;
+
+  select count(*)::integer into v_pair_count
+  from public.bookings
+  where shipper_id = v_shipper and carrier_id = v_carrier and status = 'delivered';
+
+  while v_pair_count < 12 loop
+    v_shipment_id := ('e5000000-0000-4000-8000-' || lpad(v_next::text, 12, '0'))::uuid;
+    v_offer_id := ('e5000001-0000-4000-8000-' || lpad(v_next::text, 12, '0'))::uuid;
+    v_booking_id := ('e5000002-0000-4000-8000-' || lpad(v_next::text, 12, '0'))::uuid;
+
+    if exists (
+      select 1 from public.bookings
+      where id = v_booking_id and shipper_id = v_shipper and carrier_id = v_carrier and status = 'delivered'
+    ) then
+      v_next := v_next + 1;
+      continue;
+    end if;
+
+    v_origin := split_part(v_routes[((v_next - 1) % cardinality(v_routes)) + 1], '|', 1);
+    v_destination := split_part(v_routes[((v_next - 1) % cardinality(v_routes)) + 1], '|', 2);
+    v_weight := 4 + ((v_next % 6) * 2)::numeric;
+    v_price := 1800 + (v_next * 175);
+
+    insert into public.shipments (
+      id, shipper_id, origin, destination, cargo_type, pickup_date, weight_tonnes,
+      vehicle_type, selected_truck_id, selected_carrier_name, selected_truck_label,
+      indicative_price_mad, status, target_carrier_id, target_truck_id, distance_km,
+      created_at, updated_at
+    ) values (
+      v_shipment_id, v_shipper, v_origin, v_destination, 'General cargo', current_date - (50 + v_next), v_weight,
+      v_truck_type, v_truck::text, 'Atlas Transport Demo', v_truck_label,
+      v_price, 'delivered', v_carrier, v_truck, 100 + (v_next * 37),
+      now() - ((50 + v_next) * interval '1 day'), now() - ((48 + v_next) * interval '1 day')
+    )
+    on conflict (id) do update set
+      shipper_id = excluded.shipper_id,
+      origin = excluded.origin,
+      destination = excluded.destination,
+      cargo_type = excluded.cargo_type,
+      pickup_date = excluded.pickup_date,
+      weight_tonnes = excluded.weight_tonnes,
+      vehicle_type = excluded.vehicle_type,
+      selected_truck_id = excluded.selected_truck_id,
+      selected_carrier_name = excluded.selected_carrier_name,
+      selected_truck_label = excluded.selected_truck_label,
+      indicative_price_mad = excluded.indicative_price_mad,
+      status = excluded.status,
+      target_carrier_id = excluded.target_carrier_id,
+      target_truck_id = excluded.target_truck_id,
+      distance_km = excluded.distance_km,
+      created_at = excluded.created_at,
+      updated_at = excluded.updated_at;
+
+    insert into public.carrier_offers (
+      id, shipment_id, carrier_id, truck_id, offered_price_mad, note, status,
+      created_at, updated_at
+    ) values (
+      v_offer_id, v_shipment_id, v_carrier, v_truck, v_price,
+      'Demo uniquement · avis et trajet de démonstration.', 'accepted',
+      now() - ((49 + v_next) * interval '1 day'), now() - ((48 + v_next) * interval '1 day')
+    )
+    on conflict (id) do update set
+      shipment_id = excluded.shipment_id,
+      carrier_id = excluded.carrier_id,
+      truck_id = excluded.truck_id,
+      offered_price_mad = excluded.offered_price_mad,
+      note = excluded.note,
+      status = excluded.status,
+      created_at = excluded.created_at,
+      updated_at = excluded.updated_at;
+
+    insert into public.bookings (
+      id, shipment_id, offer_id, shipper_id, carrier_id, truck_id,
+      accepted_price_mad, status, created_at, updated_at
+    ) values (
+      v_booking_id, v_shipment_id, v_offer_id, v_shipper, v_carrier, v_truck,
+      v_price, 'delivered', now() - ((48 + v_next) * interval '1 day'), now() - ((48 + v_next) * interval '1 day')
+    )
+    on conflict (id) do update set
+      shipment_id = excluded.shipment_id,
+      offer_id = excluded.offer_id,
+      shipper_id = excluded.shipper_id,
+      carrier_id = excluded.carrier_id,
+      truck_id = excluded.truck_id,
+      accepted_price_mad = excluded.accepted_price_mad,
+      status = excluded.status,
+      created_at = excluded.created_at,
+      updated_at = excluded.updated_at;
+
+    select count(*)::integer into v_pair_count
+    from public.bookings
+    where shipper_id = v_shipper and carrier_id = v_carrier and status = 'delivered';
+    v_next := v_next + 1;
+  end loop;
+
+  with review_templates (ordinal, shipper_rating, shipper_comment, carrier_rating, carrier_comment) as (
+    values
+      (1, 5, 'Chargement prêt et consignes de livraison très claires.', 5, 'Informations complètes et équipe disponible au chargement.'),
+      (2, 5, 'Transport fiable, livraison dans le créneau prévu.', 5, 'Bonne coordination et accès au site bien indiqué.'),
+      (3, 4, 'Bonne prestation ; un suivi supplémentaire aurait été utile.', 4, 'Marchandise bien préparée, avec une attente un peu longue.'),
+      (4, 5, 'Prise en charge rapide et marchandises reçues en bon état.', 5, 'Chargement organisé et consignes faciles à suivre.'),
+      (5, 5, 'Échanges professionnels du départ à la livraison.', 5, 'Expéditeur réactif, les documents étaient prêts.'),
+      (6, 4, 'Livraison conforme. Le léger retard a été signalé à l’avance.', 4, 'Bonne collaboration, les documents ont été transmis après enlèvement.'),
+      (7, 5, 'Camion adapté au chargement et chauffeur ponctuel.', 5, 'Équipe accueillante et chargement effectué sans difficulté.'),
+      (8, 5, 'Très bonne organisation entre le chargement et la réception.', 5, 'Communication fluide pendant toute la course.'),
+      (9, 4, 'Prestation sérieuse et suivi satisfaisant.', 4, 'Expédition conforme, attente raisonnable au quai.'),
+      (10, 5, 'Chauffeur courtois, marchandise livrée sans incident.', 5, 'Très bonne organisation et instructions précises.'),
+      (11, 5, 'Nous referons appel à ce transporteur.', 5, 'Coordonnées et consignes de livraison correctes.'),
+      (12, 4, 'Bonne expérience générale, livraison conforme à la demande.', 4, 'Collaboration professionnelle tout au long du transport.')
+  ),
+  ordered_bookings as (
+    select b.id, b.created_at,
+           row_number() over (order by b.created_at, b.id)::integer as ordinal
+    from public.bookings b
+    where b.shipper_id = v_shipper and b.carrier_id = v_carrier and b.status = 'delivered'
+    order by b.created_at, b.id
+    limit 12
+  ),
+  demo_reviews as (
+    select b.id as booking_id, v_shipper as reviewer_id, v_carrier as reviewee_id,
+           t.shipper_rating as rating, t.shipper_comment as comment, b.created_at + interval '1 day' as created_at
+    from ordered_bookings b join review_templates t using (ordinal)
+    union all
+    select b.id, v_carrier, v_shipper, t.carrier_rating, t.carrier_comment, b.created_at + interval '1 day'
+    from ordered_bookings b join review_templates t using (ordinal)
+  )
+  insert into public.booking_reviews (
+    booking_id, reviewer_id, reviewee_id, rating, comment, is_demo, created_at
+  )
+  select booking_id, reviewer_id, reviewee_id, rating, comment, true, created_at
+  from demo_reviews
+  on conflict (booking_id, reviewer_id) do nothing;
+end;
+$demo_review_seed$;
