@@ -67,6 +67,9 @@ export async function POST(request: Request) {
   if (booking.status === "cancelled") {
     return NextResponse.json({ error: "A cancelled booking cannot be paid." }, { status: 409 });
   }
+  if (booking.status !== "payment_pending" && booking.status !== "confirmed") {
+    return NextResponse.json({ error: "Choose an offer before starting payment." }, { status: 409 });
+  }
   if (!Number.isSafeInteger(booking.accepted_price_mad) || booking.accepted_price_mad <= 0) {
     return NextResponse.json({ error: "This booking does not have a valid accepted price." }, { status: 409 });
   }
@@ -139,11 +142,13 @@ export async function POST(request: Request) {
   if (!attempt) {
     const paymentId = randomUUID();
     const externalId = `siftli-${paymentId}`;
-    const { data: created, error: createError } = await adminClient
-      .from("booking_payments")
-      .insert({ id: paymentId, booking_id: booking.id, external_id: externalId, amount_mad: booking.accepted_price_mad, status: "creating" })
-      .select("id,external_id,checkout_url,expires_at,status")
-      .single();
+    const { error: createError } = await adminClient
+      .rpc("create_booking_payment_attempt", {
+        p_booking_id: booking.id,
+        p_payment_id: paymentId,
+        p_external_id: externalId,
+        p_amount_mad: booking.accepted_price_mad,
+      });
     if (createError?.code === "23505") {
       const { data: existing, error: lookupError } = await adminClient
         .from("booking_payments")
@@ -153,9 +158,15 @@ export async function POST(request: Request) {
         .maybeSingle();
       if (lookupError || !existing) return NextResponse.json({ error: "Another payment attempt is being prepared. Please refresh and try again." }, { status: 409 });
       attempt = existing as PaymentAttempt;
-    } else if (createError || !created) {
-      return NextResponse.json({ error: "Could not save the payment attempt." }, { status: 503 });
+    } else if (createError) {
+      return NextResponse.json({ error: createError.message.includes("Booking is not available") ? "This offer is no longer available for payment." : "Could not save the payment attempt." }, { status: createError.message.includes("Booking is not available") ? 409 : 503 });
     } else {
+      const { data: created, error: createdLookupError } = await adminClient
+        .from("booking_payments")
+        .select("id,external_id,checkout_url,expires_at,status")
+        .eq("id", paymentId)
+        .single();
+      if (createdLookupError || !created) return NextResponse.json({ error: "Could not load the payment attempt." }, { status: 503 });
       attempt = created as PaymentAttempt;
     }
   }
