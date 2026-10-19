@@ -85,9 +85,14 @@ export async function POST(request: Request) {
   }
 
   const uniqueRoutes = new Map<string, RoadRouteRequest>();
+  const submittedRoutes = new Map<string, RoadRouteRequest>();
   body.routes.forEach((value) => {
     const route = parseRoute(value);
-    if (route) uniqueRoutes.set(`${route.origin}:${route.destination}`, route);
+    if (!route) return;
+    const routeId = `${route.origin}:${route.destination}`;
+    uniqueRoutes.set(routeId, route);
+    const submitted = value as RoadRouteRequest;
+    submittedRoutes.set(routeId, { origin: submitted.origin, destination: submitted.destination });
   });
 
   if (uniqueRoutes.size !== body.routes.length) {
@@ -162,7 +167,14 @@ export async function POST(request: Request) {
   const failedCount = uniqueRoutes.size - routes.length;
   return NextResponse.json({
     configured: true,
-    routes,
+    routes: routes.map((route) => {
+      const submitted = submittedRoutes.get(`${route.origin}:${route.destination}`);
+      return {
+        ...route,
+        requestedOrigin: submitted?.origin ?? route.origin,
+        requestedDestination: submitted?.destination ?? route.destination,
+      };
+    }),
     failedCount,
     rateLimited,
     retryAfterSeconds: rateLimited ? retryAfterSeconds : undefined,

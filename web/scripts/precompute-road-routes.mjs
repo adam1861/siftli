@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const webDirectory = resolve(scriptDirectory, "..");
-const envText = await readFile(resolve(webDirectory, ".env.local"), "utf8");
+const envText = (await readFile(resolve(webDirectory, ".env.local"), "utf8")).replace(/^\uFEFF/, "");
 const readEnv = (name) => {
   const line = envText.split(/\r?\n/).find((entry) => entry.startsWith(`${name}=`));
   return line?.slice(name.length + 1).trim().replace(/^['"]|['"]$/g, "") ?? "";
@@ -82,7 +82,7 @@ while (pending.length) {
     if (Array.isArray(route.coordinates) && route.coordinates.length >= 2) {
       const routeId = `${route.origin}:${route.destination}`;
       manifest.routes[routeId] = route.coordinates;
-      loadedIds.add(routeId);
+      loadedIds.add(`${route.requestedOrigin ?? route.origin}:${route.requestedDestination ?? route.destination}`);
     }
   }
   await saveManifest();
