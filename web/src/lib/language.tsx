@@ -1135,6 +1135,41 @@ const workspaceFrench: Record<string, string> = {
   "Updated in operations workspace": "Mis à jour dans l’espace opérations",
   "Upload company, insurance and transport documents. Siftli operations must approve your profile before trucks are listed and shipment offers can be sent.": "Déposez les documents de l’entreprise, d’assurance et de transport. L’équipe Siftli doit approuver votre profil avant la publication des camions et l’envoi d’offres.",
   "Your carrier account is approved.": "Votre compte transporteur est approuvé.",
+  "Allow groupage on this shipment": "Autoriser le groupage pour cette expédition",
+  "Other compatible cargo may share the same truck on overlapping route segments. The carrier confirms that the loads can travel together.": "D'autres marchandises compatibles peuvent partager le camion sur les tronçons communs. Le transporteur confirme que les chargements peuvent voyager ensemble.",
+  "Groupage allowed: compatible shipments may share free route segments.": "Groupage autorisé : des expéditions compatibles peuvent partager les tronçons libres.",
+  "Groupage allowed": "Groupage autorisé",
+  "Plan an ordered route to share free capacity by segment. A shipment only matches stops it can board and leave at.": "Planifiez un itinéraire avec des arrêts ordonnés pour partager la capacité libre par tronçon. Une expédition correspond uniquement aux villes où elle peut être chargée et déchargée.",
+  "Plan a truck route": "Planifier un itinéraire camion",
+  "Add a truck first": "Ajoutez d'abord un camion",
+  "Register an available vehicle before planning its route.": "Enregistrez un véhicule disponible avant de planifier son itinéraire.",
+  "Truck for this route": "Camion pour cet itinéraire",
+  "Departure date": "Date de départ",
+  "Route stops in travel order": "Arrêts dans l'ordre du trajet",
+  "Stop {number}": "Arrêt {number}",
+  "Remove stop": "Supprimer l'arrêt",
+  "Add next stop": "Ajouter un arrêt",
+  "Shippers can match a segment only when both cities appear in this order. Siftli checks the remaining weight on every shared road segment.": "Une expédition correspond à un tronçon seulement si ses deux villes apparaissent dans cet ordre. Siftli vérifie le poids restant sur chaque tronçon partagé.",
+  "Planned trips reserve capacity only when an offer is selected for payment.": "La capacité du trajet est réservée lorsqu'une offre est sélectionnée pour paiement.",
+  "Publish planned route": "Publier l'itinéraire prévu",
+  "open trips": "trajets ouverts",
+  "Close route to new offers": "Fermer l'itinéraire aux nouvelles offres",
+  "No planned routes": "Aucun itinéraire planifié",
+  "Add an ordered truck route to let shippers request a compatible portion of its journey.": "Ajoutez un itinéraire camion ordonné pour permettre aux expéditeurs de demander un tronçon compatible.",
+  "Choose an available truck for this planned trip.": "Choisissez un camion disponible pour ce trajet planifié.",
+  "A trip needs a future date and 2 to 20 different Moroccan cities in route order.": "Le trajet doit avoir une date future et de 2 à 20 villes marocaines différentes dans l'ordre du parcours.",
+  "Planned route saved. Compatible groupage requests can now match its stops.": "Itinéraire enregistré. Les demandes compatibles avec le groupage peuvent maintenant correspondre à ses arrêts.",
+  "Planned route closed to new offers.": "L'itinéraire est fermé aux nouvelles offres.",
+  "Planned routes": "Itinéraires planifiés",
+  "Planned truck segment": "Tronçon prévu du camion",
+  "Planned segment": "Tronçon prévu",
+  "{tonnes} t available on the tightest segment": "{tonnes} t disponibles sur le tronçon le plus chargé",
+  "Truck route for this offer": "Itinéraire du camion pour cette offre",
+  "Dedicate a truck to this full shipment": "Réserver un camion complet pour cette expédition",
+  "Suggested price for this shipment segment": "Prix suggéré pour ce tronçon",
+  "Already booked on the shared segment": "Déjà réservé sur le tronçon partagé",
+  "Confirm that the cargo can share the truck on this segment.": "Confirmez que cette marchandise peut partager le camion sur ce tronçon.",
+  "Review any loads already booked above. Capacity is checked by weight for each shared segment.": "Vérifiez les chargements déjà réservés ci-dessus. La capacité est contrôlée par le poids sur chaque tronçon partagé.",
   "km": "km",
 };
 
@@ -2250,15 +2285,54 @@ const reviewArabic: Record<string, string> = {
   "Review submitted.": "\u062a\u0645 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062a\u0642\u064a\u064a\u0645.",
 };
 
+const groupageArabic: Record<string, string> = {
+  "Allow groupage on this shipment": "السماح بضم هذه الشحنة إلى شحنات أخرى",
+  "Other compatible cargo may share the same truck on overlapping route segments. The carrier confirms that the loads can travel together.": "يمكن لبضائع أخرى متوافقة مشاركة الشاحنة في المقاطع المتداخلة. يؤكد الناقل إمكانية نقل الشحنات معًا.",
+  "Groupage allowed: compatible shipments may share free route segments.": "الضم مسموح: يمكن للشحنات المتوافقة مشاركة المقاطع المتاحة.",
+  "Groupage allowed": "الضم مسموح",
+  "Plan an ordered route to share free capacity by segment. A shipment only matches stops it can board and leave at.": "خطط لمسار مرتب لمشاركة السعة المتاحة في كل مقطع. تتطابق الشحنة فقط مع نقاط التحميل والتسليم الموجودة على المسار.",
+  "Plan a truck route": "تخطيط مسار الشاحنة",
+  "Add a truck first": "أضف شاحنة أولاً",
+  "Register an available vehicle before planning its route.": "سجل مركبة متاحة قبل تخطيط مسارها.",
+  "Truck for this route": "الشاحنة لهذا المسار",
+  "Departure date": "تاريخ الانطلاق",
+  "Route stops in travel order": "نقاط التوقف حسب ترتيب المسار",
+  "Stop {number}": "نقطة التوقف {number}",
+  "Remove stop": "إزالة نقطة التوقف",
+  "Add next stop": "إضافة نقطة توقف تالية",
+  "Shippers can match a segment only when both cities appear in this order. Siftli checks the remaining weight on every shared road segment.": "تتطابق الشحنة مع مقطع فقط عند ظهور المدينتين بهذا الترتيب. تتحقق سيفتلي من الوزن المتبقي في كل مقطع مشترك.",
+  "Planned trips reserve capacity only when an offer is selected for payment.": "تُحجز السعة عند اختيار العرض للدفع فقط.",
+  "Publish planned route": "نشر المسار المخطط",
+  "open trips": "مسارات مفتوحة",
+  "Close route to new offers": "إغلاق المسار أمام العروض الجديدة",
+  "No planned routes": "لا توجد مسارات مخططة",
+  "Add an ordered truck route to let shippers request a compatible portion of its journey.": "أضف مسارًا مرتبًا للشاحنة ليتمكن أصحاب الشحنات من طلب مقطع مناسب منه.",
+  "Truck listings are visible to shippers after carrier verification.": "تظهر الشاحنات لأصحاب الشحنات بعد التحقق من الناقل.",
+  "Choose an available truck for this planned trip.": "اختر شاحنة متاحة لهذا المسار المخطط.",
+  "A trip needs a future date and 2 to 20 different Moroccan cities in route order.": "يجب أن يكون للمسار تاريخ مستقبلي وأن يضم من مدينتين إلى 20 مدينة مغربية مختلفة حسب ترتيب الطريق.",
+  "Planned route saved. Compatible groupage requests can now match its stops.": "تم حفظ المسار. يمكن الآن مطابقة طلبات الضم المتوافقة مع نقاط توقفه.",
+  "Planned route closed to new offers.": "أُغلق المسار أمام العروض الجديدة.",
+  "Planned routes": "المسارات المخططة",
+  "Planned truck segment": "مقطع الشاحنة المخطط",
+  "Planned segment": "المقطع المخطط",
+  "{tonnes} t available on the tightest segment": "{tonnes} طن متاح في المقطع الأكثر ازدحامًا",
+  "Truck route for this offer": "مسار الشاحنة لهذا العرض",
+  "Dedicate a truck to this full shipment": "تخصيص شاحنة كاملة لهذه الشحنة",
+  "Suggested price for this shipment segment": "السعر المقترح لهذا المقطع",
+  "Already booked on the shared segment": "محجوزة بالفعل على المقطع المشترك",
+  "Confirm that the cargo can share the truck on this segment.": "أكد أن هذه البضاعة يمكنها مشاركة الشاحنة في هذا المقطع.",
+  "Review any loads already booked above. Capacity is checked by weight for each shared segment.": "راجع الشحنات المحجوزة أعلاه. يتم التحقق من السعة حسب الوزن لكل مقطع مشترك.",
+};
+
 const frenchInterpolatedTranslations = makeInterpolatedTranslations({ ...french, ...workspaceFrench, ...reviewFrench });
-const arabicInterpolatedTranslations = makeInterpolatedTranslations({ ...arabic, ...reviewArabic });
+const arabicInterpolatedTranslations = makeInterpolatedTranslations({ ...arabic, ...reviewArabic, ...groupageArabic });
 
 export function t(source: string, values?: Record<string, string | number>, languageOverride?: Language) {
   const language = languageOverride ?? activeLanguage();
   let translated = language === "fr"
     ? reviewFrench[source] ?? workspaceFrench[source] ?? french[source] ?? source
     : language === "ar"
-      ? reviewArabic[source] ?? arabic[source] ?? workspaceFrench[source] ?? french[source] ?? source
+      ? groupageArabic[source] ?? reviewArabic[source] ?? arabic[source] ?? workspaceFrench[source] ?? french[source] ?? source
       : source;
   if (language === "fr" && translated === source) {
     for (const item of frenchInterpolatedTranslations) {
