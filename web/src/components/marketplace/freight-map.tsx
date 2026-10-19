@@ -18,6 +18,9 @@ type FreightMapProps = {
   routes: FreightMapRoute[];
   label: string;
   routeLabel: (route: FreightMapRoute) => string;
+  zoomInLabel: string;
+  zoomOutLabel: string;
+  routeAttributionLabel: string;
 };
 
 const routeStart = { lat: 31.9, lon: -6.3 };
@@ -45,7 +48,7 @@ function lerpLatLng(from: LatLng, to: LatLng, ratio: number) {
   };
 }
 
-export function FreightMap({ routes, label, routeLabel }: FreightMapProps) {
+export function FreightMap({ routes, label, routeLabel, zoomInLabel, zoomOutLabel, routeAttributionLabel }: FreightMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const layersRef = useRef<LayerGroup | null>(null);
@@ -67,12 +70,14 @@ export function FreightMap({ routes, label, routeLabel }: FreightMapProps) {
         minZoom: 4,
         maxZoom: 14,
         scrollWheelZoom: false,
-        zoomControl: true,
-        attributionControl: true,
+        zoomControl: false,
+        attributionControl: false,
       });
+      L.control.zoom({ zoomInTitle: zoomInLabel, zoomOutTitle: zoomOutLabel }).addTo(map);
+      L.control.attribution({ prefix: false }).addTo(map);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · Routing by <a href="https://openrouteservice.org" target="_blank" rel="noreferrer">openrouteservice.org by HeiGIT</a>',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · Routing by <a href="https://openrouteservice.org" target="_blank" rel="noreferrer">openrouteservice.org by HeiGIT</a>'.replace(/Routing by/, routeAttributionLabel),
       }).addTo(map);
 
       mapRef.current = map;
