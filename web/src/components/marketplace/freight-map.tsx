@@ -52,7 +52,9 @@ export function FreightMap({ routes, label, routeLabel, zoomInLabel, zoomOutLabe
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const layersRef = useRef<LayerGroup | null>(null);
+  const routeLayersRef = useRef<Map<string, LayerGroup>>(new Map());
   const leafletRef = useRef<typeof import("leaflet") | null>(null);
+  const rendererRef = useRef<import("leaflet").Renderer | null>(null);
   const [mapReady, setMapReady] = useState(false);
 
   useEffect(() => {
@@ -72,6 +74,7 @@ export function FreightMap({ routes, label, routeLabel, zoomInLabel, zoomOutLabe
         scrollWheelZoom: false,
         zoomControl: false,
         attributionControl: false,
+        preferCanvas: true,
       });
       L.control.zoom({ zoomInTitle: zoomInLabel, zoomOutTitle: zoomOutLabel }).addTo(map);
       L.control.attribution({ prefix: false }).addTo(map);
@@ -82,7 +85,11 @@ export function FreightMap({ routes, label, routeLabel, zoomInLabel, zoomOutLabe
 
       mapRef.current = map;
       layersRef.current = L.layerGroup().addTo(map);
+      routeLayersRef.current = new Map();
       leafletRef.current = L;
+      rendererRef.current = L.canvas({ padding: 0.3 });
+      const supportedCities = Object.values(moroccanCities).map(({ lat, lon }) => L.latLng(lat, lon));
+      map.fitBounds(L.latLngBounds(supportedCities).pad(0.05), { maxZoom: 6, animate: false });
       resizeObserver = new ResizeObserver(() => map.invalidateSize({ pan: false }));
       resizeObserver.observe(containerRef.current);
       setMapReady(true);
@@ -95,42 +102,50 @@ export function FreightMap({ routes, label, routeLabel, zoomInLabel, zoomOutLabe
       mapRef.current?.remove();
       mapRef.current = null;
       layersRef.current = null;
+      routeLayersRef.current.clear();
       leafletRef.current = null;
+      rendererRef.current = null;
     };
   }, []);
 
   useEffect(() => {
     const map = mapRef.current;
     const layers = layersRef.current;
+    const routeLayers = routeLayersRef.current;
     const L = leafletRef.current;
-    if (!mapReady || !map || !layers || !L) return;
+    const routeRenderer = rendererRef.current;
+    if (!mapReady || !map || !layers || !routeLayers || !L || !routeRenderer) return;
 
     const drawRoutes = () => {
-      layers.clearLayers();
-
+      const currentRouteIds = new Set(routes.map((route) => route.id));
+      routeLayers.forEach((routeLayer, routeId) => {
+        if (currentRouteIds.has(routeId)) return;
+        layers.removeLayer(routeLayer);
+        routeLayers.delete(routeId);
+      });
       routes.forEach((route) => {
-        if (route.coordinates.length < 2) return;
+        if (route.coordinates.length < 2 || routeLayers.has(route.id)) return;
+        const routeLayer = L.layerGroup().addTo(layers);
         const points = route.coordinates.map(({ lat, lon }) => L.latLng(lat, lon));
         const color = "#07877c";
         const line = L.polyline(points, {
           color,
-          weight: 2,
+          weight: 1.25,
           opacity: 0.68,
           lineCap: "round",
           lineJoin: "round",
           interactive: true,
-        }).addTo(layers);
+          renderer: routeRenderer,
+        }).addTo(routeLayer);
         line.bindTooltip(routeLabel(route), { sticky: true, direction: "top", opacity: 0.96 });
         const start = points[0];
         const end = points[points.length - 1];
-        L.circleMarker(start, { radius: 3.5, color: "#ffffff", weight: 1.5, fillColor: color, fillOpacity: 1 }).addTo(layers);
-        L.circleMarker(end, { radius: 3.5, color: "#ffffff", weight: 1.5, fillColor: color, fillOpacity: 1 }).addTo(layers);
+        L.circleMarker(start, { radius: 3.5, color: "#ffffff", weight: 1.5, fillColor: color, fillOpacity: 1, renderer: routeRenderer }).addTo(routeLayer);
+        L.circleMarker(end, { radius: 3.5, color: "#ffffff", weight: 1.5, fillColor: color, fillOpacity: 1, renderer: routeRenderer }).addTo(routeLayer);
 
         const routeLength = points.slice(1).reduce((total, point, index) => total + points[index].distanceTo(point), 0);
-        const arrowCount = Math.max(1, Math.min(3, Math.floor(routeLength / 85_000)));
-        for (let arrowIndex = 1; arrowIndex <= arrowCount; arrowIndex += 1) {
-          const sample = pointAlongRoute(points, routeLength * arrowIndex / (arrowCount + 1));
-          if (!sample) continue;
+        const sample = pointAlongRoute(points, routeLength / 2);
+        if (sample) {
           const fromPoint = L.CRS.EPSG3857.project(sample.previous);
           const toPoint = L.CRS.EPSG3857.project(sample.current);
           const angle = (Math.atan2(fromPoint.y - toPoint.y, toPoint.x - fromPoint.x) * 180) / Math.PI;
@@ -140,12 +155,10 @@ export function FreightMap({ routes, label, routeLabel, zoomInLabel, zoomOutLabe
             iconSize: [12, 12],
             iconAnchor: [6, 6],
           });
-          L.marker(sample.point, { icon: arrowIcon, interactive: false, keyboard: false }).addTo(layers);
+          L.marker(sample.point, { icon: arrowIcon, interactive: false, keyboard: false }).addTo(routeLayer);
         }
+        routeLayers.set(route.id, routeLayer);
       });
-
-      const supportedCities = Object.values(moroccanCities).map(({ lat, lon }) => L.latLng(lat, lon));
-      map.fitBounds(L.latLngBounds(supportedCities).pad(0.05), { maxZoom: 6, animate: false });
     };
 
     drawRoutes();
