@@ -84,26 +84,26 @@ function shipmentFrequencyLabel(frequency: ShipmentFrequency | undefined, days: 
 }
 
 const demoDocumentPreviews: Record<string, string> = {
-  "demo-seed/company-registration.pdf": "company_registration",
-  "demo-seed/insurance.pdf": "insurance",
-  "demo-seed/transport-license.pdf": "transport_license",
-  "demo-seed/vehicle-registration.pdf": "vehicle_registration",
-  "demo-seed/driver-cin.pdf": "driver_documents",
-  "demo-seed/driver-license.pdf": "driver_documents",
-  "demo-seed/technical-visit-flatbed.pdf": "technical_visit",
-  "demo-seed/technical-visit-refrigerated.pdf": "technical_visit",
-  "demo-seed/atp-certificate.pdf": "technical_visit",
-  "demo-seed/company-registration-ice.pdf": "company_registration",
-  "demo-seed/company-registration-if.pdf": "company_registration",
-  "demo-seed/insurance-goods.pdf": "insurance",
-  "demo-seed/other-document.pdf": "other",
-  "demo-seed/truck-photo-front.jpg": "other",
-  "demo-seed/truck-photo-back.jpg": "other",
-  "demo-seed/truck-photo-left.jpg": "other",
-  "demo-seed/truck-photo-right.jpg": "other",
-  "demo-seed/gps-proof.pdf": "other",
-  "demo-seed/kbis.pdf": "other",
-  "demo-seed/cnss.pdf": "other",
+  "company-registration.pdf": "company_registration",
+  "insurance.pdf": "insurance",
+  "transport-license.pdf": "transport_license",
+  "vehicle-registration.pdf": "vehicle_registration",
+  "driver-cin.pdf": "driver_documents",
+  "driver-license.pdf": "driver_documents",
+  "technical-visit-flatbed.pdf": "technical_visit",
+  "technical-visit-refrigerated.pdf": "technical_visit",
+  "atp-certificate.pdf": "technical_visit",
+  "company-registration-ice.pdf": "company_registration",
+  "company-registration-if.pdf": "company_registration",
+  "insurance-goods.pdf": "insurance",
+  "other-document.pdf": "other",
+  "truck-photo-front.jpg": "other",
+  "truck-photo-back.jpg": "other",
+  "truck-photo-left.jpg": "other",
+  "truck-photo-right.jpg": "other",
+  "gps-proof.pdf": "other",
+  "kbis.pdf": "other",
+  "cnss.pdf": "other",
 };
 
 const truckTypes = ["Flatbed", "Curtainsider", "Box truck", "Refrigerated"] as const;
@@ -546,14 +546,22 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   }
 
   async function openDocument(document: CarrierDocument) {
-    const demoType = demoDocumentPreviews[document.storage_path];
-    if (demoType) {
-      window.open(`/demo-document-preview.html?type=${encodeURIComponent(demoType)}`, "_blank", "noopener,noreferrer");
+    const documentTab = window.open("about:blank", "_blank");
+    if (!documentTab) { setPageError("Allow pop-ups to view private documents."); return; }
+    documentTab.opener = null;
+    const fileName = document.storage_path.split("/").pop() ?? "";
+    const demoType = document.storage_path.includes("demo-seed/") ? demoDocumentPreviews[fileName] ?? "other" : undefined;
+    const { data, error } = await createClient().storage.from("carrier-documents").createSignedUrl(document.storage_path, 60);
+    if (!error && data?.signedUrl) {
+      documentTab.location.replace(data.signedUrl);
       return;
     }
-    const { data, error } = await createClient().storage.from("carrier-documents").createSignedUrl(document.storage_path, 60);
-    if (error || !data?.signedUrl) { setPageError("Could not open this private document."); return; }
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    if (demoType) {
+      documentTab.location.replace(`/demo-document-preview.html?type=${encodeURIComponent(demoType)}`);
+      return;
+    }
+    documentTab.close();
+    setPageError("Could not open this private document.");
   }
 
   async function reviewCarrier(carrier: AdminProfile, status: "approved" | "rejected" | "pending") {
@@ -1061,7 +1069,8 @@ function CarrierReviewList(props: { carriers: AdminProfile[]; trucks: TruckRow[]
         {carrier.verification_status === "approved" && missingRequirements.length > 0 && <small className="carrier-review-rule">{t("This carrier is approved but has outstanding required documents. Return the profile to pending review until the dossier is complete.")}</small>}
       </div>
       <div className="functional-actions">
-        <Button disabled={props.busy || carrier.verification_status === "approved" || missingRequirements.length > 0} onClick={() => props.onReview(carrier, "approved")}><BadgeCheck size={14} />{t("Approve carrier")}</Button>
+        <Button disabled={props.busy || carrier.verification_status === "approved"} title={carrier.verification_status === "approved" ? t("Carrier is already approved.") : undefined} onClick={() => props.onReview(carrier, "approved")}><BadgeCheck size={14} />{t(carrier.verification_status === "approved" ? "Carrier approved" : "Approve carrier")}</Button>
+        {carrier.verification_status !== "approved" && missingRequirements.length > 0 && <small className="carrier-review-rule">{t("Approval is blocked until all required documents are uploaded and approved.")} ({missingRequirements.length})</small>}
         {carrier.verification_status === "approved" && missingRequirements.length > 0 && <Button variant="secondary" disabled={props.busy} onClick={() => props.onReview(carrier, "pending")}>{t("Return to pending review")}</Button>}
         <Button variant="secondary" disabled={props.busy || carrier.verification_status === "rejected"} onClick={() => props.onReview(carrier, "rejected")}>{t("Reject")}</Button>
       </div>
