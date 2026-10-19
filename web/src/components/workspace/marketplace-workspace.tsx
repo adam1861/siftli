@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
-  ArrowRight, BadgeCheck, Building2, CalendarDays, Check, CircleHelp, FileCheck2, FileText, RefreshCw,
+  ArrowRight, BadgeCheck, Building2, CalendarDays, Check, CircleHelp, FileCheck2, FileText, Fuel, RefreshCw,
   LayoutDashboard, MapPin, Package, Plus, ShieldCheck, Truck, Wallet, X,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/account-roles";
@@ -23,6 +23,12 @@ type PageItem = { id: string; label: string; icon: typeof LayoutDashboard };
 const truckTypes = ["Flatbed", "Curtainsider", "Box truck", "Refrigerated"] as const;
 const cargoTypes = ["Steel & metal", "Construction materials", "General cargo", "Wood & furniture", "Food & produce", "Refrigerated goods"] as const;
 const shipmentStatuses = ["requested", "accepted", "in_transit", "delivered", "cancelled"] as const;
+const pricingFieldKeys = [
+  "diesel_price_mad", "flatbed_consumption_l_per_100km", "curtainsider_consumption_l_per_100km",
+  "box_truck_consumption_l_per_100km", "refrigerated_consumption_l_per_100km", "driver_cost_per_hour_mad",
+  "vehicle_cost_per_km_mad", "toll_reserve_per_km_mad", "loading_cost_mad", "carrier_margin_percent",
+  "platform_fee_percent", "road_distance_factor", "average_speed_kmh",
+] as const;
 
 function initials(value: string) {
   return value.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "SF";
@@ -144,7 +150,7 @@ export function MarketplaceWorkspace({ role, onBackToMarketplace }: { role: Acco
       if (pricingResult.data) {
         const currentPricing = pricingResult.data as PricingParameters;
         setPricing(currentPricing);
-        setPricingDraft(Object.fromEntries(Object.entries(currentPricing).filter(([key]) => key !== "id" && key !== "updated_at" && key !== "updated_by").map(([key, value]) => [key, String(value)])));
+        setPricingDraft(Object.fromEntries(pricingFieldKeys.map((key) => [key, String(currentPricing[key])])));
       }
       setLoading(false);
     }
@@ -364,7 +370,7 @@ export function MarketplaceWorkspace({ role, onBackToMarketplace }: { role: Acco
 
   async function savePricing(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const config = Object.fromEntries(Object.entries(pricingDraft).map(([key, value]) => [key, Number(value)]));
+    const config = Object.fromEntries(pricingFieldKeys.map((key) => [key, Number(pricingDraft[key])]));
     if (Object.values(config).some((value) => !Number.isFinite(value))) { setPageError("Enter a valid number in every pricing field."); return; }
     setBusy(true);
     const { error } = await createClient().rpc("admin_update_pricing_parameters", { p_parameters: config });
@@ -498,7 +504,7 @@ function AdminPages(props: {
     {activePage === "operations" && <><PageTitle kicker="SIFTLI OPERATIONS" title="Shipments and offers" description="Monitor active requests, bookings and delivery status across the marketplace." /><section className="panel functional-panel"><PanelHeader title="Shipment queue" description={`${shipments.length} ${t("shipment requests in Supabase")}`} /><div className="shipment-table-wrap"><table className="shipment-table"><thead><tr><th>{t("SHIPMENT")}</th><th>{t("ROUTE")}</th><th>{t("CARGO")}</th><th>{t("COMPANY")}</th><th>{t("STATUS")}</th><th>{t("OFFERS")}</th><th>{t("PRICE")}</th><th>{t("Update")}</th></tr></thead><tbody>{shipments.map((shipment) => <tr key={shipment.id}><td><strong className="shipment-id">{shipment.id.slice(0, 8).toUpperCase()}</strong><span className="shipment-cargo">{dateLabel(shipment.pickup_date)}</span></td><td><span className="table-route">{shipment.origin}<ArrowRight size={12} />{shipment.destination}</span></td><td>{t(shipment.cargo_type)} · {shipment.weight_tonnes} {t("t")}</td><td>{shipment.shipper?.company_name ?? t("Shipper")}</td><td><StatusTag value={shipment.status} /></td><td>{offers.filter((offer) => offer.shipment_id === shipment.id).length}</td><td>{shipment.indicative_price_mad.toLocaleString(currentLocale())} {t("MAD")}</td><td><select aria-label={t("Update shipment status")} value={shipment.status} onChange={(event) => props.onUpdateShipment(shipment, event.target.value)}>{adminStatusesFor(shipment).map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></td></tr>)}</tbody></table>{!shipments.length && <EmptyState title="No shipment requests yet" detail="New requests appear when a shipper submits one." />}</div></section><section className="panel functional-panel"><PanelHeader title="Recent carrier offers" description={`${offers.length} ${t("submitted offer records")}`} />{offers.length ? <div className="functional-list">{offers.map((offer) => <article key={offer.id} className="functional-card"><div className="functional-card-main"><strong>{offer.carrier?.company_name ?? t("Carrier")}</strong><span>{offer.shipment?.origin} <ArrowRight size={12} /> {offer.shipment?.destination} · {offer.truck?.label}</span><StatusTag value={offer.status} /></div><strong className="functional-money">{offer.offered_price_mad.toLocaleString(currentLocale())} {t("MAD")}</strong></article>)}</div> : <EmptyState title="No offers yet" detail="Carrier quotes will appear here as they are submitted." />}</section></>}
     {activePage === "pricing" && <><PageTitle kicker="SIFTLI OPERATIONS" title="Pricing model" description="Edit the assumptions used by public search, shipper quotes and carrier load estimates." /><form className="panel functional-panel" onSubmit={props.onSavePricing}><PanelHeader title="Cost inputs" description="Changes apply to future estimates and shipment requests." /><div className="functional-pricing-grid">{[
       ["diesel_price_mad", "Diesel price (MAD/L)"], ["flatbed_consumption_l_per_100km", "Flatbed fuel (L/100 km)"], ["curtainsider_consumption_l_per_100km", "Curtainsider fuel (L/100 km)"], ["box_truck_consumption_l_per_100km", "Box truck fuel (L/100 km)"], ["refrigerated_consumption_l_per_100km", "Refrigerated fuel (L/100 km)"], ["driver_cost_per_hour_mad", "Driver cost (MAD/hour)"], ["vehicle_cost_per_km_mad", "Vehicle cost (MAD/km)"], ["toll_reserve_per_km_mad", "Toll reserve (MAD/km)"], ["loading_cost_mad", "Loading cost (MAD/trip)"], ["carrier_margin_percent", "Carrier margin (%)"], ["platform_fee_percent", "Platform fee (%)"], ["road_distance_factor", "Road distance factor"], ["average_speed_kmh", "Average speed (km/h)"],
-    ].map(([key, label]) => <label key={key}>{t(label)}<input type="number" step="0.01" min="0" required value={props.pricingDraft[key] ?? String(pricing[key as keyof PricingParameters] ?? "")} onChange={(event) => props.setPricingDraft({ ...props.pricingDraft, [key]: event.target.value })} /></label>)}</div><div className="functional-note"><CircleHelp size={15} />{t("City distances are straight-line distances adjusted by the road factor. They are planning estimates, not truck-safe navigation routes.")}</div><Button disabled={props.busy}>{t("Save pricing parameters")}</Button><p className="functional-updated">{pricing.updated_at ? `${t("Last updated")} ${new Date(pricing.updated_at).toLocaleString(currentLocale())}` : ""}</p></form></>}
+    ].map(([key, label]) => <label key={key}>{t(label)}<input type="number" step="0.01" min="0" required value={props.pricingDraft[key] ?? String(pricing[key as keyof PricingParameters] ?? "")} onChange={(event) => props.setPricingDraft({ ...props.pricingDraft, [key]: event.target.value })} /></label>)}</div><div className="functional-note"><Fuel size={15} /><div><strong>{t("Daily fuel price check")}</strong><br />{t("National reference checked daily; source prices refresh weekly.")}<br />{t(pricing.diesel_price_sync_status === "error" ? "Fuel source check failed; the last saved price is kept." : pricing.diesel_price_sync_status === "manual" ? "The diesel price was entered manually; daily source checks continue." : pricing.diesel_price_sync_status === "fresh" ? "Source check succeeded." : "Waiting for the first source check")}<br />{t("Last check")}: {pricing.diesel_price_last_checked_at ? new Date(pricing.diesel_price_last_checked_at).toLocaleString(currentLocale()) : "—"}{pricing.diesel_price_data_as_of && <> · {t("Data as of")} {new Date(pricing.diesel_price_data_as_of).toLocaleDateString(currentLocale())}</>}{pricing.diesel_price_source && <> · {pricing.diesel_price_source_url ? <a href={pricing.diesel_price_source_url} target="_blank" rel="noreferrer">{pricing.diesel_price_source}</a> : pricing.diesel_price_source}</>}</div></div><div className="functional-note"><CircleHelp size={15} />{t("City distances are straight-line distances adjusted by the road factor. They are planning estimates, not truck-safe navigation routes.")}</div><Button disabled={props.busy}>{t("Save pricing parameters")}</Button><p className="functional-updated">{pricing.updated_at ? `${t("Last updated")} ${new Date(pricing.updated_at).toLocaleString(currentLocale())}` : ""}</p></form></>}
   </>;
 }
 

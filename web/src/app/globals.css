@@ -578,6 +578,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .no-truck-results > button { padding: 6px; border: 0; background: transparent; color: var(--teal); font-size: 8px; font-weight: 700; cursor: pointer; }
 .public-demo-note { display: flex; align-items: center; gap: 6px; margin: 12px 2px 0; color: #929f9e; font-size: 7px; }
 .public-demo-note svg { flex: 0 0 auto; }
+.public-fuel-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 7px 2px 0; color: #71817f; font-size: 8px; line-height: 1.45; }
+.public-fuel-note svg { flex: 0 0 auto; color: #168a7e; }
+.public-fuel-note strong { color: #264c4a; }
+.public-fuel-note a { color: #087f73; text-decoration: underline; text-underline-offset: 2px; }
 .how-it-works { display: grid; grid-template-columns: .8fr 1.2fr; gap: 30px; margin: 34px 2px 42px; padding: 22px 0 0; border-top: 1px solid #dfe7e3; scroll-margin-top: 18px; }
 .how-it-works h2 { max-width: 290px; margin: 7px 0 0; color: #24454b; font-size: 22px; line-height: 1.2; font-weight: 710; letter-spacing: -.05em; }
 .how-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
