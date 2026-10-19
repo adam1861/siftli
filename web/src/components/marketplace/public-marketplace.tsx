@@ -141,12 +141,16 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
   const [requestedTrucks, setRequestedTrucks] = useState<string[]>([]);
   const [toast, setToast] = useState("");
   const [pricingParameters, setPricingParameters] = useState<PricingParameters>(defaultPricingParameters);
-  const routeMapRequest = searchRequest && !searchLoading && searchResults.length > 0 ? searchRequest : null;
-  const mapOrigin = routeMapRequest?.pickupCoordinates
-    ?? (routeMapRequest ? coordinatesForCity(routeMapRequest.origin) : gpsCoordinates ?? coordinatesForCity(origin))
-    ?? cityCoordinates.Casablanca;
-  const mapDestination = routeMapRequest ? coordinatesForCity(routeMapRequest.destination) : undefined;
-  const routeMapActive = Boolean(routeMapRequest && mapDestination);
+  const mapOrigin = gpsCoordinates ?? coordinatesForCity(origin) ?? cityCoordinates.Casablanca;
+  const mapDestination = coordinatesForCity(destination);
+  const routeMapActive = Boolean(mapDestination && normalizePlace(origin) !== normalizePlace(destination));
+  const matchingTruckCount = searchRequest
+    && !searchLoading
+    && normalizePlace(searchRequest.origin) === normalizePlace(origin)
+    && normalizePlace(searchRequest.destination) === normalizePlace(destination)
+    && searchResults.length > 0
+    ? searchResults.length
+    : 0;
 
   useEffect(() => {
     const today = localDateString(new Date());
@@ -521,10 +525,10 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
           </form>
 
           <aside className="public-map-card" aria-label={t("Pickup map")}>
-            <div className="public-map-heading"><div><span className="public-section-kicker">{t(routeMapActive ? "TRUCK ROUTE" : "PICKUP LOCATION")}</span><h2 className={routeMapActive ? "map-route-title" : ""}>{routeMapActive && routeMapRequest ? <>{t(routeMapRequest.origin)} <ArrowRight size={15} /> {t(routeMapRequest.destination)}</> : gpsCoordinates ? t("Your current area") : t(origin)}</h2></div><span className={`map-live-chip ${routeMapActive ? "map-route-chip" : ""}`}><i />{routeMapActive ? <>{searchResults.length} {t(searchResults.length === 1 ? "matching truck" : "matching trucks")}</> : t("Map preview")}</span></div>
+            <div className="public-map-heading"><div><span className="public-section-kicker">{t(routeMapActive ? (matchingTruckCount ? "TRUCK ROUTE" : "ROUTE PREVIEW") : "PICKUP LOCATION")}</span><h2 className={routeMapActive ? "map-route-title" : ""}>{routeMapActive ? <>{t(origin)} <ArrowRight size={15} /> {t(destination)}</> : gpsCoordinates ? t("Your current area") : t(origin)}</h2></div><span className={`map-live-chip ${routeMapActive ? "map-route-chip" : ""}`}><i />{matchingTruckCount ? <>{matchingTruckCount} {t(matchingTruckCount === 1 ? "matching truck" : "matching trucks")}</> : t(routeMapActive ? "Route preview" : "Map preview")}</span></div>
             <div className="map-frame-wrap"><FreightMap origin={mapOrigin} destination={mapDestination} routeActive={routeMapActive} label={t(routeMapActive ? "Freight route map" : "Pickup map")} /></div>
             <div className="map-caption"><span>{routeMapActive ? <><Navigation size={14} />{t("Truck direction")}</> : <><MapPin size={14} />{gpsCoordinates ? t("GPS pickup point") : t("Pickup area")}</>}</span></div>
-            <p className="map-help-text">{routeMapActive ? t("Indicative route line; trucks are not tracked live.") : t("Carrier matches use the pickup city, truck capacity and route preference.")}</p>
+            <p className="map-help-text">{routeMapActive ? matchingTruckCount ? t("Indicative route line; trucks are not tracked live.") : t("Search to see trucks available for this route.") : t("Carrier matches use the pickup city, truck capacity and route preference.")}</p>
           </aside>
         </section>
 
