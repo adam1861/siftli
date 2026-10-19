@@ -10,6 +10,8 @@ type OpenRouteServiceFeatureCollection = {
   features?: { geometry?: { type?: string; coordinates?: unknown } }[];
 };
 
+export const maxDuration = 60;
+
 async function getCachedRoadRoute(origin: string, destination: string) {
   "use cache";
   cacheLife("weeks");
@@ -106,14 +108,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Only routes currently published by available carriers are allowed." }, { status: 403 });
   }
 
-  const results = await Promise.all([...uniqueRoutes.values()].map(async (route): Promise<RoadRouteResult | null> => {
-    try {
-      return { ...route, coordinates: await getCachedRoadRoute(route.origin, route.destination) };
-    } catch (error) {
-      console.error("Could not load road geometry for a published carrier route.", error);
-      return null;
-    }
-  }));
+  const pendingRoutes = [...uniqueRoutes.values()];
+  const results: (RoadRouteResult | null)[] = [];
+  const batchSize = 2;
+  for (let offset = 0; offset < pendingRoutes.length; offset += batchSize) {
+    const batch = await Promise.all(pendingRoutes.slice(offset, offset + batchSize).map(async (route): Promise<RoadRouteResult | null> => {
+      try {
+        return { ...route, coordinates: await getCachedRoadRoute(route.origin, route.destination) };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown routing error.";
+        if (message.includes("status 429")) {
+          console.warn("OpenRouteService rate limit reached while loading a published carrier route.");
+        } else {
+          console.error("Could not load road geometry for a published carrier route.", error);
+        }
+        return null;
+      }
+    }));
+    results.push(...batch);
+    if (offset + batchSize < pendingRoutes.length) await new Promise((resolve) => setTimeout(resolve, 350));
+  }
 
   const routes = results.filter((route): route is RoadRouteResult => route !== null);
   return NextResponse.json({ configured: true, routes, failedCount: results.length - routes.length });
