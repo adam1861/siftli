@@ -1336,18 +1336,20 @@ function BookingReviewPanel({ booking, reviewerId, reviews, summaries, onSubmit,
 function AccountReviewsPanel({ profileId, reviews, bookings, summaries }: {
   profileId: string; reviews: BookingReviewRow[]; bookings: BookingRow[]; summaries: Record<string, RatingSummary>;
 }) {
+  const [showAllReviews, setShowAllReviews] = useState(false);
   const received = reviews.filter((review) => review.reviewee_id === profileId);
+  const visibleReviews = showAllReviews ? received : received.slice(0, 5);
   const summary = summaries[profileId] ?? { average: 0, count: 0 };
   return <section className="panel functional-panel account-reviews-panel">
     <PanelHeader title="Your customer rating" description="Star ratings and comments from completed bookings." action={<RatingSummaryBadge profileId={profileId} summaries={summaries} />} />
     <div className="account-rating-total"><RatingStars value={summary.average} /><strong>{summary.count ? summary.average.toLocaleString(currentLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—"}</strong><span>{t("{count} reviews", { count: summary.count })}</span></div>
-    {received.length ? <div className="received-review-list">{received.map((review) => {
+    {received.length ? <><div className="received-review-list">{visibleReviews.map((review) => {
       const booking = bookings.find((item) => item.id === review.booking_id);
       const reviewerName = booking
         ? review.reviewer_id === booking.shipper_id ? booking.shipper?.company_name ?? t("Shipper") : booking.carrier?.company_name ?? t("Carrier")
         : t("Marketplace member");
       return <article className="received-review" key={review.id}><div><strong>{reviewerName}</strong><RatingStars value={review.rating} />{review.is_demo && <span className="review-demo-badge">{t("Demonstration review")}</span>}</div><p>{review.comment || t("No written comment")}</p><small>{booking ? shipmentRouteLabel(booking.shipment) : ""} · {dateLabel(review.created_at)}</small></article>;
-    })}</div> : <div className="functional-empty"><span className="empty-icon"><Star size={17} /></span><strong>{t("No reviews yet")}</strong><p>{t("Reviews from completed bookings will appear here.")}</p></div>}
+    })}</div>{received.length > 5 && <button className="account-reviews-toggle" type="button" aria-expanded={showAllReviews} onClick={() => setShowAllReviews((expanded) => !expanded)}>{t(showAllReviews ? "Show fewer reviews" : "Show more reviews")}</button>}</> : <div className="functional-empty"><span className="empty-icon"><Star size={17} /></span><strong>{t("No reviews yet")}</strong><p>{t("Reviews from completed bookings will appear here.")}</p></div>}
   </section>;
 }
 
