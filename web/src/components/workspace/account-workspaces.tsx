@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { PublicMarketplace } from "@/components/marketplace/public-marketplace";
 import { MarketplaceWorkspace } from "@/components/workspace/marketplace-workspace";
 import { useLanguage } from "@/lib/language";
 import { resolveWorkspacePath, workspacePath } from "@/lib/workspace-routes";
 
-export function AccountWorkspaces() {
+export function AccountWorkspaces({ pathname }: { pathname: string }) {
   const { language } = useLanguage();
-  const pathname = usePathname();
   const router = useRouter();
   const workspace = useMemo(() => resolveWorkspacePath(pathname), [pathname]);
 
