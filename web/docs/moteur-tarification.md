@@ -1,0 +1,144 @@
+# Moteur de tarification Siftli
+
+## Objet
+
+Le moteur fournit une **estimation indicative du prix d’une course**, en MAD, à partir de l’itinéraire, du type de camion, du poids de la marchandise et des paramètres de coût Siftli. Il aide l’expéditeur à comparer et le transporteur à préparer son offre. Le montant final reste celui proposé par le transporteur et accepté par l’expéditeur.
+
+Le calcul principal est dans [`src/lib/pricing.ts`](../src/lib/pricing.ts). Les paramètres sont enregistrés dans la table Supabase `public.pricing_parameters`; l’espace Admin permet de les modifier.
+
+## Données utilisées
+
+| Paramètre | Origine / méthode d’obtention | Fréquence d’actualisation | Utilisation | Valeur locale par défaut |
+|---|---|---|---|---:|
+| Prix du diesel (`diesel_price_mad`) | API OpenVan.camp : prix national marocain du diesel en MAD/L (`data.MA.prices.diesel`). L’horodatage de la donnée source est conservé. | Vérification automatique chaque jour à 05:00, selon le fuseau configuré pour PostgreSQL. La source peut publier une nouvelle valeur moins souvent. Modifiable manuellement par un Admin. | Calcul du carburant | 12,00 MAD/L |
+| Consommation plateau (`flatbed_consumption_l_per_100km`) | Hypothèse de consommation Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Litres/100 km | 32 |
+| Consommation bâché (`curtainsider_consumption_l_per_100km`) | Hypothèse de consommation Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Litres/100 km | 31 |
+| Consommation fourgon (`box_truck_consumption_l_per_100km`) | Hypothèse de consommation Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Litres/100 km | 28 |
+| Consommation frigorifique (`refrigerated_consumption_l_per_100km`) | Hypothèse de consommation Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Litres/100 km | 34 |
+| Coût du chauffeur (`driver_cost_per_hour_mad`) | Hypothèse de coût horaire Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | MAD par heure estimée | 45 MAD/h |
+| Coût du véhicule (`vehicle_cost_per_km_mad`) | Hypothèse de coût au kilomètre Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | MAD par kilomètre estimé | 3,50 MAD/km |
+| Péage ADM (`adm_toll_tariffs`) | Grille officielle ADM, importée par gare d’entrée, gare de sortie et classe du véhicule. La classe est enregistrée sur chaque camion. | Contrôle manuel lorsque ADM modifie sa grille ; dernière grille intégrée le 19/10/2026. Aucune vérification quotidienne. | Somme des péages des tronçons ADM associés au trajet | Casablanca–Rabat : 25 / 36 / 43 MAD pour les classes 1 / 2 / 3 |
+| Chargement (`loading_cost_mad`) | Forfait de chargement défini par Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Forfait par course | 250 MAD |
+| Marge transporteur (`carrier_margin_percent`) | Paramètre commercial défini par Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Marge incluse dans le prix transporteur | 20 % |
+| Frais Siftli (`platform_fee_percent`) | Paramètre commercial défini par Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Frais calculés sur le prix transporteur | 8 % |
+| Facteur routier (`road_distance_factor`) | Coefficient d’estimation Siftli appliqué à la distance à vol d’oiseau ; configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Ajustement de la distance directe | 1,28 |
+| Vitesse moyenne (`average_speed_kmh`) | Hypothèse de vitesse moyenne Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Estimation de la durée | 55 km/h |
+
+Les valeurs de la dernière colonne sont les replis définis dans le code et la migration initiale. En production, la ligne `id = 1` de Supabase fournit les valeurs courantes. Le prix du diesel réellement utilisé peut donc différer de 12 MAD/L. Les paramètres non synchronisés sont des hypothèses du modèle, et non des mesures télématiques de camions individuels.
+
+L’ancien paramètre `toll_reserve_per_km_mad` reste stocké pour compatibilité avec l’administration historique, mais il n’est plus utilisé dans le calcul du péage ni dans le prix conseillé.
+
+## Étapes du calcul
+
+### 1. Distance estimée
+
+Les villes de départ et d’arrivée sont normalisées puis associées à leurs coordonnées géographiques. Le moteur calcule la distance à vol d’oiseau avec la formule de Haversine, la multiplie par le facteur routier, puis arrondit au kilomètre le plus proche :
+
+```text
+distance estimée (km) = max(1, arrondi(distance Haversine × facteur routier))
+```
+
+Cette distance sert au calcul des coûts. Elle n’est pas la distance renvoyée par le GPS, OpenStreetMap ou l’itinéraire routier affiché sur la carte.
+
+### 2. Consommation et carburant
+
+Le poids ajuste la consommation de base du camion :
+
+```text
+facteur de charge = 0,9 + 0,005 × poids borné entre 0 et 40 tonnes
+consommation ajustée (L/100 km) = consommation de base × facteur de charge
+carburant (MAD) = distance × consommation ajustée ÷ 100 × prix diesel (MAD/L)
+```
+
+Le type de camion sélectionne la consommation correspondante. Si le type demandé est « Tout camion compatible », le moteur prend actuellement le plateau comme type de référence. Dans les résultats publics, lorsqu’un camion précis correspond à la recherche, son type enregistré est utilisé pour l’estimation de ce camion.
+
+### 3. Chauffeur et véhicule
+
+La durée est estimée ainsi :
+
+```text
+durée estimée (heures) = distance ÷ vitesse moyenne + 2 heures
+coût chauffeur (MAD) = durée estimée × coût horaire du chauffeur
+coût véhicule (MAD) = distance × coût véhicule par km
+```
+
+Les deux heures ajoutées représentent une provision fixe pour les temps hors conduite dans ce modèle simplifié.
+
+### 4. Péages et chargement
+
+Le péage n’est plus estimé au kilomètre. Siftli associe chaque itinéraire configuré aux gares d’entrée et de sortie publiées par ADM, puis lit le tarif correspondant à la classe ADM du camion :
+
+```text
+péage ADM (MAD) = somme des tarifs ADM de chaque tronçon gare d’entrée → gare de sortie
+chargement (MAD) = forfait de chargement
+```
+
+La classe ADM dépend des caractéristiques physiques du véhicule (notamment le nombre d’essieux et la hauteur), pas de sa carrosserie (« plateau », « bâché » ou « frigorifique »). Elle est demandée à l’ajout d’un camion et peut être renseignée pour les anciens camions depuis la flotte. Voir [la classification officielle ADM](https://www.adm.co.ma/fr/votre-classe-de-vehicule).
+
+La grille est enregistrée dans `public.adm_toll_tariffs` et référencée à la [grille officielle ADM](https://www.adm.co.ma/fr/grille-tarifaire-sur-le-reseau). La migration a importé 584 liaisons tarifaires avec leurs trois classes. La table conserve le lien de source et la date de vérification. ADM Trafic permet également de préparer un trajet et de consulter les péages ; la [FAQ ADM](https://www.adm.co.ma/fr/faq/comment-puis-je-avoir-des-informations-sur-les-tarifs-peage) renvoie vers ce service.
+
+La table `public.adm_city_route_toll_legs` associe actuellement 25 paires de villes aux gares et tronçons ADM correspondants (68 lignes directionnelles). Certains trajets, comme Casablanca–Agadir, additionnent plusieurs tronçons. L’estimation utilise ces correspondances explicites, pas une recherche automatique de toutes les gares le long de la géométrie OpenStreetMap.
+
+Si la liaison n’est pas configurée, si son tarif manque ou si la classe du camion n’est pas renseignée, le péage n’est pas remplacé par une valeur au kilomètre. Le calcul met le péage à zéro dans son modèle, affiche le prix comme **provisoire, péage exclu**, et invite à confirmer le montant. Les offres finales restent décidées par le transporteur et l’expéditeur.
+
+### 5. Prix transporteur et frais Siftli
+
+Le coût de base additionne les composantes non arrondies :
+
+```text
+coût transporteur = carburant + chauffeur + véhicule + péage ADM confirmé + chargement
+prix transporteur = coût transporteur ÷ (1 − marge transporteur / 100)
+frais Siftli = prix transporteur × frais Siftli / 100
+prix conseillé = arrondi au multiple de 50 MAD le plus proche (prix transporteur + frais Siftli)
+```
+
+La marge de 20 % est une marge sur le prix transporteur : le moteur divise le coût par `0,80`. Elle ne correspond pas à l’ajout de 20 % au coût.
+
+Le code calcule aussi une fourchette interne de `prix conseillé − 6 %` à `prix conseillé + 6 %`, arrondie par pas de 50 MAD. Ces bornes ne sont pas affichées actuellement dans l’interface.
+
+## Exemple indicatif
+
+Exemple avec **281 km**, un plateau de **classe ADM 1**, **18,5 tonnes**, le trajet Casablanca–Marrakech et les valeurs locales par défaut. Pour ce trajet, la grille ADM donne 83 MAD entre Nouaceur et Marrakech Palmeraie :
+
+| Composante | Calcul | Montant affiché |
+|---|---|---:|
+| Facteur de charge | `0,9 + 18,5 × 0,005` | 0,9925 |
+| Consommation ajustée | `32 × 0,9925` | 31,76 L/100 km |
+| Carburant | `281 × 31,76 ÷ 100 × 12` | 1 071 MAD |
+| Chauffeur | `(281 ÷ 55 + 2) × 45` | 320 MAD |
+| Véhicule | `281 × 3,50` | 984 MAD |
+| Péage ADM | `Nouaceur → Marrakech Palmeraie, classe 1` | 83 MAD |
+| Chargement | Forfait | 250 MAD |
+| Coût de base non arrondi | Somme des valeurs non arrondies | 2 707,84 MAD |
+| Prix transporteur | `2 707,84 ÷ (1 − 0,20)` | 3 385 MAD |
+| Frais Siftli | `3 384,80 × 0,08` | 271 MAD |
+| Prix conseillé | `3 384,80 + 270,78`, arrondi à 50 | **3 650 MAD** |
+
+Les valeurs de l’exemple sont illustratives. Le prix réel dépend de la distance obtenue et des paramètres présents dans Supabase au moment du calcul.
+
+## Origine et actualisation des paramètres
+
+- Les paramètres de coût sont lus dans `public.pricing_parameters`.
+- La fonction Supabase `public.admin_update_pricing_parameters(jsonb)` réserve la modification de ces paramètres aux comptes Admin.
+- Une tâche `pg_cron` appelle chaque jour à 05:00 l’API [`openvan.camp/api/fuel/prices`](https://openvan.camp/api/fuel/prices?source=siftli-xi.vercel.app), lit le prix diesel du Maroc en MAD par litre et met à jour la référence dans Supabase. La table conserve le prix, la source, la date de la donnée publiée, l’heure de la dernière vérification et son état (`pending`, `fresh`, `error` ou `manual`).
+- Une vérification quotidienne ne signifie pas que le prix de la source change quotidiennement. En cas d’échec, le dernier prix enregistré est conservé et l’état signale l’erreur.
+- Un Admin peut saisir le prix manuellement. Le prochain appel quotidien réussi à OpenVan peut ensuite remplacer cette valeur par la référence publiée par la source.
+- Le prix de diesel est une référence nationale en MAD/L, pas un prix garanti dans une station précise.
+
+## Où le résultat est utilisé
+
+- **Guide des prix expéditeur :** affiche le prix conseillé et le détail des composantes.
+- **Recherche publique :** calcule une estimation pour chaque camion compatible et trie les camions par prix estimé.
+- **Création d’une demande :** enregistre le prix conseillé dans `shipments.indicative_price_mad` comme montant indicatif par trajet.
+- **Offre transporteur :** le transporteur peut saisir son propre prix ; celui-ci remplace l’estimation pour la décision de réservation.
+
+## Mise à jour des tarifs ADM
+
+La grille ADM n’est pas une donnée quotidienne. L’équipe Siftli doit vérifier la [grille officielle](https://www.adm.co.ma/fr/grille-tarifaire-sur-le-reseau) lorsqu’ADM annonce un changement, puis importer et vérifier les nouveaux montants et leur date de consultation. Le champ `source_checked_at` correspond à la date de la grille importée ; il ne garantit pas à lui seul qu’ADM n’a rien changé depuis. Les tarifs ne sont pas modifiés par la synchronisation quotidienne du diesel.
+
+La couverture routière est volontairement explicite : avant de présenter un péage exact sur une nouvelle paire de villes, il faut vérifier sur ADM Trafic ou auprès d’ADM la gare d’entrée, la gare de sortie, les éventuels tronçons intermédiaires et les montants pour les trois classes, puis ajouter la correspondance dans `adm_city_route_toll_legs`.
+
+
+## Tarification des demandes récurrentes
+
+Une demande quotidienne, hebdomadaire ou personnalisée conserve la même unité de tarification : le prix calculé est **par trajet**. La fréquence et les jours choisis planifient les passages ; ils ne multiplient pas l’estimation en un total hebdomadaire ou mensuel. Par exemple, une demande à 3 650 MAD avec trois jours sélectionnés correspond à 3 650 MAD par passage, sous réserve de l’offre finale du transporteur.

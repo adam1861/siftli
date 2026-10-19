@@ -1,18 +1,51 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { LayerGroup, Map as LeafletMap } from "leaflet";
+import type { LayerGroup, Map as LeafletMap, LatLng } from "leaflet";
+import { moroccanCities } from "@/lib/pricing";
 
 export type FreightMapCoordinates = { lat: number; lon: number };
 
-type FreightMapProps = {
-  origin: FreightMapCoordinates;
-  destination?: FreightMapCoordinates;
-  routeActive: boolean;
-  label: string;
+export type FreightMapRoute = {
+  id: string;
+  origin: string;
+  destination: string;
+  truckCount: number;
+  coordinates: FreightMapCoordinates[];
 };
 
-export function FreightMap({ origin, destination, routeActive, label }: FreightMapProps) {
+type FreightMapProps = {
+  routes: FreightMapRoute[];
+  label: string;
+  routeLabel: (route: FreightMapRoute) => string;
+};
+
+const routeStart = { lat: 31.9, lon: -6.3 };
+
+function pointAlongRoute(points: LatLng[], target: number) {
+  let traversed = 0;
+  for (let index = 1; index < points.length; index += 1) {
+    const previous = points[index - 1];
+    const current = points[index];
+    const length = previous.distanceTo(current);
+    if (traversed + length >= target) {
+      const ratio = length ? (target - traversed) / length : 0;
+      const point = lerpLatLng(previous, current, ratio);
+      return { point, previous, current };
+    }
+    traversed += length;
+  }
+  return null;
+}
+
+function lerpLatLng(from: LatLng, to: LatLng, ratio: number) {
+  return {
+    lat: from.lat + (to.lat - from.lat) * ratio,
+    lng: from.lng + (to.lng - from.lng) * ratio,
+  };
+}
+
+export function FreightMap({ routes, label, routeLabel }: FreightMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const layersRef = useRef<LayerGroup | null>(null);
@@ -29,15 +62,17 @@ export function FreightMap({ origin, destination, routeActive, label }: FreightM
       if (cancelled || !containerRef.current) return;
 
       const map = L.map(containerRef.current, {
-        center: [origin.lat, origin.lon],
-        zoom: 7,
+        center: [routeStart.lat, routeStart.lon],
+        zoom: 5,
+        minZoom: 4,
+        maxZoom: 14,
         scrollWheelZoom: false,
         zoomControl: true,
         attributionControl: true,
       });
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · Routing by <a href="https://openrouteservice.org" target="_blank" rel="noreferrer">openrouteservice.org by HeiGIT</a>',
       }).addTo(map);
 
       mapRef.current = map;
@@ -65,35 +100,51 @@ export function FreightMap({ origin, destination, routeActive, label }: FreightM
     const L = leafletRef.current;
     if (!mapReady || !map || !layers || !L) return;
 
-    layers.clearLayers();
-    const start = L.latLng(origin.lat, origin.lon);
-    const hasRoute = routeActive && destination;
+    const drawRoutes = () => {
+      layers.clearLayers();
 
-    if (hasRoute) {
-      const end = L.latLng(destination.lat, destination.lon);
-      const route = [start, end];
-      L.polyline(route, { color: "#ffffff", weight: 9, opacity: 0.88, lineCap: "round" }).addTo(layers);
-      L.polyline(route, { color: "#07877c", weight: 4, opacity: 0.98, lineCap: "round" }).addTo(layers);
-      map.fitBounds(L.latLngBounds(route).pad(0.38), { maxZoom: 8, animate: false });
+      routes.forEach((route) => {
+        if (route.coordinates.length < 2) return;
+        const points = route.coordinates.map(({ lat, lon }) => L.latLng(lat, lon));
+        const color = "#07877c";
+        const line = L.polyline(points, {
+          color,
+          weight: 2,
+          opacity: 0.68,
+          lineCap: "round",
+          lineJoin: "round",
+          interactive: true,
+        }).addTo(layers);
+        line.bindTooltip(routeLabel(route), { sticky: true, direction: "top", opacity: 0.96 });
+        const start = points[0];
+        const end = points[points.length - 1];
+        L.circleMarker(start, { radius: 3.5, color: "#ffffff", weight: 1.5, fillColor: color, fillOpacity: 1 }).addTo(layers);
+        L.circleMarker(end, { radius: 3.5, color: "#ffffff", weight: 1.5, fillColor: color, fillOpacity: 1 }).addTo(layers);
 
-      const startPoint = map.latLngToContainerPoint(start);
-      const endPoint = map.latLngToContainerPoint(end);
-      const angle = (Math.atan2(endPoint.y - startPoint.y, endPoint.x - startPoint.x) * 180) / Math.PI;
-      const midpoint = L.latLng((start.lat + end.lat) / 2, (start.lng + end.lng) / 2);
-      const arrowIcon = L.divIcon({
-        className: "freight-route-arrow-shell",
-        html: `<span class="freight-route-arrow" style="transform:rotate(${angle}deg)" aria-hidden="true">➤</span>`,
-        iconSize: [34, 34],
-        iconAnchor: [17, 17],
+        const routeLength = points.slice(1).reduce((total, point, index) => total + points[index].distanceTo(point), 0);
+        const arrowCount = Math.max(1, Math.min(3, Math.floor(routeLength / 85_000)));
+        for (let arrowIndex = 1; arrowIndex <= arrowCount; arrowIndex += 1) {
+          const sample = pointAlongRoute(points, routeLength * arrowIndex / (arrowCount + 1));
+          if (!sample) continue;
+          const fromPoint = L.CRS.EPSG3857.project(sample.previous);
+          const toPoint = L.CRS.EPSG3857.project(sample.current);
+          const angle = (Math.atan2(fromPoint.y - toPoint.y, toPoint.x - fromPoint.x) * 180) / Math.PI;
+          const arrowIcon = L.divIcon({
+            className: "freight-route-direction-shell",
+            html: `<span class="freight-route-direction" style="transform:rotate(${angle}deg);--route-arrow-color:${color}" aria-hidden="true"><svg viewBox="0 0 12 12" focusable="false"><path d="M1 1.5 10.5 6 1 10.5 3.1 6 1 1.5Z"/></svg></span>`,
+            iconSize: [12, 12],
+            iconAnchor: [6, 6],
+          });
+          L.marker(sample.point, { icon: arrowIcon, interactive: false, keyboard: false }).addTo(layers);
+        }
       });
-      L.marker(midpoint, { icon: arrowIcon, interactive: false, keyboard: false }).addTo(layers);
-      L.circleMarker(start, { radius: 7, color: "#ffffff", weight: 3, fillColor: "#0a897c", fillOpacity: 1 }).addTo(layers);
-      L.circleMarker(end, { radius: 7, color: "#ffffff", weight: 3, fillColor: "#e39a37", fillOpacity: 1 }).addTo(layers);
-    } else {
-      L.circleMarker(start, { radius: 8, color: "#ffffff", weight: 3, fillColor: "#0a897c", fillOpacity: 1 }).addTo(layers);
-      map.setView(start, 9, { animate: true });
-    }
-  }, [mapReady, origin.lat, origin.lon, destination?.lat, destination?.lon, routeActive]);
+
+      const supportedCities = Object.values(moroccanCities).map(({ lat, lon }) => L.latLng(lat, lon));
+      map.fitBounds(L.latLngBounds(supportedCities).pad(0.05), { maxZoom: 6, animate: false });
+    };
+
+    drawRoutes();
+  }, [mapReady, routes, routeLabel]);
 
   return <div ref={containerRef} className="freight-map-canvas" role="region" aria-label={label} />;
 }
