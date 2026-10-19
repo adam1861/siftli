@@ -5,6 +5,9 @@ import { createClient as createSupabaseClient } from "@/lib/supabase/server";
 
 type RoadRouteRequest = { origin: string; destination: string };
 type RoadRouteResult = RoadRouteRequest & { coordinates: { lat: number; lon: number }[] };
+type CachedRoadRouteResult =
+  | { ok: true; coordinates: { lat: number; lon: number }[] }
+  | { ok: false; status: number; retryAfterSeconds: number | null };
 type PublishedTruckRouteRow = { home_city: string; destination_cities: string[] | null };
 type OpenRouteServiceFeatureCollection = {
   features?: { geometry?: { type?: string; coordinates?: unknown } }[];
@@ -21,7 +24,6 @@ export const maxDuration = 60;
 
 async function getCachedRoadRoute(origin: string, destination: string) {
   "use cache";
-  cacheLife("weeks");
 
   const apiKey = process.env.OPENROUTESERVICE_API_KEY;
   if (!apiKey) throw new Error("Road routing service is not configured.");
@@ -43,6 +45,10 @@ async function getCachedRoadRoute(origin: string, destination: string) {
     const retryAfterSeconds = retryAfterHeader && Number.isFinite(Number(retryAfterHeader))
       ? Math.max(1, Number(retryAfterHeader))
       : null;
+    if (response.status === 429) {
+      cacheLife("seconds");
+      return { ok: false, status: response.status, retryAfterSeconds } satisfies CachedRoadRouteResult;
+    }
     throw new RoadRouteError(`Road route request failed with status ${response.status}.`, response.status, retryAfterSeconds);
   }
 
@@ -59,7 +65,8 @@ async function getCachedRoadRoute(origin: string, destination: string) {
     return [{ lat, lon }];
   });
   if (coordinates.length < 2) throw new Error("Road route geometry was empty.");
-  return coordinates;
+  cacheLife("weeks");
+  return { ok: true, coordinates } satisfies CachedRoadRouteResult;
 }
 
 function parseRoute(value: unknown): RoadRouteRequest | null {
@@ -136,7 +143,14 @@ export async function POST(request: Request) {
   for (let offset = 0; offset < pendingRoutes.length; offset += batchSize) {
     const batch = await Promise.all(pendingRoutes.slice(offset, offset + batchSize).map(async (route): Promise<{ result: RoadRouteResult | null; failure: FailedRoadRoute | null }> => {
       try {
-        return { result: { ...route, coordinates: await getCachedRoadRoute(route.origin, route.destination) }, failure: null };
+        const roadRoute = await getCachedRoadRoute(route.origin, route.destination);
+        if (!roadRoute.ok) {
+          return {
+            result: null,
+            failure: { route, status: roadRoute.status, retryAfterSeconds: roadRoute.retryAfterSeconds },
+          };
+        }
+        return { result: { ...route, coordinates: roadRoute.coordinates }, failure: null };
       } catch (error) {
         const message = error instanceof Error ? error.message : "Unknown routing error.";
         if (error instanceof RoadRouteError && error.status === 429) {
