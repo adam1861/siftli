@@ -1,5 +1,5 @@
-import { PublicInfoPage } from "@/components/marketplace/public-info-page";
+import { redirect } from "next/navigation";
 
 export default function ContactPage() {
-  return <PublicInfoPage page="contact" />;
+  redirect("/fr/contact");
 }

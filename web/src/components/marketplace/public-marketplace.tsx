@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import Link from "next/link";
 import {
   ArrowDownUp,
   ArrowRight,
@@ -24,6 +25,7 @@ import {
 import { Button } from "@/components/ui/button";
 import type { AccountRole } from "@/lib/account-roles";
 import { currentLocale, LanguageToggle, t, useLanguage } from "@/lib/language";
+import { localizedHref } from "@/lib/workspace-routes";
 import { createClient as createSupabaseClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
   calculateTransportPrice,
@@ -484,8 +486,8 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
         </a>
         <nav className="public-nav" aria-label={t("Main navigation")}>
           <a href="#find-truck">{t("Find a truck")}</a>
-          <a href="/transporteurs">{t("For carriers")}</a>
-          <a href="/comment-ca-marche">{t("How it works")}</a>
+          <Link href={localizedHref(language, "/transporteurs")}>{t("For carriers")}</Link>
+          <Link href={localizedHref(language, "/comment-ca-marche")}>{t("How it works")}</Link>
         </nav>
         <div className="public-header-actions">
           <LanguageToggle />
@@ -551,7 +553,7 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
         <section className="public-cta-section"><div><span className="public-section-kicker">{t("READY WHEN YOU ARE")}</span><h2>{t("Describe your shipment and see what fits.")}</h2><p>{t("Search verified trucks and send a real booking request when you are ready.")}</p></div><a className="button button-primary" href="#find-truck">{t("Search trucks")}<ArrowRight size={15} /></a></section>
       </div>
 
-      <footer className="public-footer"><a className="public-brand public-brand-footer" href="#top"><img src="/brand/siftli-mark.svg" alt="" /><span><strong>{t("siftli")}</strong><small>{t("FREIGHT, IN MOTION")}</small></span></a><span>{t("Freight that moves both ways.")}</span><div className="public-footer-links"><a href="/a-propos">{t("About Siftli")}</a><a href="/contact">{t("Contact")}</a><a href="/comment-ca-marche">{t("How it works")}</a></div><a href="/transporteurs">{t("Join as a carrier")}</a></footer>
+      <footer className="public-footer"><a className="public-brand public-brand-footer" href="#top"><img src="/brand/siftli-mark.svg" alt="" /><span><strong>{t("siftli")}</strong><small>{t("FREIGHT, IN MOTION")}</small></span></a><span>{t("Freight that moves both ways.")}</span><div className="public-footer-links"><Link href={localizedHref(language, "/a-propos")}>{t("About Siftli")}</Link><Link href={localizedHref(language, "/contact")}>{t("Contact")}</Link><Link href={localizedHref(language, "/comment-ca-marche")}>{t("How it works")}</Link></div><Link href={localizedHref(language, "/transporteurs")}>{t("Join as a carrier")}</Link></footer>
 
       {authOpen && <div className="auth-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeAuth(); }}>
         <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
