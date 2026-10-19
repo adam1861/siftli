@@ -51,8 +51,13 @@ function shipmentFrequencyError(frequency: ShipmentFrequency, days: number[]) {
 
 function shipmentFrequencyLabel(frequency: ShipmentFrequency | undefined, days: number[] | undefined) {
   if (frequency === "daily") return t("Daily");
-  if (frequency === "weekly") return `${t("Weekly")}: ${days?.map((day) => shipmentWeekdays.find((weekday) => weekday.value === day)?.label).filter((day): day is string => Boolean(day)).map((day) => t(day)).join(", ") ?? ""}`;
-  if (frequency === "custom") return `${t("Custom")}: ${days?.map((day) => shipmentWeekdays.find((weekday) => weekday.value === day)?.label).filter((day): day is string => Boolean(day)).map((day) => t(day)).join(", ") ?? ""}`;
+  const selectedDays = (days ?? [])
+    .map((day) => shipmentWeekdays.find((weekday) => weekday.value === day))
+    .filter((weekday): weekday is (typeof shipmentWeekdays)[number] => weekday !== undefined)
+    .map((weekday) => t(weekday.label))
+    .join(", ");
+  if (frequency === "weekly") return `${t("Weekly")}: ${selectedDays}`;
+  if (frequency === "custom") return `${t("Custom")}: ${selectedDays}`;
   return t("One-time");
 }
 
