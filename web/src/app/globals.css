@@ -881,6 +881,9 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .account-rating-total strong { color: #244a4e; font-size: 18px; }
 .account-rating-total > span:last-child { color: #82928f; font-size: 10px; }
 .received-review-list { display: grid; }
+.account-reviews-toggle { justify-self: center; min-height: 34px; margin: 12px auto 16px; padding: 7px 13px; border: 1px solid #dce9e5; border-radius: 8px; background: #fff; color: #0b8278; font: inherit; font-size: 11px; font-weight: 650; cursor: pointer; }
+.account-reviews-toggle:hover { border-color: #a9d7cd; background: #f5fbf8; }
+.account-reviews-toggle:focus-visible { outline: 3px solid #ccebe3; outline-offset: 2px; }
 .received-review { display: grid; gap: 5px; padding: 13px 21px; border-top: 1px solid #edf2ef; }
 .received-review > div { display: flex; align-items: center; gap: 9px; }
 .received-review > div > strong { color: #345a59; font-size: 11px; }
