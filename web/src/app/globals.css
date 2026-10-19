@@ -884,6 +884,7 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .received-review { display: grid; gap: 5px; padding: 13px 21px; border-top: 1px solid #edf2ef; }
 .received-review > div { display: flex; align-items: center; gap: 9px; }
 .received-review > div > strong { color: #345a59; font-size: 11px; }
+.review-demo-badge { display: inline-flex; align-items: center; width: fit-content; padding: 2px 6px; border-radius: 999px; color: #8a6738; background: #fbf1df; font-size: 8px; font-weight: 700; line-height: 1.4; }
 .received-review p { margin: 0; color: #536f71; font-size: 11px; line-height: 1.5; white-space: pre-wrap; }
 .received-review small { color: #899a97; font-size: 9px; }
 .functional-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px; }

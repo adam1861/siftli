@@ -28,7 +28,7 @@ type TripLane = { trip: CarrierTripRow; truck: TruckRow; pickupStopIndex: number
 type OfferRow = { id: string; shipment_id: string; carrier_id: string; truck_id: string; trip_id: string | null; pickup_stop_index: number | null; delivery_stop_index: number | null; groupage_compatibility_confirmed: boolean; offered_price_mad: number; counter_price_mad: number | null; note: string; status: string; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "frequency" | "frequency_days" | "weight_tonnes" | "groupage_allowed"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: { company_name?: string } | null; trip?: Pick<CarrierTripRow, "stop_cities" | "departure_date"> | null };
 type BookingRow = { id: string; shipment_id: string; offer_id: string; shipper_id: string; carrier_id: string; truck_id: string; trip_id: string | null; pickup_stop_index: number | null; delivery_stop_index: number | null; groupage_compatibility_confirmed: boolean; accepted_price_mad: number; status: string; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "frequency" | "frequency_days" | "weight_tonnes" | "groupage_allowed"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: { company_name?: string } | null; shipper?: { company_name?: string } | null; trip?: Pick<CarrierTripRow, "stop_cities" | "departure_date"> | null };
 type BookingPaymentRow = { id: string; booking_id: string; amount_mad: number; status: "creating" | "pending" | "paid" | "failed" | "expired"; checkout_url: string | null; expires_at: string | null; paid_at: string | null; created_at: string };
-type BookingReviewRow = { id: string; booking_id: string; reviewer_id: string; reviewee_id: string; rating: number; comment: string; created_at: string };
+type BookingReviewRow = { id: string; booking_id: string; reviewer_id: string; reviewee_id: string; rating: number; comment: string; is_demo: boolean; created_at: string };
 type RatingSummary = { average: number; count: number };
 
 const activeCapacityBookingStatuses = new Set(["payment_pending", "confirmed", "in_transit"]);
@@ -365,7 +365,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
         ...loadedBookings.flatMap((booking) => [booking.shipper_id, booking.carrier_id]),
       ])];
       const [reviewResult, ratingResult] = role === "admin" ? [{ data: [], error: null }, { data: [], error: null }] : await Promise.all([
-        supabase.from("booking_reviews").select("id,booking_id,reviewer_id,reviewee_id,rating,comment,created_at").or(`reviewer_id.eq.${auth.user.id},reviewee_id.eq.${auth.user.id}`).order("created_at", { ascending: false }),
+        supabase.from("booking_reviews").select("id,booking_id,reviewer_id,reviewee_id,rating,comment,is_demo,created_at").or(`reviewer_id.eq.${auth.user.id},reviewee_id.eq.${auth.user.id}`).order("created_at", { ascending: false }),
         supabase.rpc("get_profile_review_summaries", { p_profile_ids: ratingProfileIds }),
       ]);
       if (!active) return;
@@ -1324,12 +1324,12 @@ function BookingReviewPanel({ booking, reviewerId, reviews, summaries, onSubmit,
   const receivedReview = reviews.find((review) => review.booking_id === booking.id && review.reviewee_id === reviewerId);
   return <article className="booking-review-card">
     <div className="booking-review-heading"><div><strong>{shipmentRouteLabel(booking.shipment)}</strong><span>{t("Review {company}", { company: revieweeName })}</span></div><RatingSummaryBadge profileId={revieweeId} summaries={summaries} /></div>
-    {ownReview ? <div className="review-posted"><strong><Check size={14} />{t("Your review is published")}</strong><RatingStars value={ownReview.rating} /><p>{ownReview.comment || t("No written comment")}</p></div> : <form className="booking-review-form" onSubmit={(event) => { event.preventDefault(); onSubmit(booking.id, rating, comment); }}>
+    {ownReview ? <div className="review-posted"><strong><Check size={14} />{t("Your review is published")}</strong>{ownReview.is_demo && <span className="review-demo-badge">{t("Demonstration review")}</span>}<RatingStars value={ownReview.rating} /><p>{ownReview.comment || t("No written comment")}</p></div> : <form className="booking-review-form" onSubmit={(event) => { event.preventDefault(); onSubmit(booking.id, rating, comment); }}>
       <label>{t("Your rating")}</label><RatingStars value={rating} interactive onSelect={setRating} />
       <label className="review-comment-label">{t("Comment (optional)")}<textarea value={comment} onChange={(event) => setComment(event.target.value)} maxLength={1000} rows={3} placeholder={t("Share how the shipment went")} /></label>
       <div className="review-submit-row"><small>{comment.length}/1000</small><Button disabled={busy}>{t("Publish review")}</Button></div>
     </form>}
-    {receivedReview && <div className="review-received"><strong>{t("Their review of you")}</strong><RatingStars value={receivedReview.rating} /><p>{receivedReview.comment || t("No written comment")}</p></div>}
+    {receivedReview && <div className="review-received"><strong>{t("Their review of you")}</strong>{receivedReview.is_demo && <span className="review-demo-badge">{t("Demonstration review")}</span>}<RatingStars value={receivedReview.rating} /><p>{receivedReview.comment || t("No written comment")}</p></div>}
   </article>;
 }
 
@@ -1346,7 +1346,7 @@ function AccountReviewsPanel({ profileId, reviews, bookings, summaries }: {
       const reviewerName = booking
         ? review.reviewer_id === booking.shipper_id ? booking.shipper?.company_name ?? t("Shipper") : booking.carrier?.company_name ?? t("Carrier")
         : t("Marketplace member");
-      return <article className="received-review" key={review.id}><div><strong>{reviewerName}</strong><RatingStars value={review.rating} /></div><p>{review.comment || t("No written comment")}</p><small>{booking ? shipmentRouteLabel(booking.shipment) : ""} · {dateLabel(review.created_at)}</small></article>;
+      return <article className="received-review" key={review.id}><div><strong>{reviewerName}</strong><RatingStars value={review.rating} />{review.is_demo && <span className="review-demo-badge">{t("Demonstration review")}</span>}</div><p>{review.comment || t("No written comment")}</p><small>{booking ? shipmentRouteLabel(booking.shipment) : ""} · {dateLabel(review.created_at)}</small></article>;
     })}</div> : <div className="functional-empty"><span className="empty-icon"><Star size={17} /></span><strong>{t("No reviews yet")}</strong><p>{t("Reviews from completed bookings will appear here.")}</p></div>}
   </section>;
 }

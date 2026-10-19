@@ -2257,6 +2257,7 @@ const reviewFrench: Record<string, string> = {
   "Your review is published": "Votre avis est publié",
   "Their review of you": "Son avis sur vous",
   "No written comment": "Aucun commentaire écrit",
+  "Demonstration review": "Avis de démonstration",
   "Marketplace member": "Membre de la plateforme",
   "Review submitted.": "Avis envoyé.",
 };
@@ -2281,6 +2282,7 @@ const reviewArabic: Record<string, string> = {
   "Your review is published": "\u062a\u0645 \u0646\u0634\u0631 \u062a\u0642\u064a\u064a\u0645\u0643",
   "Their review of you": "\u062a\u0642\u064a\u064a\u0645\u0647\u0645 \u0644\u0643",
   "No written comment": "\u0644\u0627 \u064a\u0648\u062c\u062f \u062a\u0639\u0644\u064a\u0642 \u0645\u0643\u062a\u0648\u0628",
+  "Demonstration review": "\u062a\u0642\u064a\u064a\u0645 \u062a\u0648\u0636\u064a\u062d\u064a",
   "Marketplace member": "\u0639\u0636\u0648 \u0641\u064a \u0627\u0644\u0645\u0646\u0635\u0629",
   "Review submitted.": "\u062a\u0645 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062a\u0642\u064a\u064a\u0645.",
 };
