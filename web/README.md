@@ -25,7 +25,7 @@ The public map loads every published origin and destination pair from available,
 
 ## Price estimates
 
-Prices use editable diesel, fuel-use, driver, vehicle, toll, loading, margin and platform-fee assumptions stored in Supabase. Route length is a city-to-city estimate adjusted by a road factor; it is not truck navigation. Carriers provide the offer that a shipper approves.
+Prices use editable diesel, fuel-use, driver, vehicle, toll, loading, margin and platform-fee assumptions stored in Supabase. The app requests road distance and current-traffic duration from TomTom's truck-routing API on the server. Configure `TOMTOM_API_KEY` in `.env.local` for local development and as an encrypted Vercel Production environment variable. Keep the key server-side; never prefix it with `NEXT_PUBLIC_`. Quotes use a representative semi-trailer profile (40 t, five axles, 16.5 × 2.55 × 4 m) because complete vehicle dimensions are not yet collected for every carrier. Current traffic is the condition at the time of calculation, not a guarantee for a future pickup. Carrier offers remain the final prices approved by shippers.
 
 ## Carrier document verification
 

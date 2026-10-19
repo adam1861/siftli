@@ -121,22 +121,6 @@ export function canonicalCity(value: string) {
   return cityNames.find((city) => normalizePlace(city) === normalized) ?? null;
 }
 
-export function routeDistanceKm(origin: string, destination: string, parameters: PricingParameters) {
-  const originCity = canonicalCity(origin);
-  const destinationCity = canonicalCity(destination);
-  if (!originCity || !destinationCity || originCity === destinationCity) return null;
-  const a = moroccanCities[originCity as keyof typeof moroccanCities];
-  const b = moroccanCities[destinationCity as keyof typeof moroccanCities];
-  const radians = (value: number) => (value * Math.PI) / 180;
-  const latitudeDelta = radians(b.lat - a.lat);
-  const longitudeDelta = radians(b.lon - a.lon);
-  const haversine = Math.sin(latitudeDelta / 2) ** 2
-    + Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(longitudeDelta / 2) ** 2;
-  const directDistance = 2 * 6371 * Math.asin(Math.sqrt(haversine));
-  const roadFactor = sanitizePricingParameters(parameters).road_distance_factor;
-  return Math.max(1, Math.round(directDistance * roadFactor));
-}
-
 function canonicalTruckType(value: string): TruckType {
   const normalized = normalizePlace(value);
   const aliases: Record<string, TruckType> = {
@@ -160,8 +144,9 @@ export function calculateTransportPrice(
   distanceKm: number,
   truckType: TruckType | "Any compatible truck",
   parameters: PricingParameters,
-  weightTonnes = 20,
-  admTollQuote: AdmTollQuote | null = null,
+  weightTonnes: number,
+  admTollQuote: AdmTollQuote | null,
+  routeDurationHours: number,
 ): PriceEstimate {
   const safeParameters = sanitizePricingParameters(parameters);
   const consumptionKey: Record<TruckType, keyof PricingParameters> = {
@@ -176,7 +161,8 @@ export function calculateTransportPrice(
   const safeDistance = Number.isFinite(distanceKm) ? Math.max(distanceKm, 0) : 0;
   const loadFactor = 0.9 + Math.min(safeWeight, 40) * 0.005;
   const consumption = baseConsumption * loadFactor;
-  const durationHours = safeDistance / safeParameters.average_speed_kmh + 2;
+  const routeDuration = Number.isFinite(routeDurationHours) ? Math.max(0, routeDurationHours) : 0;
+  const durationHours = routeDuration + 2;
   const fuelMad = safeDistance * (consumption / 100) * safeParameters.diesel_price_mad;
   const driverMad = durationHours * safeParameters.driver_cost_per_hour_mad;
   const vehicleMad = safeDistance * safeParameters.vehicle_cost_per_km_mad;
@@ -194,7 +180,7 @@ export function calculateTransportPrice(
 
   return {
     distanceKm: safeDistance,
-    durationHours,
+    durationHours: routeDuration,
     fuelMad: Math.round(fuelMad),
     driverMad: Math.round(driverMad),
     vehicleMad: Math.round(vehicleMad),
