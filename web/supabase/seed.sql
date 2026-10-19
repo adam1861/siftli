@@ -1,5 +1,5 @@
 -- Re-runnable Siftli demo data for the Supabase-backed workspaces.
--- Uses only the named demo accounts; real shipper profiles are left untouched.
+-- Base fixtures use named demo accounts; expanded fixtures include Efaix when present.
 -- Fixed IDs make reruns update this fixture instead of duplicating it.
 
 do $seed$
@@ -226,3 +226,337 @@ begin
     created_at = excluded.created_at;
 end;
 $seed$;
+
+-- Expanded, re-runnable fixtures for exercising the larger marketplace.
+-- Adds 24 trucks and 60 shipments with offers and booking states across Morocco.
+-- Shipments are split evenly between the named demo shipper and the Efaix test
+-- account when it exists (otherwise all shipments stay with the demo shipper).
+do $expanded_demo_seed$
+declare
+  v_demo_shipper uuid;
+  v_efaix_shipper uuid;
+  v_carrier uuid;
+  v_cities text[] := array[
+    'Casablanca', 'Rabat', 'Marrakech', 'Fes', 'Tangier', 'Agadir', 'Oujda',
+    'Tetouan', 'Meknes', 'Kenitra', 'Safi', 'El Jadida', 'Laayoune',
+    'Beni Mellal', 'Nador', 'Dakhla', 'Ouarzazate', 'Settat', 'Khouribga', 'Errachidia'
+  ];
+  v_latitudes double precision[] := array[
+    33.5731, 34.0209, 31.6295, 34.0181, 35.7595, 30.4278, 34.6814,
+    35.5889, 33.8935, 34.2610, 32.2994, 33.2316, 27.1536,
+    32.3373, 35.1681, 23.6848, 30.9335, 33.0010, 32.8811, 31.9314
+  ];
+  v_longitudes double precision[] := array[
+    -7.5898, -6.8416, -7.9811, -5.0078, -5.8340, -9.5981, -1.9086,
+    -5.3626, -5.5473, -6.5800, -9.2372, -8.5007, -13.2033,
+    -6.3498, -2.9335, -15.9570, -6.9370, -7.6166, -6.9063, -4.4266
+  ];
+  v_cargo_types text[] := array[
+    'Steel & metal', 'Construction materials', 'Food & produce',
+    'Wood & furniture', 'General cargo', 'Refrigerated goods'
+  ];
+  v_vehicle_types text[] := array['Flatbed', 'Curtainsider', 'Box truck', 'Refrigerated'];
+  v_demo_cargo_types text[] := array[
+    'Steel & metal', 'Construction materials', 'Food & produce',
+    'Wood & furniture', 'General cargo', 'Refrigerated goods'
+  ];
+  v_origin_index integer;
+  v_destination_index integer;
+  v_capacity numeric(7,2);
+  v_weight numeric(7,2);
+  v_distance integer;
+  v_pickup_date date;
+  v_created_at timestamptz;
+  v_shipment_status text;
+  v_offer_status text;
+  v_booking_status text;
+  v_frequency text;
+  v_frequency_days smallint[];
+  v_vehicle_type text;
+  v_truck_id uuid;
+  v_truck_label text;
+  v_shipment_id uuid;
+  v_offer_id uuid;
+  v_booking_id uuid;
+  v_shipper_id uuid;
+  v_offer_price integer;
+  i integer;
+begin
+  select id into v_demo_shipper
+  from public.profiles
+  where role = 'shipper'
+    and full_name = 'Demo Shipper'
+    and company_name = 'Atlas Steel Trading'
+  order by created_at
+  limit 1;
+
+  select id into v_efaix_shipper
+  from public.profiles
+  where role = 'shipper'
+    and full_name = 'Adam Lachkar'
+    and company_name = 'Efaix'
+  order by created_at
+  limit 1;
+
+  select id into v_carrier
+  from public.profiles
+  where role = 'carrier'
+    and full_name = 'Demo Carrier'
+    and company_name = 'Atlas Transport Demo'
+  order by created_at
+  limit 1;
+
+  if v_demo_shipper is null or v_carrier is null then
+    raise exception 'Expanded demo seed requires the Demo Shipper and Demo Carrier accounts.';
+  end if;
+  v_efaix_shipper := coalesce(v_efaix_shipper, v_demo_shipper);
+
+  -- Give the demo carrier broad city coverage and a realistic vehicle mix.
+  for i in 1..24 loop
+    v_origin_index := ((i - 1) % cardinality(v_cities)) + 1;
+    v_vehicle_type := v_vehicle_types[((i - 1) % cardinality(v_vehicle_types)) + 1];
+    v_capacity := 18 + ((i % 5) * 3);
+
+    insert into public.trucks (
+      id, carrier_id, label, vehicle_type, adm_class, capacity_tonnes,
+      home_city, destination_cities, cargo_types, available_from, is_available
+    ) values (
+      ('f0000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid,
+      v_carrier,
+      'Siftli Demo Fleet T-' || (800 + i)::text,
+      v_vehicle_type,
+      case when v_vehicle_type = 'Box truck' then 2 else 3 end,
+      v_capacity,
+      v_cities[v_origin_index],
+      array_remove(v_cities, v_cities[v_origin_index]),
+      v_demo_cargo_types,
+      current_date - (i % 14),
+      (i <= cardinality(v_cities) or (i % 8) <> 0)
+    )
+    on conflict (id) do update set
+      carrier_id = excluded.carrier_id,
+      label = excluded.label,
+      vehicle_type = excluded.vehicle_type,
+      adm_class = excluded.adm_class,
+      capacity_tonnes = excluded.capacity_tonnes,
+      home_city = excluded.home_city,
+      destination_cities = excluded.destination_cities,
+      cargo_types = excluded.cargo_types,
+      available_from = excluded.available_from,
+      is_available = excluded.is_available;
+  end loop;
+
+  for i in 1..60 loop
+    v_origin_index := ((i * 7 - 1) % cardinality(v_cities)) + 1;
+    v_destination_index := ((i * 11 + 4) % cardinality(v_cities)) + 1;
+    if v_destination_index = v_origin_index then
+      v_destination_index := (v_destination_index % cardinality(v_cities)) + 1;
+    end if;
+
+    v_weight := 2 + ((i % 9) * 1.4);
+    v_distance := 90 + ((i * 137) % 1500);
+    v_vehicle_type := 'Any compatible truck';
+    v_shipper_id := case when i % 2 = 0 then v_efaix_shipper else v_demo_shipper end;
+    v_shipment_id := ('f1000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid;
+    v_offer_id := ('f2000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid;
+    v_booking_id := ('f3000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid;
+
+    if i <= 30 then
+      v_shipment_status := 'requested';
+      v_pickup_date := current_date + 1 + (i % 14);
+      v_created_at := now() - ((i % 24 + 1) * interval '1 hour');
+    elsif i <= 36 then
+      v_shipment_status := 'accepted';
+      v_pickup_date := current_date - 1;
+      v_created_at := now() - ((i % 20 + 2) * interval '1 day');
+    elsif i <= 44 then
+      v_shipment_status := 'in_transit';
+      v_pickup_date := current_date - (i % 12 + 1);
+      v_created_at := now() - ((i % 24 + 5) * interval '1 day');
+    elsif i <= 52 then
+      v_shipment_status := 'delivered';
+      v_pickup_date := current_date - (i % 25 + 8);
+      v_created_at := now() - ((i % 35 + 14) * interval '1 day');
+    else
+      v_shipment_status := 'cancelled';
+      v_pickup_date := current_date - (i % 20 + 3);
+      v_created_at := now() - ((i % 30 + 10) * interval '1 day');
+    end if;
+
+    if i % 4 = 0 then
+      v_frequency := 'once';
+      v_frequency_days := array[]::smallint[];
+    elsif i % 4 = 1 then
+      v_frequency := 'daily';
+      v_frequency_days := array[]::smallint[];
+    elsif i % 4 = 2 then
+      v_frequency := 'weekly';
+      v_frequency_days := array[((i % 7) + 1)::smallint];
+    else
+      v_frequency := 'custom';
+      v_frequency_days := array[1, 3, 5]::smallint[];
+    end if;
+
+    select id, label into v_truck_id, v_truck_label
+    from public.trucks
+    where carrier_id = v_carrier
+      and home_city = v_cities[v_origin_index]
+      and is_available
+      and capacity_tonnes >= v_weight
+    order by capacity_tonnes desc, id
+    limit 1;
+    if v_truck_id is null then
+      raise exception 'No seeded truck covers % for shipment %.', v_cities[v_origin_index], i;
+    end if;
+
+    insert into public.shipments (
+      id, shipper_id, origin, destination, pickup_latitude, pickup_longitude,
+      cargo_type, pickup_date, weight_tonnes, vehicle_type,
+      selected_truck_id, selected_carrier_name, selected_truck_label,
+      indicative_price_mad, status, target_carrier_id, target_truck_id,
+      distance_km, frequency, frequency_days, created_at, updated_at
+    ) values (
+      v_shipment_id,
+      v_shipper_id,
+      v_cities[v_origin_index],
+      v_cities[v_destination_index],
+      v_latitudes[v_origin_index],
+      v_longitudes[v_origin_index],
+      v_cargo_types[((i - 1) % cardinality(v_cargo_types)) + 1],
+      v_pickup_date,
+      v_weight,
+      v_vehicle_type,
+      case when v_shipment_status = 'requested' then null else v_truck_id::text end,
+      case when v_shipment_status = 'requested' then null else 'Atlas Transport Demo' end,
+      case when v_shipment_status = 'requested' then null else v_truck_label end,
+      1800 + (v_distance * 7) + round(v_weight * 18)::integer,
+      v_shipment_status,
+      null,
+      null,
+      v_distance,
+      v_frequency,
+      v_frequency_days,
+      v_created_at,
+      now()
+    )
+    on conflict (id) do update set
+      shipper_id = excluded.shipper_id,
+      origin = excluded.origin,
+      destination = excluded.destination,
+      pickup_latitude = excluded.pickup_latitude,
+      pickup_longitude = excluded.pickup_longitude,
+      cargo_type = excluded.cargo_type,
+      pickup_date = excluded.pickup_date,
+      weight_tonnes = excluded.weight_tonnes,
+      vehicle_type = excluded.vehicle_type,
+      selected_truck_id = excluded.selected_truck_id,
+      selected_carrier_name = excluded.selected_carrier_name,
+      selected_truck_label = excluded.selected_truck_label,
+      indicative_price_mad = excluded.indicative_price_mad,
+      status = excluded.status,
+      target_carrier_id = excluded.target_carrier_id,
+      target_truck_id = excluded.target_truck_id,
+      distance_km = excluded.distance_km,
+      frequency = excluded.frequency,
+      frequency_days = excluded.frequency_days,
+      created_at = excluded.created_at,
+      updated_at = excluded.updated_at;
+
+    if i <= 24 or i > 30 then
+      if i <= 8 then
+        v_offer_status := 'pending';
+      elsif i <= 16 then
+        v_offer_status := 'countered';
+      elsif i <= 24 then
+        v_offer_status := 'declined';
+      else
+        v_offer_status := 'accepted';
+      end if;
+
+      v_offer_price := 1800 + (v_distance * 7) + round(v_weight * 18)::integer;
+      insert into public.carrier_offers (
+        id, shipment_id, carrier_id, truck_id, offered_price_mad,
+        counter_price_mad, note, status, created_at, updated_at
+      ) values (
+        v_offer_id,
+        v_shipment_id,
+        v_carrier,
+        v_truck_id,
+        v_offer_price,
+        case when v_offer_status = 'countered' then round(v_offer_price * 0.97)::integer else null end,
+        'Siftli demo offer for carrier workflow testing.',
+        v_offer_status,
+        v_created_at + interval '30 minutes',
+        now()
+      )
+      on conflict (id) do update set
+        shipment_id = excluded.shipment_id,
+        carrier_id = excluded.carrier_id,
+        truck_id = excluded.truck_id,
+        offered_price_mad = excluded.offered_price_mad,
+        counter_price_mad = excluded.counter_price_mad,
+        note = excluded.note,
+        status = excluded.status,
+        created_at = excluded.created_at,
+        updated_at = excluded.updated_at;
+
+      if v_shipment_status <> 'requested' then
+        v_booking_status := case v_shipment_status
+          when 'accepted' then 'confirmed'
+          when 'in_transit' then 'in_transit'
+          when 'delivered' then 'delivered'
+          else 'cancelled'
+        end;
+        insert into public.bookings (
+          id, shipment_id, offer_id, shipper_id, carrier_id, truck_id,
+          accepted_price_mad, status, created_at, updated_at
+        ) values (
+          v_booking_id, v_shipment_id, v_offer_id, v_shipper_id, v_carrier,
+          v_truck_id, v_offer_price, v_booking_status, v_created_at, now()
+        )
+        on conflict (id) do update set
+          shipment_id = excluded.shipment_id,
+          offer_id = excluded.offer_id,
+          shipper_id = excluded.shipper_id,
+          carrier_id = excluded.carrier_id,
+          truck_id = excluded.truck_id,
+          accepted_price_mad = excluded.accepted_price_mad,
+          status = excluded.status,
+          created_at = excluded.created_at,
+          updated_at = excluded.updated_at;
+      end if;
+    end if;
+  end loop;
+
+  -- Seed a compact activity history without duplicating it on reruns.
+  update public.shipment_events e
+  set actor_id = s.shipper_id
+  from public.shipments s
+  where e.shipment_id = s.id
+    and s.id::text like 'f1000000-%'
+    and e.event_type = 'request_submitted'
+    and e.details = 'Demo request seeded for Siftli testing.';
+
+  insert into public.shipment_events (shipment_id, actor_id, event_type, details, created_at)
+  select s.id, s.shipper_id, 'request_submitted',
+         'Demo request seeded for Siftli testing.', s.created_at
+  from public.shipments s
+  where s.id::text like 'f1000000-%'
+    and not exists (
+      select 1 from public.shipment_events e
+      where e.shipment_id = s.id and e.event_type = 'request_submitted'
+        and e.details = 'Demo request seeded for Siftli testing.'
+    );
+
+  insert into public.shipment_events (shipment_id, actor_id, event_type, details, created_at)
+  select o.shipment_id, o.carrier_id, 'offer_submitted',
+         'Demo carrier offer submitted.', o.created_at
+  from public.carrier_offers o
+  where o.id::text like 'f2000000-%'
+    and not exists (
+      select 1 from public.shipment_events e
+      where e.shipment_id = o.shipment_id and e.event_type = 'offer_submitted'
+        and e.details = 'Demo carrier offer submitted.'
+    );
+end;
+$expanded_demo_seed$;
