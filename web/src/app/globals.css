@@ -652,7 +652,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .auth-cancel-link { display: block; margin: 13px auto 0; padding: 5px; border: 0; background: transparent; color: #778b89; font-size: 8px; cursor: pointer; }
 .auth-cancel-link:hover { color: var(--teal); }
 .auth-booking-summary { display: grid; gap: 7px; margin: 16px 0 11px; padding: 13px; border: 1px solid #e1ebe6; border-radius: 10px; background: #f8fbf9; }
-.auth-booking-summary > span { color: #819291; font-size: 8px; }
+.auth-booking-summary > span { display: flex; min-width: 0; align-items: flex-start; gap: 7px; color: #819291; font-size: 8px; line-height: 1.45; }
+.auth-booking-summary > span svg { flex: 0 0 15px; margin-top: 1px; color: #258579; }
 .auth-booking-summary > strong { display: flex; align-items: center; gap: 6px; color: #2e5355; font-size: 11px; }
 .auth-booking-summary > strong svg { color: #258579; }
 .auth-booking-summary > small { color: #718887; font-size: 8px; }
