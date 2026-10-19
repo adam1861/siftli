@@ -856,6 +856,36 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .functional-card-price > strong, .functional-money { color: #125e55; font-size: 17px; font-weight: 760; white-space: nowrap; }
 .functional-card-price > strong small { color: #82928f; font-size: 9px; }
 .functional-card-price > span { color: #82928f; font-size: 9px; }
+.rating-summary, .rating-summary-empty { display: inline-flex; width: fit-content; align-items: center; gap: 5px; color: #718783; font-size: 10px; }
+.rating-summary strong { color: #345a59; font-size: 10px; }
+.review-stars { display: inline-flex; align-items: center; gap: 2px; color: #dc9a2c; }
+.review-stars-interactive { gap: 4px; }
+.review-stars-interactive button { display: grid; width: 30px; height: 30px; place-items: center; padding: 0; border: 1px solid #f1dfbd; border-radius: 8px; background: #fffaf0; color: #dc9a2c; cursor: pointer; }
+.review-stars-interactive button:hover, .review-stars-interactive button[aria-pressed="true"] { border-color: #e3ad53; background: #fff1d5; }
+.booking-review-card { display: grid; gap: 10px; padding: 15px 20px; border-top: 1px solid #edf2ef; }
+.booking-review-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.booking-review-heading > div { display: grid; gap: 4px; }
+.booking-review-heading strong { color: #294b4d; font-size: 12px; }
+.booking-review-heading span { color: #82928f; font-size: 10px; }
+.booking-review-form { display: grid; justify-items: start; gap: 7px; }
+.booking-review-form label { color: #536f71; font-size: 10px; font-weight: 650; }
+.review-comment-label { display: grid; width: min(520px, 100%); gap: 6px; }
+.review-comment-label textarea { width: 100%; min-height: 68px; resize: vertical; padding: 9px 10px; border: 1px solid #dfe9e5; border-radius: 8px; outline: 0; color: #294b4d; font: inherit; font-size: 11px; }
+.review-comment-label textarea:focus { border-color: #51a89b; box-shadow: 0 0 0 3px #e4f4ef; }
+.review-submit-row { display: flex; width: min(520px, 100%); align-items: center; justify-content: space-between; gap: 12px; }
+.review-submit-row small { color: #8b9a97; font-size: 9px; }
+.review-posted, .review-received { display: grid; justify-items: start; gap: 5px; padding: 10px 12px; border-radius: 9px; background: #f4f8f6; }
+.review-posted > strong, .review-received > strong { display: inline-flex; align-items: center; gap: 5px; color: #39766c; font-size: 10px; }
+.review-posted p, .review-received p { margin: 0; color: #536f71; font-size: 11px; line-height: 1.5; white-space: pre-wrap; }
+.account-reviews-panel > .account-rating-total { display: flex; align-items: center; gap: 9px; padding: 15px 21px; }
+.account-rating-total strong { color: #244a4e; font-size: 18px; }
+.account-rating-total > span:last-child { color: #82928f; font-size: 10px; }
+.received-review-list { display: grid; }
+.received-review { display: grid; gap: 5px; padding: 13px 21px; border-top: 1px solid #edf2ef; }
+.received-review > div { display: flex; align-items: center; gap: 9px; }
+.received-review > div > strong { color: #345a59; font-size: 11px; }
+.received-review p { margin: 0; color: #536f71; font-size: 11px; line-height: 1.5; white-space: pre-wrap; }
+.received-review small { color: #899a97; font-size: 9px; }
 .functional-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px; }
 .functional-actions .button { min-height: 32px; padding-inline: 11px; font-size: 10px; }
 .functional-counter, .functional-offer-form { display: grid; width: min(280px, 100%); gap: 8px; padding-top: 6px; }

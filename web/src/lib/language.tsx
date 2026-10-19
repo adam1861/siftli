@@ -2202,15 +2202,63 @@ function makeInterpolatedTranslations(dictionary: Record<string, string>) {
     });
 }
 
-const frenchInterpolatedTranslations = makeInterpolatedTranslations({ ...french, ...workspaceFrench });
-const arabicInterpolatedTranslations = makeInterpolatedTranslations(arabic);
+const reviewFrench: Record<string, string> = {
+  "Rate your carriers": "Évaluez vos transporteurs",
+  "Rate your shippers": "Évaluez vos expéditeurs",
+  "Leave a star rating and a comment after each delivered shipment.": "Laissez une note et un commentaire après chaque livraison.",
+  "Your customer rating": "Votre note client",
+  "Star ratings and comments from completed bookings.": "Notes et commentaires reçus après vos réservations terminées.",
+  "{count} reviews": "{count} avis",
+  "No reviews yet": "Aucun avis pour le moment",
+  "Reviews from completed bookings will appear here.": "Les avis de vos réservations terminées apparaîtront ici.",
+  "Review {company}": "Évaluer {company}",
+  "No ratings yet": "Aucune note pour le moment",
+  "{rating} out of 5 stars": "{rating} étoiles sur 5",
+  "Rate {rating} stars": "Attribuer {rating} étoiles",
+  "Your rating": "Votre note",
+  "Comment (optional)": "Commentaire (facultatif)",
+  "Share how the shipment went": "Racontez comment s’est passée l’expédition",
+  "Publish review": "Publier l’avis",
+  "Your review is published": "Votre avis est publié",
+  "Their review of you": "Son avis sur vous",
+  "No written comment": "Aucun commentaire écrit",
+  "Marketplace member": "Membre de la plateforme",
+  "Review submitted.": "Avis envoyé.",
+};
+
+const reviewArabic: Record<string, string> = {
+  "Rate your carriers": "\u0642\u064a\u0651\u0645 \u0627\u0644\u0646\u0627\u0642\u0644\u064a\u0646",
+  "Rate your shippers": "\u0642\u064a\u0651\u0645 \u0623\u0635\u062d\u0627\u0628 \u0627\u0644\u0634\u062d\u0646\u0627\u062a",
+  "Leave a star rating and a comment after each delivered shipment.": "\u0627\u062a\u0631\u0643 \u062a\u0642\u064a\u064a\u0645\u064b\u0627 \u0628\u0627\u0644\u0646\u062c\u0648\u0645 \u0648\u062a\u0639\u0644\u064a\u0642\u064b\u0627 \u0628\u0639\u062f \u0643\u0644 \u0634\u062d\u0646\u0629 \u0645\u0633\u0644\u0651\u0645\u0629.",
+  "Your customer rating": "\u062a\u0642\u064a\u064a\u0645\u0643 \u0643\u0639\u0645\u064a\u0644",
+  "Star ratings and comments from completed bookings.": "\u062a\u0642\u064a\u064a\u0645\u0627\u062a \u0648\u062a\u0639\u0644\u064a\u0642\u0627\u062a \u0627\u0644\u062d\u062c\u0648\u0632\u0627\u062a \u0627\u0644\u0645\u0643\u062a\u0645\u0644\u0629.",
+  "{count} reviews": "{count} \u062a\u0642\u064a\u064a\u0645\u0627\u062a",
+  "No reviews yet": "\u0644\u0627 \u062a\u0648\u062c\u062f \u062a\u0642\u064a\u064a\u0645\u0627\u062a \u0628\u0639\u062f",
+  "Reviews from completed bookings will appear here.": "\u0633\u062a\u0638\u0647\u0631 \u0647\u0646\u0627 \u062a\u0642\u064a\u064a\u0645\u0627\u062a \u0627\u0644\u062d\u062c\u0648\u0632\u0627\u062a \u0627\u0644\u0645\u0643\u062a\u0645\u0644\u0629.",
+  "Review {company}": "\u0642\u064a\u0651\u0645 {company}",
+  "No ratings yet": "\u0644\u0627 \u062a\u0648\u062c\u062f \u062a\u0642\u064a\u064a\u0645\u0627\u062a \u0628\u0639\u062f",
+  "{rating} out of 5 stars": "{rating} \u0645\u0646 5 \u0646\u062c\u0648\u0645",
+  "Rate {rating} stars": "\u0645\u0646\u062d {rating} \u0646\u062c\u0648\u0645",
+  "Your rating": "\u062a\u0642\u064a\u064a\u0645\u0643",
+  "Comment (optional)": "\u062a\u0639\u0644\u064a\u0642 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)",
+  "Share how the shipment went": "\u0623\u062e\u0628\u0631\u0646\u0627 \u0643\u064a\u0641 \u0633\u0627\u0631\u062a \u0627\u0644\u0634\u062d\u0646\u0629",
+  "Publish review": "\u0646\u0634\u0631 \u0627\u0644\u062a\u0642\u064a\u064a\u0645",
+  "Your review is published": "\u062a\u0645 \u0646\u0634\u0631 \u062a\u0642\u064a\u064a\u0645\u0643",
+  "Their review of you": "\u062a\u0642\u064a\u064a\u0645\u0647\u0645 \u0644\u0643",
+  "No written comment": "\u0644\u0627 \u064a\u0648\u062c\u062f \u062a\u0639\u0644\u064a\u0642 \u0645\u0643\u062a\u0648\u0628",
+  "Marketplace member": "\u0639\u0636\u0648 \u0641\u064a \u0627\u0644\u0645\u0646\u0635\u0629",
+  "Review submitted.": "\u062a\u0645 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062a\u0642\u064a\u064a\u0645.",
+};
+
+const frenchInterpolatedTranslations = makeInterpolatedTranslations({ ...french, ...workspaceFrench, ...reviewFrench });
+const arabicInterpolatedTranslations = makeInterpolatedTranslations({ ...arabic, ...reviewArabic });
 
 export function t(source: string, values?: Record<string, string | number>, languageOverride?: Language) {
   const language = languageOverride ?? activeLanguage();
   let translated = language === "fr"
-    ? workspaceFrench[source] ?? french[source] ?? source
+    ? reviewFrench[source] ?? workspaceFrench[source] ?? french[source] ?? source
     : language === "ar"
-      ? arabic[source] ?? workspaceFrench[source] ?? french[source] ?? source
+      ? reviewArabic[source] ?? arabic[source] ?? workspaceFrench[source] ?? french[source] ?? source
       : source;
   if (language === "fr" && translated === source) {
     for (const item of frenchInterpolatedTranslations) {
