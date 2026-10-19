@@ -9,6 +9,7 @@ import {
   Check,
   Clock3,
   CircleHelp,
+  Fuel,
   LockKeyhole,
   LogOut,
   MapPin,
@@ -517,6 +518,7 @@ export function PublicMarketplace({ onOpenWorkspace }: { onOpenWorkspace: (role:
             </article>;
           })}</div> : !searchLoading ? <div className="no-truck-results"><span className="no-results-icon"><Search size={19} /></span><div><strong>{t("No verified truck fits this search yet")}</strong><p>{t("Try another pickup city, date, truck type or cargo weight. Carriers can add availability from their workspace.")}</p></div><button type="button" onClick={() => { setSearchRequest(null); document.getElementById("find-truck")?.scrollIntoView({ behavior: "smooth" }); }}>{t("Edit search")}</button></div> : null}
           <p className="public-demo-note"><CircleHelp size={14} />{t("Estimates use Siftli's published cost assumptions and a road-distance approximation. The carrier confirms the final offer.")}</p>
+          {pricingParameters.diesel_price_source && pricingParameters.diesel_price_data_as_of && <div className="public-fuel-note"><Fuel size={13} /><strong>{t("Diesel reference price")}: {Number(pricingParameters.diesel_price_mad).toLocaleString(currentLocale())} MAD/L</strong><span>{t("National reference, not a price for a specific station.")}</span><span>{t("Data as of")} {new Date(pricingParameters.diesel_price_data_as_of).toLocaleDateString(currentLocale())}</span><span>{t(pricingParameters.diesel_price_sync_status === "error" ? "Latest daily check failed; showing the last available data." : "Checked daily; source prices refresh weekly.")}</span><a href={pricingParameters.diesel_price_source_url ?? "https://openvan.camp/"} target="_blank" rel="noreferrer">{t("Fuel data: OpenVan.camp (CC BY 4.0)")}</a></div>}
         </section>}
 
         <section className="how-it-works" id="how-it-works"><div><span className="public-section-kicker">{t("SIMPLE FROM THE START")}</span><h2>{t("From cargo details to a truck that fits.")}</h2></div><div className="how-steps"><article><span>01</span><strong>{t("Tell us what you’re moving")}</strong><p>{t("Set your route, date and cargo requirements.")}</p></article><article><span>02</span><strong>{t("Compare suitable trucks")}</strong><p>{t("Review verified carrier capacity and the cost-based estimate.")}</p></article><article><span>03</span><strong>{t("Confirm with a carrier")}</strong><p>{t("Send a request, review the carrier's offer and confirm when ready.")}</p></article></div></section>

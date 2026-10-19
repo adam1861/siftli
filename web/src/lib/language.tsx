@@ -729,6 +729,19 @@ const french: Record<string, string> = {
 };
 
 const workspaceFrench: Record<string, string> = {
+  "Diesel reference price": "Prix de référence du diesel",
+  "National reference, not a price for a specific station.": "Référence nationale, et non prix d’une station précise.",
+  "Data as of": "Données du",
+  "Checked daily; source prices refresh weekly.": "Vérification quotidienne ; les prix de la source sont actualisés chaque semaine.",
+  "Latest daily check failed; showing the last available data.": "La dernière vérification quotidienne a échoué ; les dernières données disponibles sont affichées.",
+  "Fuel data: OpenVan.camp (CC BY 4.0)": "Données carburant : OpenVan.camp (CC BY 4.0)",
+  "Daily fuel price check": "Vérification quotidienne du prix du carburant",
+  "National reference checked daily; source prices refresh weekly.": "La référence nationale est vérifiée chaque jour ; les prix publiés par la source sont actualisés chaque semaine.",
+  "Fuel source check failed; the last saved price is kept.": "Échec de la vérification de la source ; le dernier prix enregistré est conservé.",
+  "The diesel price was entered manually; daily source checks continue.": "Le prix du diesel a été saisi manuellement ; les vérifications quotidiennes continuent.",
+  "Source check succeeded.": "Vérification de la source réussie.",
+  "Waiting for the first source check": "En attente de la première vérification de la source",
+  "Last check": "Dernière vérification",
   "Carrier signed in": "Connecté comme transporteur", "Admin signed in": "Connecté comme administrateur",
   "Join as a carrier": "Rejoindre comme transporteur", "SIFTLI ACCOUNT": "COMPTE SIFTLI",
   "SHIPMENT REQUEST": "DEMANDE D’EXPÉDITION", "SUPPORTED CORRIDOR": "ITINÉRAIRE PRIS EN CHARGE",
@@ -877,6 +890,19 @@ const workspaceFrench: Record<string, string> = {
 };
 
 const arabic: Record<string, string> = {
+  "Diesel reference price": "السعر المرجعي للديزل",
+  "National reference, not a price for a specific station.": "سعر مرجعي وطني وليس سعرًا لمحطة بعينها.",
+  "Data as of": "البيانات بتاريخ",
+  "Checked daily; source prices refresh weekly.": "يُتحقق منه يوميًا؛ وتُحدّث أسعار المصدر أسبوعيًا.",
+  "Latest daily check failed; showing the last available data.": "فشل آخر تحقق يومي؛ تُعرض أحدث البيانات المتاحة.",
+  "Fuel data: OpenVan.camp (CC BY 4.0)": "بيانات الوقود: OpenVan.camp (CC BY 4.0)",
+  "Daily fuel price check": "التحقق اليومي من سعر الوقود",
+  "National reference checked daily; source prices refresh weekly.": "يُتحقق من السعر المرجعي الوطني يوميًا؛ وتُحدّث أسعار المصدر أسبوعيًا.",
+  "Fuel source check failed; the last saved price is kept.": "تعذّر التحقق من مصدر الوقود؛ تم الاحتفاظ بآخر سعر محفوظ.",
+  "The diesel price was entered manually; daily source checks continue.": "أُدخل سعر الديزل يدويًا؛ وتستمر عمليات التحقق اليومية.",
+  "Source check succeeded.": "نجح التحقق من المصدر.",
+  "Waiting for the first source check": "في انتظار أول تحقق من المصدر",
+  "Last check": "آخر تحقق",
   "FREIGHT, IN MOTION": "الشحن في حركة",
   "Find a truck": "اعثر على شاحنة",
   "For carriers": "للناقلين",

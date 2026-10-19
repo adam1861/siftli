@@ -17,6 +17,11 @@ export type PricingParameters = {
   average_speed_kmh: number;
   updated_at?: string;
   updated_by?: string | null;
+  diesel_price_source?: string | null;
+  diesel_price_source_url?: string | null;
+  diesel_price_data_as_of?: string | null;
+  diesel_price_last_checked_at?: string | null;
+  diesel_price_sync_status?: "pending" | "fresh" | "error" | "manual";
 };
 
 export type PriceEstimate = {
