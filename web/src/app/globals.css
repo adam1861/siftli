@@ -872,6 +872,7 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .functional-note-warning svg { color: #d39231; }
 .price-breakdown .price-toll-leg { padding-inline-start: 13px; color: #829491; font-size: 8px; }
 .price-toll-leg strong { color: #627976; }
+.price-breakdown .price-toll-leg-note { padding-inline-start: 13px; color: #a07132; font-size: 8px; line-height: 1.45; }
 .adm-tariff-source { margin: 8px 15px 12px; color: #829390; font-size: 9px; line-height: 1.5; }
 .adm-tariff-source a, .adm-toll-inline a { color: #087f73; text-decoration: underline; text-underline-offset: 2px; }
 .functional-card-main > .adm-toll-inline { display: block; color: #748a86; font-size: 9px; line-height: 1.5; }

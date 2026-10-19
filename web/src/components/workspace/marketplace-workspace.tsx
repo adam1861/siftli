@@ -298,11 +298,11 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     let active = true;
     setQuoteAdmToll(null);
     setQuoteAdmTollLoading(true);
-    void fetchAdmTollQuote(quoteOrigin, quoteDestination, quoteAdmClass ? Number(quoteAdmClass) : null)
+    void fetchAdmTollQuote(quoteOrigin, quoteDestination, quoteAdmClass ? Number(quoteAdmClass) : null, routeDistanceKm(quoteOrigin, quoteDestination, pricing))
       .then((quote) => { if (active) setQuoteAdmToll(quote); })
       .finally(() => { if (active) setQuoteAdmTollLoading(false); });
     return () => { active = false; };
-  }, [quoteOrigin, quoteDestination, quoteAdmClass]);
+  }, [quoteOrigin, quoteDestination, quoteAdmClass, pricing]);
 
   const myShipments = useMemo(() => role === "shipper" ? shipments.filter((shipment) => shipment.shipper_id === profile?.id) : shipments, [role, shipments, profile?.id]);
   const myOffers = useMemo(() => role === "carrier" ? offers.filter((offer) => offer.carrier_id === profile?.id) : offers, [role, offers, profile?.id]);
@@ -914,7 +914,7 @@ function PriceBreakdown({ quote, pricing, tollLoading = false }: { quote: Return
   const fuelPrice = Number(pricing.diesel_price_mad).toLocaleString(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const tollStatusMessage = quote?.tollKnown ? "ADM toll is included from the published gate tariffs."
     : quote?.tollQuoteStatus === "class_required" ? "Choose the truck's ADM class to calculate the toll."
-      : quote?.tollQuoteStatus === "route_unmapped" ? "No ADM gate mapping is configured for this route; the estimate excludes tolls."
+      : quote?.tollQuoteStatus === "route_unmapped" ? "No plausible ADM toll route was matched to this city pair; the estimate excludes tolls."
         : quote?.tollQuoteStatus === "tariff_unavailable" ? "The mapped ADM tariff is unavailable; the estimate excludes tolls."
           : "ADM toll is not confirmed; the estimate excludes tolls.";
   return <section className="price-card calculator-result functional-price-card">
@@ -927,6 +927,7 @@ function PriceBreakdown({ quote, pricing, tollLoading = false }: { quote: Return
         <div><span>{t("Vehicle cost")}</span><strong>{quote.vehicleMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
         <div><span>{t("ADM toll")}</span><strong>{tollLoading ? t("Loading ADM tariff…") : quote.tollKnown ? `${quote.tollMad.toLocaleString(currentLocale())} ${t("MAD")}` : t("To confirm")}</strong></div>
         {quote.tollLegs.map((leg, index) => <div className="price-toll-leg" key={`${leg.entry_gate}-${leg.exit_gate}-${index}`}><span>{leg.entry_gate} → {leg.exit_gate}</span><strong>{leg.amount_mad === null ? t("Class needed") : `${Number(leg.amount_mad).toLocaleString(currentLocale())} ${t("MAD")}`}</strong></div>)}
+        {quote.tollLegs.some((leg) => leg.mapping_method === "estimated_gate_network") && <div className="price-toll-leg-note">{t("Estimated ADM gate route; confirm it with the carrier before booking.")}</div>}
         <div><span>{t("Loading cost (MAD/trip)")}</span><strong>{quote.loadingMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
         <div><span>{t("Carrier charge")}</span><strong>{quote.carrierPriceMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
         <div><span>{t("Siftli fee")}</span><strong>{quote.platformFeeMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
@@ -950,10 +951,10 @@ function LoadCard(props: { shipment: ShipmentRow; trucks: TruckRow[]; pricing: P
   useEffect(() => {
     let active = true;
     if (!matchingTruck) { setAdmTollQuote(null); return () => { active = false; }; }
-    void fetchAdmTollQuote(shipment.origin, shipment.destination, matchingTruck.adm_class)
+    void fetchAdmTollQuote(shipment.origin, shipment.destination, matchingTruck.adm_class, distance)
       .then((quote) => { if (active) setAdmTollQuote(quote); });
     return () => { active = false; };
-  }, [shipment.origin, shipment.destination, matchingTruck?.id, matchingTruck?.adm_class]);
+  }, [shipment.origin, shipment.destination, matchingTruck?.id, matchingTruck?.adm_class, distance]);
   const estimate = distance && matchingTruck ? calculateTransportPrice(distance, matchingTruck.vehicle_type as (typeof truckTypes)[number], props.pricing, shipment.weight_tonnes, admTollQuote) : null;
   if (!matchingTruck) return null;
   return <article className="functional-card load-functional-card"><div className="functional-card-main"><span className="eyebrow">{t("SHIPMENT REQUEST")} · {shipmentReference(shipment.id)}</span><strong>{shipment.origin} <ArrowRight size={13} /> {shipment.destination}</strong><span>{t(shipment.cargo_type)} · {shipment.weight_tonnes} {t("tonnes")} · {dateLabel(shipment.pickup_date)} · {shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</span><small>{matchingTruck.label} · {matchingTruck.capacity_tonnes} {t("t")} {matchingTruck.vehicle_type} · {matchingTruck.adm_class ? t("ADM class {class}", { class: matchingTruck.adm_class }) : t("ADM class missing")}</small><StatusTag value="requested" />{estimate && <small className="adm-toll-inline">{estimate.tollKnown ? `${t("ADM toll")}: ${estimate.tollMad.toLocaleString(currentLocale())} ${t("MAD")}` : t("ADM toll to confirm; estimate excludes tolls.")}{estimate.tollSourceUrl && <> · <a href={estimate.tollSourceUrl} target="_blank" rel="noreferrer">{t("ADM source")}</a></>}</small>}</div><div className="functional-card-price"><strong>{estimate?.recommendedPriceMad.toLocaleString(currentLocale())} <small>MAD</small></strong><span>{t("Suggested carrier price per trip")}</span>{props.offerTarget === shipment.id ? <form className="functional-offer-form" onSubmit={(event) => props.onSubmit(event, shipment, matchingTruck)}><label>{t("Your price per trip (MAD)")}<input type="number" name="price" min="1" defaultValue={estimate?.recommendedPriceMad ?? shipment.indicative_price_mad} required /></label>{estimate && !estimate.tollKnown && <small>{t("The suggestion excludes ADM toll. Check the toll before sending your final offer.")}</small>}<label>{t("Message (optional)")}<input name="note" maxLength={1000} placeholder={t("Add a short note")} /></label><Button disabled={props.busy}>{t("Send offer")}</Button><button type="button" className="text-action" onClick={() => props.setOfferTarget(null)}>{t("Cancel")}</button></form> : <Button onClick={() => props.setOfferTarget(shipment.id)}>{t("Quote this shipment")}</Button>}</div></article>;
