@@ -56,6 +56,7 @@ const saveManifest = async () => {
 
 let pending = [...routes.values()];
 const attempts = new Map();
+const completedRequests = new Set();
 const totalRoutes = pending.length;
 console.log(`Precomputing ${totalRoutes} currently published road routes from ${applicationUrl}.`);
 while (pending.length) {
@@ -82,7 +83,9 @@ while (pending.length) {
     if (Array.isArray(route.coordinates) && route.coordinates.length >= 2) {
       const routeId = `${route.origin}:${route.destination}`;
       manifest.routes[routeId] = route.coordinates;
-      loadedIds.add(`${route.requestedOrigin ?? route.origin}:${route.requestedDestination ?? route.destination}`);
+      const requestId = `${route.requestedOrigin ?? route.origin}:${route.requestedDestination ?? route.destination}`;
+      loadedIds.add(requestId);
+      completedRequests.add(requestId);
     }
   }
   await saveManifest();
@@ -91,7 +94,7 @@ while (pending.length) {
     const routeId = `${route.origin}:${route.destination}`;
     attempts.set(routeId, (attempts.get(routeId) ?? 0) + 1);
   }
-  pending = pending.filter((route) => (attempts.get(`${route.origin}:${route.destination}`) ?? 0) < 4 && !manifest.routes[`${route.origin}:${route.destination}`]);
+  pending = pending.filter((route) => (attempts.get(`${route.origin}:${route.destination}`) ?? 0) < 4 && !completedRequests.has(`${route.origin}:${route.destination}`));
   const skipped = batch.filter((route) => (attempts.get(`${route.origin}:${route.destination}`) ?? 0) >= 4);
   if (skipped.length) console.warn(`Skipped after repeated errors: ${skipped.map((route) => `${route.origin} → ${route.destination}`).join(", ")}`);
   console.log(`${routes.size - pending.length}/${routes.size} requested; ${Object.keys(manifest.routes).length} geometries saved.`);
