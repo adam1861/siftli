@@ -36,12 +36,12 @@ import {
   defaultPricingParameters,
   moroccanCities,
   normalizePlace,
-  routeDistanceKm,
   sanitizePricingParameters,
   type AdmTollQuote,
   type PriceEstimate,
   type PricingParameters,
 } from "@/lib/pricing";
+import { fetchRouteEstimate } from "@/lib/route-estimates";
 
 type Coordinates = { lat: number; lon: number };
 type CargoType = "Steel & metal" | "Construction materials" | "General cargo" | "Wood & furniture" | "Food & produce" | "Refrigerated goods";
@@ -62,6 +62,8 @@ type TruckMatch = {
   estimate: PriceEstimate;
   admClass: number | null;
   distanceKm: number;
+  routeCalculatedAt: string;
+  trafficDelayMinutes: number | null;
   badge: string;
 };
 type SearchRequest = {
@@ -391,12 +393,15 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
     setSearchLoading(true);
     setSearchError("");
     setSearchResults([]);
-    const distanceKm = routeDistanceKm(request.origin, request.destination, pricingParameters);
-    if (!distanceKm) {
-      setSearchError("Choose two different cities from the supported Moroccan city list to receive a route estimate.");
+    let routeEstimate: Awaited<ReturnType<typeof fetchRouteEstimate>>;
+    try {
+      routeEstimate = await fetchRouteEstimate(request.origin, request.destination);
+    } catch {
+      setSearchError("TomTom could not calculate this truck route. Try again in a moment.");
       setSearchLoading(false);
       return;
     }
+    const distanceKm = routeEstimate.distanceKm;
     if (!isSupabaseConfigured()) {
       setSearchError("The live carrier directory is not configured. Please try again later.");
       setSearchLoading(false);
@@ -427,7 +432,7 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
       const vehicleMatch = request.vehicleType === "Any compatible truck" || row.vehicle_type === request.vehicleType;
       const cargoMatch = !row.cargo_types.length || row.cargo_types.some((cargo) => normalizePlace(cargo) === normalizePlace(request.cargoType) || normalizePlace(cargo) === normalizePlace("General cargo"));
       if (!cityMatch || !destinationMatch || !vehicleMatch || !cargoMatch) return [];
-      const estimate = calculateTransportPrice(distanceKm, row.vehicle_type, pricingParameters, request.weight, tollQuotes.get(row.adm_class) ?? null);
+      const estimate = calculateTransportPrice(distanceKm, row.vehicle_type, pricingParameters, request.weight, tollQuotes.get(row.adm_class) ?? null, routeEstimate.durationHours);
       return [{
         id: row.id,
         carrierId: row.carrier_id,
@@ -444,6 +449,8 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
         estimate,
         admClass: row.adm_class,
         distanceKm,
+        routeCalculatedAt: routeEstimate.calculatedAt,
+        trafficDelayMinutes: routeEstimate.trafficDelayMinutes,
         badge: row.destination_cities.length ? "Route preference match" : "Capacity match",
       } satisfies TruckMatch];
     });
@@ -622,11 +629,7 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
         setAuthError("Please sign in to your shipper account before sending this request.");
         return;
       }
-      const distanceKm = routeDistanceKm(searchRequest.origin, searchRequest.destination, pricingParameters);
-      if (!distanceKm) {
-        setAuthError("A price estimate is not available for this route. Choose another supported city pair.");
-        return;
-      }
+      const distanceKm = truck.distanceKm;
       const { error } = await supabase.from("shipments").insert({
         origin: searchRequest.origin,
         destination: searchRequest.destination,
@@ -756,10 +759,10 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
             return <article className="truck-result-card" key={truck.id}>
               <div className="truck-carrier-avatar">{truck.initials}</div>
               <div className="truck-result-main"><div className="truck-result-top"><strong>{truck.carrier}</strong><span className="truck-match-badge">{t(truck.badge)}</span></div><div className="truck-result-meta"><span><Truck size={14} />{truck.vehicle} · {t(truck.vehicleType)} · {t("up to")} {truck.capacityTonnes.toLocaleString(currentLocale())} {t("t")}</span><span><Clock3 size={14} />{t("Available from")} {formatPickupDate(truck.availableFrom)}</span><span><MapPin size={14} />{t(truck.homeCity)}{truck.destinationCities.length ? ` · ${t("route to")} ${truck.destinationCities.map((city) => t(city)).join(", ")}` : ` · ${t("Morocco routes")}`}</span><span className="adm-toll-inline">{truck.admClass ? t("ADM class {class}", { class: truck.admClass }) : t("ADM class missing")} · {truck.estimate.tollKnown ? `${t("ADM toll")}: ${truck.estimate.tollMad.toLocaleString(currentLocale())} ${t("MAD")}` : t("ADM toll to confirm; estimate excludes tolls.")}{truck.estimate.tollSourceUrl && <> · <a href={truck.estimate.tollSourceUrl} target="_blank" rel="noreferrer">{t("ADM source")}</a></>}</span>{truck.estimate.tollLegs.length > 0 && <span className="adm-toll-legs">{truck.estimate.tollLegs.map((leg, index) => <span key={`${leg.entry_gate}-${leg.exit_gate}-${index}`}>{leg.entry_gate} → {leg.exit_gate}: {leg.amount_mad === null ? t("Class needed") : `${Number(leg.amount_mad).toLocaleString(currentLocale())} ${t("MAD")}`}</span>)}</span>}{truck.estimate.tollLegs.some((leg) => leg.mapping_method === "estimated_gate_network") && <span className="adm-toll-inline">{t("Estimated ADM gate route; confirm it with the carrier before booking.")}</span>}</div><div className="truck-route-line"><span>{t(searchRequest.origin)}</span><i /><ArrowRight size={14} /><span>{t(searchRequest.destination)}</span></div></div>
-              <div className="truck-price-block"><span>{t(truck.estimate.tollKnown ? "Cost-based estimate" : "Provisional estimate (ADM toll excluded)")}</span><strong>{truck.price.toLocaleString(currentLocale())} <small>{t("MAD")}</small></strong><Button className="truck-book-button" disabled={requested} variant={requested ? "secondary" : "primary"} onClick={() => beginBooking(truck)}>{requested ? <><Check size={14} />{t("Request sent")}</> : t("Request this truck")}</Button></div>
+              <div className="truck-price-block"><span>{t(truck.estimate.tollKnown ? "Cost-based estimate" : "Provisional estimate (ADM toll excluded)")}</span><strong>{truck.price.toLocaleString(currentLocale())} <small>{t("MAD")}</small></strong><small>{truck.distanceKm} {t("km")} · {truck.estimate.durationHours.toFixed(1)} {t("estimated hours")}</small><small>{t("TomTom truck route · current traffic · checked {time}", { time: new Date(truck.routeCalculatedAt).toLocaleString(currentLocale(), { dateStyle: "short", timeStyle: "short" }) })}</small><Button className="truck-book-button" disabled={requested} variant={requested ? "secondary" : "primary"} onClick={() => beginBooking(truck)}>{requested ? <><Check size={14} />{t("Request sent")}</> : t("Request this truck")}</Button></div>
             </article>;
           })}</div> : !searchLoading ? <div className="no-truck-results"><span className="no-results-icon"><Search size={19} /></span><div><strong>{t("No verified truck fits this search yet")}</strong><p>{t("Try another pickup city, date, truck type or cargo weight. Carriers can add availability from their workspace.")}</p></div><button type="button" onClick={() => { setSearchRequest(null); document.getElementById("find-truck")?.scrollIntoView({ behavior: "smooth" }); }}>{t("Edit search")}</button></div> : null}
-          <p className="public-demo-note"><CircleHelp size={14} />{t("Estimates use Siftli's published cost assumptions and a road-distance approximation. The carrier confirms the final offer.")}</p>
+          <p className="public-demo-note"><CircleHelp size={14} />{t("Estimates use a TomTom truck route and current traffic conditions. The carrier confirms the final offer.")}</p>
           {pricingParameters.diesel_price_source && <div className="public-fuel-note"><Fuel size={13} /><strong>{t("Diesel reference price")}: {Number(pricingParameters.diesel_price_mad).toLocaleString(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MAD/L</strong><span>{t("National reference, not a price for a specific station.")}</span>{pricingParameters.diesel_price_data_as_of && <span>{t("Data as of")} {new Date(pricingParameters.diesel_price_data_as_of).toLocaleDateString(currentLocale())}</span>}<span>{t(pricingParameters.diesel_price_sync_status === "error" ? "Latest daily check failed; showing the last available data." : "Siftli checks the source daily; the publication date shows when its price was last updated.")}</span>{pricingParameters.diesel_price_last_checked_at && <span>{t("Last check")} {new Date(pricingParameters.diesel_price_last_checked_at).toLocaleString(currentLocale())}</span>}<a href={pricingParameters.diesel_price_source_url ?? "https://openvan.camp/"} target="_blank" rel="noreferrer">{t("Fuel data: OpenVan.camp (CC BY 4.0)")}</a></div>}
         </section>}
 

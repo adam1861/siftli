@@ -17,28 +17,29 @@ Le calcul principal est dans [`src/lib/pricing.ts`](../src/lib/pricing.ts). Les 
 | Consommation frigorifique (`refrigerated_consumption_l_per_100km`) | Hypothèse de consommation Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Litres/100 km | 34 |
 | Coût du chauffeur (`driver_cost_per_hour_mad`) | Hypothèse de coût horaire Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | MAD par heure estimée | 45 MAD/h |
 | Coût du véhicule (`vehicle_cost_per_km_mad`) | Hypothèse de coût au kilomètre Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | MAD par kilomètre estimé | 3,50 MAD/km |
+| Distance et durée routières | API TomTom Calculate Route, appelée côté serveur avec un profil commercial poids lourd (`truck`), les restrictions routières disponibles et `traffic=true`. Le profil de référence est un semi-remorque de 40 t, 5 essieux, 16,5 × 2,55 × 4 m. | Calcul à la demande ; réponse TomTom mise en cache 5 minutes côté serveur et côté navigateur. Le trafic correspond à l’heure de départ calculée. | Distance pour le carburant et le véhicule ; durée avec trafic pour le coût chauffeur | Selon l’itinéraire |
 | Péage ADM (`adm_toll_tariffs`) | Grille officielle ADM, importée par gare d’entrée, gare de sortie et classe du véhicule. La classe est enregistrée sur chaque camion. | Contrôle manuel lorsque ADM modifie sa grille ; dernière grille intégrée le 19/10/2026. Aucune vérification quotidienne. | Somme des péages des tronçons ADM associés au trajet | Casablanca–Rabat : 25 / 36 / 43 MAD pour les classes 1 / 2 / 3 |
 | Chargement (`loading_cost_mad`) | Forfait de chargement défini par Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Forfait par course | 250 MAD |
 | Marge transporteur (`carrier_margin_percent`) | Paramètre commercial défini par Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Marge incluse dans le prix transporteur | 20 % |
 | Frais Siftli (`platform_fee_percent`) | Paramètre commercial défini par Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Frais calculés sur le prix transporteur | 8 % |
-| Facteur routier (`road_distance_factor`) | Coefficient d’estimation Siftli appliqué à la distance à vol d’oiseau ; configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Ajustement de la distance directe | 1,28 |
-| Vitesse moyenne (`average_speed_kmh`) | Hypothèse de vitesse moyenne Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Estimation de la durée | 55 km/h |
+| Facteur routier (`road_distance_factor`) et vitesse moyenne (`average_speed_kmh`) | Anciens paramètres de l’estimation à vol d’oiseau et à vitesse fixe. | Conservés en base pour compatibilité historique ; non utilisés dans les estimations actuelles. | Aucun dans le calcul courant | 1,28 et 55 km/h (valeurs historiques) |
 
-Les valeurs de la dernière colonne sont les replis définis dans le code et la migration initiale. En production, la ligne `id = 1` de Supabase fournit les valeurs courantes. Le prix du diesel réellement utilisé peut donc différer de 12 MAD/L. Les paramètres non synchronisés sont des hypothèses du modèle, et non des mesures télématiques de camions individuels.
+Les valeurs de la dernière colonne sont les replis définis dans le code et la migration initiale. En production, la ligne `id = 1` de Supabase fournit les valeurs courantes. Le prix du diesel réellement utilisé peut donc différer de 12 MAD/L. Les paramètres non synchronisés sont des hypothèses du modèle, et non des mesures télématiques de camions individuels. La clé TomTom est la variable serveur `TOMTOM_API_KEY`; elle ne doit jamais être exposée au navigateur. Les tarifs ADM restent indépendants de TomTom.
 
 L’ancien paramètre `toll_reserve_per_km_mad` reste stocké pour compatibilité avec l’administration historique, mais il n’est plus utilisé dans le calcul du péage ni dans le prix conseillé.
 
 ## Étapes du calcul
 
-### 1. Distance estimée
+### 1. Itinéraire routier et durée TomTom
 
-Les villes de départ et d’arrivée sont normalisées puis associées à leurs coordonnées géographiques. Le moteur calcule la distance à vol d’oiseau avec la formule de Haversine, la multiplie par le facteur routier, puis arrondit au kilomètre le plus proche :
+Les villes de départ et d’arrivée sont normalisées puis envoyées à l’API TomTom côté serveur. TomTom calcule un itinéraire commercial poids lourd en mode `truck`, avec `traffic=true` et le profil de semi-remorque indiqué dans le tableau :
 
 ```text
-distance estimée (km) = max(1, arrondi(distance Haversine × facteur routier))
+distance (km) = longueur de l’itinéraire TomTom, arrondie au dixième de kilomètre
+durée routière (h) = durée TomTom avec les conditions de circulation disponibles au moment du calcul
 ```
 
-Cette distance sert au calcul des coûts. Elle n’est pas la distance renvoyée par le GPS, OpenStreetMap ou l’itinéraire routier affiché sur la carte.
+La réponse fournit aussi le retard dû au trafic lorsqu’il est disponible. L’interface affiche l’heure de calcul et ce retard. Ce n’est pas une position GPS ni une prédiction garantie du trafic à la date future du chargement. L’estimation utilise un semi-remorque de référence, car les dimensions complètes de chaque camion ne sont pas encore collectées. Les restrictions poids lourds dépendent de la couverture cartographique TomTom.
 
 ### 2. Consommation et carburant
 
@@ -57,12 +58,13 @@ Le type de camion sélectionne la consommation correspondante. Si le type demand
 La durée est estimée ainsi :
 
 ```text
-durée estimée (heures) = distance ÷ vitesse moyenne + 2 heures
-coût chauffeur (MAD) = durée estimée × coût horaire du chauffeur
+durée routière = durée calculée par TomTom
+durée rémunérée du chauffeur = durée routière + 2 heures de provision hors conduite
+coût chauffeur (MAD) = durée rémunérée × coût horaire du chauffeur
 coût véhicule (MAD) = distance × coût véhicule par km
 ```
 
-Les deux heures ajoutées représentent une provision fixe pour les temps hors conduite dans ce modèle simplifié.
+Les deux heures ajoutées représentent une provision fixe pour les temps hors conduite dans ce modèle simplifié. Le prix du carburant et le coût du véhicule utilisent la distance routière TomTom, pas une distance directe corrigée. Si TomTom ne calcule pas d’itinéraire, les pages concernées affichent une erreur et ne créent pas de demande ou de prix avec une distance approximative.
 
 ### 4. Péages et chargement
 
@@ -79,7 +81,7 @@ La grille est enregistrée dans `public.adm_toll_tariffs` et référencée à la
 
 La table `public.adm_city_route_toll_legs` conserve les parcours ville-gare déjà vérifiés. La fonction `get_adm_toll_quote` couvre aussi les autres paires grâce au graphe des 584 tarifs ADM et aux accès urbains enregistrés dans `public.adm_city_toll_access_gates`. Les tronçons de liaison sans péage enregistrés dans `public.adm_toll_gate_connectors` servent uniquement à relier des segments contigus.
 
-Le graphe est recherché avec les tarifs de classe 3, puis le tarif de chaque tronçon est recalculé selon la classe du camion. Une estimation automatique est rejetée si son total classe 3 dépasse 1,10 MAD par kilomètre de distance routière Siftli; ce filtre écarte les détours tarifaires manifestement excessifs tout en tolérant l’écart entre distance à vol d’oiseau corrigée et route réelle. Les correspondances exactes vérifiées ont priorité sur ce calcul. Une correspondance estimée est signalée dans l’interface et doit être confirmée avec le transporteur. Les gares parcourues proviennent du réseau de tarifs ADM, pas d’un suivi GPS du camion ni d’un calcul des gares rencontrées le long d’une géométrie routière.
+Le graphe est recherché avec les tarifs de classe 3, puis le tarif de chaque tronçon est recalculé selon la classe du camion. Une estimation automatique est rejetée si son total classe 3 dépasse 1,10 MAD par kilomètre de distance TomTom; ce filtre écarte les détours tarifaires manifestement excessifs. Les correspondances exactes vérifiées ont priorité sur ce calcul. Une correspondance estimée est signalée dans l’interface et doit être confirmée avec le transporteur. Les gares parcourues proviennent du réseau de tarifs ADM, pas d’un suivi GPS du camion ni d’un calcul des gares rencontrées le long d’une géométrie routière.
 
 Si aucune route ADM plausible ne peut être établie, si un tarif manque ou si la classe du camion n’est pas renseignée, le péage n’est pas remplacé par une valeur au kilomètre. Le calcul met le péage à zéro dans son modèle, affiche le prix comme **provisoire, péage exclu**, et invite à confirmer le montant. Les offres finales restent décidées par le transporteur et l’expéditeur.
 
@@ -100,21 +102,21 @@ Le code calcule aussi une fourchette interne de `prix conseillé − 6 %` à `pr
 
 ## Exemple indicatif
 
-Exemple avec **281 km**, un plateau de **classe ADM 1**, **18,5 tonnes**, le trajet Casablanca–Marrakech et les valeurs locales par défaut. Pour ce trajet, la grille ADM donne 83 MAD entre Nouaceur et Marrakech Palmeraie :
+Exemple illustratif d’une réponse TomTom de **281 km** et **5,1 h**, avec un plateau de **classe ADM 1**, **18,5 tonnes**, le trajet Casablanca–Marrakech, un diesel à 12 MAD/L et les valeurs locales par défaut. Pour ce trajet, la grille ADM donne 83 MAD entre Nouaceur et Marrakech Palmeraie. La distance et la durée renvoyées par l’API peuvent varier selon l’heure du calcul :
 
 | Composante | Calcul | Montant affiché |
 |---|---|---:|
 | Facteur de charge | `0,9 + 18,5 × 0,005` | 0,9925 |
 | Consommation ajustée | `32 × 0,9925` | 31,76 L/100 km |
 | Carburant | `281 × 31,76 ÷ 100 × 12` | 1 071 MAD |
-| Chauffeur | `(281 ÷ 55 + 2) × 45` | 320 MAD |
+| Chauffeur | `(5,1 + 2) × 45` | 320 MAD |
 | Véhicule | `281 × 3,50` | 984 MAD |
 | Péage ADM | `Nouaceur → Marrakech Palmeraie, classe 1` | 83 MAD |
 | Chargement | Forfait | 250 MAD |
-| Coût de base non arrondi | Somme des valeurs non arrondies | 2 707,84 MAD |
-| Prix transporteur | `2 707,84 ÷ (1 − 0,20)` | 3 385 MAD |
-| Frais Siftli | `3 384,80 × 0,08` | 271 MAD |
-| Prix conseillé | `3 384,80 + 270,78`, arrondi à 50 | **3 650 MAD** |
+| Coût de base non arrondi | Somme des valeurs non arrondies | 2 706,95 MAD |
+| Prix transporteur | `2 706,95 ÷ (1 − 0,20)` | 3 384 MAD |
+| Frais Siftli | `3 383,68 × 0,08` | 271 MAD |
+| Prix conseillé | `3 383,68 + 270,69`, arrondi à 50 | **3 650 MAD** |
 
 Les valeurs de l’exemple sont illustratives. Le prix réel dépend de la distance obtenue et des paramètres présents dans Supabase au moment du calcul.
 
