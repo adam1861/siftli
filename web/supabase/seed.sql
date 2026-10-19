@@ -159,9 +159,9 @@ begin
     created_at = excluded.created_at,
     updated_at = excluded.updated_at;
 
-  -- These rows exercise every document type and review state. The paths are
-  -- metadata fixtures; upload real test files from the carrier workspace to
-  -- exercise private-file previews and signed URLs.
+  -- These rows exercise every document type and review state. The app maps
+  -- these demo paths to a clearly labeled static preview. Upload real test
+  -- files from the carrier workspace to exercise private-file signed URLs.
   insert into public.carrier_documents (
     id, carrier_id, document_type, storage_path, review_status,
     review_notes, reviewed_by, reviewed_at, created_at

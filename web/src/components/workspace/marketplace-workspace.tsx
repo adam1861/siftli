@@ -20,6 +20,14 @@ type CarrierDocument = { id: string; carrier_id: string; document_type: string; 
 type AdminProfile = Pick<Profile, "id" | "role" | "full_name" | "company_name" | "phone" | "verification_status">;
 type PageItem = { id: string; label: string; icon: typeof LayoutDashboard };
 
+const demoDocumentPreviews: Record<string, string> = {
+  "demo-seed/company-registration.pdf": "company_registration",
+  "demo-seed/insurance.pdf": "insurance",
+  "demo-seed/transport-license.pdf": "transport_license",
+  "demo-seed/vehicle-registration.pdf": "vehicle_registration",
+  "demo-seed/other-document.pdf": "other",
+};
+
 const truckTypes = ["Flatbed", "Curtainsider", "Box truck", "Refrigerated"] as const;
 const cargoTypes = ["Steel & metal", "Construction materials", "General cargo", "Wood & furniture", "Food & produce", "Refrigerated goods"] as const;
 const shipmentStatuses = ["requested", "accepted", "in_transit", "delivered", "cancelled"] as const;
@@ -325,6 +333,11 @@ export function MarketplaceWorkspace({ role, onBackToMarketplace }: { role: Acco
   }
 
   async function openDocument(document: CarrierDocument) {
+    const demoType = demoDocumentPreviews[document.storage_path];
+    if (demoType) {
+      window.open(`/demo-document-preview.html?type=${encodeURIComponent(demoType)}`, "_blank", "noopener,noreferrer");
+      return;
+    }
     const { data, error } = await createClient().storage.from("carrier-documents").createSignedUrl(document.storage_path, 60);
     if (error || !data?.signedUrl) { setPageError("Could not open this private document."); return; }
     window.open(data.signedUrl, "_blank", "noopener,noreferrer");
