@@ -66,10 +66,10 @@ Les deux heures ajoutées représentent une provision fixe pour les temps hors c
 
 ### 4. Péages et chargement
 
-Le péage n’est plus estimé au kilomètre. Siftli associe chaque itinéraire configuré aux gares d’entrée et de sortie publiées par ADM, puis lit le tarif correspondant à la classe ADM du camion :
+Le péage n’est plus estimé au kilomètre. Siftli applique d’abord les correspondances ville-gare vérifiées. Pour les autres villes, le calcul part des accès ADM associés à la ville et cherche le parcours le moins cher dans le réseau des liaisons publiées par ADM. Les liaisons sans tarif sont exclues du calcul; seuls les tronçons tarifés apparaissent dans le détail :
 
 ```text
-péage ADM (MAD) = somme des tarifs ADM de chaque tronçon gare d’entrée → gare de sortie
+péage ADM (MAD) = somme des tarifs ADM des tronçons gare d’entrée → gare de sortie retenus
 chargement (MAD) = forfait de chargement
 ```
 
@@ -77,9 +77,11 @@ La classe ADM dépend des caractéristiques physiques de l’ensemble (hauteur a
 
 La grille est enregistrée dans `public.adm_toll_tariffs` et référencée à la [grille officielle ADM](https://www.adm.co.ma/fr/grille-tarifaire-sur-le-reseau). La migration a importé 584 liaisons tarifaires avec leurs trois classes. La table conserve le lien de source et la date de vérification. ADM Trafic permet également de préparer un trajet et de consulter les péages ; la [FAQ ADM](https://www.adm.co.ma/fr/faq/comment-puis-je-avoir-des-informations-sur-les-tarifs-peage) renvoie vers ce service.
 
-La table `public.adm_city_route_toll_legs` associe actuellement 25 paires de villes aux gares et tronçons ADM correspondants (68 lignes directionnelles). Certains trajets, comme Casablanca–Agadir, additionnent plusieurs tronçons. L’estimation utilise ces correspondances explicites, pas une recherche automatique de toutes les gares le long de la géométrie OpenStreetMap.
+La table `public.adm_city_route_toll_legs` conserve les parcours ville-gare déjà vérifiés. La fonction `get_adm_toll_quote` couvre aussi les autres paires grâce au graphe des 584 tarifs ADM et aux accès urbains enregistrés dans `public.adm_city_toll_access_gates`. Les tronçons de liaison sans péage enregistrés dans `public.adm_toll_gate_connectors` servent uniquement à relier des segments contigus.
 
-Si la liaison n’est pas configurée, si son tarif manque ou si la classe du camion n’est pas renseignée, le péage n’est pas remplacé par une valeur au kilomètre. Le calcul met le péage à zéro dans son modèle, affiche le prix comme **provisoire, péage exclu**, et invite à confirmer le montant. Les offres finales restent décidées par le transporteur et l’expéditeur.
+Le graphe est recherché avec les tarifs de classe 3, puis le tarif de chaque tronçon est recalculé selon la classe du camion. Une estimation automatique est rejetée si son total classe 3 dépasse 1,10 MAD par kilomètre de distance routière Siftli; ce filtre écarte les détours tarifaires manifestement excessifs tout en tolérant l’écart entre distance à vol d’oiseau corrigée et route réelle. Les correspondances exactes vérifiées ont priorité sur ce calcul. Une correspondance estimée est signalée dans l’interface et doit être confirmée avec le transporteur. Les gares parcourues proviennent du réseau de tarifs ADM, pas d’un suivi GPS du camion ni d’un calcul des gares rencontrées le long d’une géométrie routière.
+
+Si aucune route ADM plausible ne peut être établie, si un tarif manque ou si la classe du camion n’est pas renseignée, le péage n’est pas remplacé par une valeur au kilomètre. Le calcul met le péage à zéro dans son modèle, affiche le prix comme **provisoire, péage exclu**, et invite à confirmer le montant. Les offres finales restent décidées par le transporteur et l’expéditeur.
 
 ### 5. Prix transporteur et frais Siftli
 
@@ -136,7 +138,7 @@ Les valeurs de l’exemple sont illustratives. Le prix réel dépend de la dista
 
 La grille ADM n’est pas une donnée quotidienne. L’équipe Siftli doit vérifier la [grille officielle](https://www.adm.co.ma/fr/grille-tarifaire-sur-le-reseau) lorsqu’ADM annonce un changement, puis importer et vérifier les nouveaux montants et leur date de consultation. Le champ `source_checked_at` correspond à la date de la grille importée ; il ne garantit pas à lui seul qu’ADM n’a rien changé depuis. Les tarifs ne sont pas modifiés par la synchronisation quotidienne du diesel.
 
-La couverture routière est volontairement explicite : avant de présenter un péage exact sur une nouvelle paire de villes, il faut vérifier sur ADM Trafic ou auprès d’ADM la gare d’entrée, la gare de sortie, les éventuels tronçons intermédiaires et les montants pour les trois classes, puis ajouter la correspondance dans `adm_city_route_toll_legs`.
+Les tarifs source sont vérifiés sur la [grille officielle ADM](https://www.adm.co.ma/fr/grille-tarifaire-sur-le-reseau). Les accès ville-gare et connecteurs doivent être révisés lorsque le réseau change. Pour confirmer un itinéraire réel, le transporteur doit vérifier les gares et sa classe de véhicule dans ADM Trafic; une estimation du graphe n’est pas une facture de péage.
 
 
 ## Tarification des demandes récurrentes

@@ -30,6 +30,7 @@ export type AdmTollLeg = {
   amount_mad: number | null;
   source_url: string | null;
   source_checked_at: string | null;
+  mapping_method?: "verified_city_route" | "estimated_gate_network";
 };
 
 export type AdmTollQuote = {
