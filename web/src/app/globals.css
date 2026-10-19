@@ -130,6 +130,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .metric-trend-amber { color: #b58135; }
 .metric-caption, .metric-link { display: flex; align-items: center; gap: 4px; margin-top: 4px; color: #879799; font-size: 8px; }
 .metric-link { color: var(--teal); font-weight: 700; }
+.admin-request-metrics { margin-top: -4px; }
+.admin-finance-panel { margin-bottom: 16px; }
+.admin-finance-grid { margin-bottom: 0; }
+.admin-finance-grid .metric-value { font-size: 20px; }
 .metric-link:hover, .offer-summary a:hover, .price-card-foot a:hover { color: #075f58; }
 .metric-neutral { color: #a5b0af; }
 .route-match-value { gap: 6px; font-size: clamp(12px, 1.2vw, 15px); letter-spacing: -.035em; }
