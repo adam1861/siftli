@@ -663,7 +663,7 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
 
           <aside className="public-map-card" aria-label={t("Carrier route map")}>
             <div className="public-map-heading"><div><span className="public-section-kicker">{t("SIFTLI NETWORK")}</span><h2>{t("Available truck routes")}</h2></div><span className={`map-live-chip ${mapRouteStatus === "loading" ? "map-route-chip" : ""}`}><i />{mapRouteStatus === "loading" ? t("Loading routes…") : t("{count} road corridors", { count: publishedRoutes.filter((route) => route.coordinates.length > 1).length })}</span></div>
-            <div className="map-frame-wrap"><FreightMap routes={publishedRoutes} routeLabel={routeLabel} label={t("Carrier route map")} /></div>
+            <div className="map-frame-wrap"><FreightMap routes={publishedRoutes} routeLabel={routeLabel} label={t("Carrier route map")} zoomInLabel={t("Zoom in")} zoomOutLabel={t("Zoom out")} routeAttributionLabel={t("Route calculation by")} /></div>
             <div className="map-caption"><span><Navigation size={14} />{t("Arrows show route direction")}</span><span>{t("{visible} of {total} corridors shown", { visible: publishedRoutes.filter((route) => route.coordinates.length > 1).length, total: publishedRoutes.length })}</span></div>
             <p className={`map-help-text ${mapRouteStatus === "not-configured" || mapRouteStatus === "error" ? "map-help-text-warning" : ""}`} role="status">{t({
               loading: "Loading road routes published by carriers…",

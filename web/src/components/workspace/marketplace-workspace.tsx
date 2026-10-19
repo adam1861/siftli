@@ -12,7 +12,7 @@ import { PublicMarketplace } from "@/components/marketplace/public-marketplace";
 import { LanguageToggle, currentLocale, t, useLanguage } from "@/lib/language";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { fetchAdmTollQuote } from "@/lib/adm-tolls";
-import { calculateTransportPrice, cityNames, defaultPricingParameters, routeDistanceKm, sanitizePricingParameters, type AdmTollQuote, type PricingParameters } from "@/lib/pricing";
+import { calculateTransportPrice, canonicalCity, cityNames, defaultPricingParameters, routeDistanceKm, sanitizePricingParameters, type AdmTollQuote, type PricingParameters } from "@/lib/pricing";
 import {
   carrierDocumentDetailLabel, carrierDocumentNeedsDriver, carrierDocumentNeedsIssueDate, missingCarrierDocumentRequirements,
   carrierDocumentNeedsTruck, carrierDocumentTypeLabel, carrierDocumentTypes,
@@ -481,8 +481,14 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     event.preventDefault();
     const form = event.currentTarget;
     const values = new FormData(event.currentTarget);
-    const cargo = String(values.get("cargoTypes") ?? "General cargo").split(",").map((value) => value.trim()).filter(Boolean);
-    const destinations = String(values.get("destinations") ?? "").split(",").map((value) => value.trim()).filter(Boolean);
+    const cargo = String(values.get("cargoTypes") ?? "General cargo").split(",").map((value) => {
+      const trimmed = value.trim();
+      return cargoTypes.find((item) => t(item).toLocaleLowerCase() === trimmed.toLocaleLowerCase()) ?? trimmed;
+    }).filter(Boolean);
+    const destinations = String(values.get("destinations") ?? "").split(",").map((value) => {
+      const trimmed = value.trim();
+      return cityNames.find((city) => t(city).toLocaleLowerCase() === trimmed.toLocaleLowerCase()) ?? canonicalCity(trimmed) ?? trimmed;
+    }).filter(Boolean);
     setBusy(true);
     const { error } = await createClient().from("trucks").insert({
       carrier_id: profile?.id, label: String(values.get("label") ?? "").trim(),
@@ -938,7 +944,7 @@ function ShipmentForm({ onSubmit, pricing, busy }: { onSubmit: (event: FormEvent
       <label>{t("Cargo type")}<select name="cargo" defaultValue="General cargo">{cargoTypes.map((cargo) => <option key={cargo} value={cargo}>{t(cargo)}</option>)}</select></label>
       <label>{t("Weight (tonnes)")}<input type="number" name="weight" min="0.1" max="100" step="0.1" required defaultValue="10" /></label>
       <label>{t("Pickup date")}<input type="date" name="pickupDate" min={pickupDate || undefined} value={pickupDate} onChange={(event) => setPickupDate(event.target.value)} required /></label>
-      <label>{t("Truck type")}<select name="vehicleType" defaultValue="Any compatible truck"><option>{t("Any compatible truck")}</option>{truckTypes.map((type) => <option key={type} value={type}>{t(type)}</option>)}</select></label>
+      <label>{t("Truck type")}<select name="vehicleType" defaultValue="Any compatible truck"><option value="Any compatible truck">{t("Any compatible truck")}</option>{truckTypes.map((type) => <option key={type} value={type}>{t(type)}</option>)}</select></label>
       <fieldset className="shipment-frequency-picker">
         <legend>{t("Frequency")}</legend>
         <select name="frequency" value={frequency} onChange={(event) => {
@@ -1035,8 +1041,8 @@ function TruckForm({ onSubmit, busy }: { onSubmit: (event: FormEvent<HTMLFormEle
       <CitySelectForm label="Current city" name="homeCity" />
     </div>
     <div className="functional-form-grid">
-      <label>{t("Cargo types (comma-separated)")}<input name="cargoTypes" defaultValue="General cargo" placeholder="Steel & metal, General cargo" /></label>
-      <label>{t("Preferred destinations (comma-separated)")}<input name="destinations" placeholder="Marrakech, Rabat" /></label>
+      <label>{t("Cargo types (comma-separated)")}<input name="cargoTypes" defaultValue={t("General cargo")} placeholder={t("For example: Steel & metal, General cargo")} /></label>
+      <label>{t("Preferred destinations (comma-separated)")}<input name="destinations" placeholder={t("For example: Marrakech, Rabat")} /></label>
       <label>{t("Available from")}<input name="availableFrom" type="date" min={availableFrom || undefined} value={availableFrom} onChange={(event) => setAvailableFrom(event.target.value)} required /></label>
     </div>
     <div className="functional-form-submit"><span>{t("Truck listings are visible to shippers after carrier verification.")}</span><Button disabled={busy}><Plus size={15} />{t("Add to fleet")}</Button></div>
@@ -1044,7 +1050,7 @@ function TruckForm({ onSubmit, busy }: { onSubmit: (event: FormEvent<HTMLFormEle
 }
 
 function CitySelectForm({ label, name }: { label: string; name: string }) {
-  return <label>{t(label)}<select name={name}>{cityNames.map((city) => <option key={city}>{city}</option>)}</select></label>;
+  return <label>{t(label)}<select name={name}>{cityNames.map((city) => <option key={city} value={city}>{t(city)}</option>)}</select></label>;
 }
 
 function BookingPaymentCard({ booking, payment, onPay, busy }: {

@@ -750,7 +750,12 @@ const french: Record<string, string> = {
   "SIFTLI FREIGHT MARKETPLACE": "PLATEFORME DE FRET SIFTLI",
   "A clearer freight journey": "Un transport plus lisible",
   "Fez": "Fès",
-
+  "Carriers": "Transporteurs",
+  "For example: Steel & metal, General cargo": "Ex. : acier et métaux, marchandises générales",
+  "For example: Marrakech, Rabat": "Ex. : Marrakech, Rabat",
+  "Zoom in": "Zoom avant",
+  "Zoom out": "Zoom arrière",
+  "Route calculation by": "Calcul d’itinéraire par",
 };
 
 const workspaceFrench: Record<string, string> = {
@@ -2082,6 +2087,15 @@ const arabic: Record<string, string> = {
   "Your trucks and offers are enabled after all required files are reviewed and approved.": "سيتم تفعيل شاحناتك وعروضك بعد مراجعة جميع الوثائق المطلوبة واعتمادها.",
   "We couldn't complete this action. Please try again.": "تعذر إتمام هذه العملية. يرجى المحاولة مجددًا.",
   "Send a note to demo@example.com and include the best way to reach you.": "أرسل رسالة إلى demo@example.com، واذكر أفضل وسيلة للتواصل معك.",
+  "Admin": "الإدارة",
+  "Administration": "الإدارة",
+  "Admin workspace": "مساحة الإدارة",
+  "Carriers": "الناقلون",
+  "For example: Steel & metal, General cargo": "مثال: الصلب والمعادن، بضائع عامة",
+  "For example: Marrakech, Rabat": "مثال: مراكش، الرباط",
+  "Zoom in": "تكبير",
+  "Zoom out": "تصغير",
+  "Route calculation by": "حساب المسار بواسطة",
 };
 
 type LanguageContextValue = { language: Language; setLanguage: (language: Language) => void };
