@@ -11,9 +11,9 @@ Le calcul principal est dans [`src/lib/pricing.ts`](../src/lib/pricing.ts). Les 
 | Paramètre | Origine / méthode d’obtention | Fréquence d’actualisation | Utilisation | Valeur locale par défaut |
 |---|---|---|---|---:|
 | Prix du diesel (`diesel_price_mad`) | API OpenVan.camp : prix national marocain du diesel en MAD/L (`data.MA.prices.diesel`). L’horodatage de la donnée source est conservé. | Vérification automatique chaque jour à 05:00, selon le fuseau configuré pour PostgreSQL. La source peut publier une nouvelle valeur moins souvent. Modifiable manuellement par un Admin. | Calcul du carburant | 12,00 MAD/L |
-| Consommation plateau (`flatbed_consumption_l_per_100km`) | Hypothèse de consommation Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Litres/100 km | 32 |
+| Consommation porte-conteneur (`flatbed_consumption_l_per_100km`) | Hypothèse de consommation Siftli pour le porte-conteneur, enregistrée dans le champ de compatibilité `flatbed_consumption_l_per_100km`. | Pas de synchronisation automatique ; changement manuel par un Admin. | Litres/100 km | 32 |
 | Consommation bâché (`curtainsider_consumption_l_per_100km`) | Hypothèse de consommation Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Litres/100 km | 31 |
-| Consommation fourgon (`box_truck_consumption_l_per_100km`) | Hypothèse de consommation Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Litres/100 km | 28 |
+| Consommation porteur citerne (`box_truck_consumption_l_per_100km`) | Hypothèse de consommation Siftli pour le porteur citerne, enregistrée dans le champ de compatibilité `box_truck_consumption_l_per_100km`. | Pas de synchronisation automatique ; changement manuel par un Admin. | Litres/100 km | 28 |
 | Consommation frigorifique (`refrigerated_consumption_l_per_100km`) | Hypothèse de consommation Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Litres/100 km | 34 |
 | Coût du chauffeur (`driver_cost_per_hour_mad`) | Hypothèse de coût horaire Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | MAD par heure estimée | 45 MAD/h |
 | Coût du véhicule (`vehicle_cost_per_km_mad`) | Hypothèse de coût au kilomètre Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | MAD par kilomètre estimé | 3,50 MAD/km |
@@ -51,7 +51,7 @@ consommation ajustée (L/100 km) = consommation de base × facteur de charge
 carburant (MAD) = distance × consommation ajustée ÷ 100 × prix diesel (MAD/L)
 ```
 
-Le type de camion sélectionne la consommation correspondante. Si le type demandé est « Tout camion compatible », le moteur prend actuellement le plateau comme type de référence. Dans les résultats publics, lorsqu’un camion précis correspond à la recherche, son type enregistré est utilisé pour l’estimation de ce camion.
+Les nouveaux choix de camion sont **frigorifique**, **bâché**, **porte-conteneur** et **porteur citerne**. Chaque type sélectionne sa consommation de référence dans les paramètres. Pour préserver les valeurs déjà enregistrées dans Supabase, le porte-conteneur utilise le champ historique `flatbed_consumption_l_per_100km` et le porteur citerne le champ `box_truck_consumption_l_per_100km`; l’interface Admin affiche désormais les noms des nouveaux types. Les valeurs historiques `Flatbed` et `Box truck` restent acceptées pour les enregistrements existants. Si l’expéditeur choisit « Tout camion compatible », le modèle prend la consommation porte-conteneur comme référence ; lorsqu’un camion précis est sélectionné, son type enregistré détermine la consommation.
 
 ### 3. Chauffeur et véhicule
 
@@ -102,7 +102,7 @@ Le code calcule aussi une fourchette interne de `prix conseillé − 6 %` à `pr
 
 ## Exemple indicatif
 
-Exemple illustratif d’une réponse TomTom de **281 km** et **5,1 h**, avec un plateau de **classe ADM 1**, **18,5 tonnes**, le trajet Casablanca–Marrakech, un diesel à 12 MAD/L et les valeurs locales par défaut. Pour ce trajet, la grille ADM donne 83 MAD entre Nouaceur et Marrakech Palmeraie. La distance et la durée renvoyées par l’API peuvent varier selon l’heure du calcul :
+Exemple illustratif d’une réponse TomTom de **281 km** et **5,1 h**, avec un porte-conteneur de **classe ADM 1**, **18,5 tonnes**, le trajet Casablanca–Marrakech, un diesel à 12 MAD/L et les valeurs locales par défaut. Pour ce trajet, la grille ADM donne 83 MAD entre Nouaceur et Marrakech Palmeraie. La distance et la durée renvoyées par l’API peuvent varier selon l’heure du calcul :
 
 | Composante | Calcul | Montant affiché |
 |---|---|---:|
