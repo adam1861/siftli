@@ -136,28 +136,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .admin-finance-panel { margin-bottom: 16px; }
 .admin-finance-grid { margin-bottom: 0; }
 .admin-finance-grid .metric-value { font-size: 20px; }
-.admin-overview-chart { margin-bottom: 16px; padding-bottom: 8px; }
-.admin-overview-chart-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 17px 17px 8px; }
-.admin-overview-chart-heading h2 { margin: 0; font-size: 13px; font-weight: 740; letter-spacing: -.035em; }
-.admin-overview-chart-heading p { margin: 4px 0 0; color: #879799; font-size: 9px; line-height: 1.5; }
-.admin-overview-chart-year { flex: 0 0 auto; padding: 5px 8px; border-radius: 7px; background: #e8f6f2; color: #188375; font-size: 9px; font-weight: 720; }
-.admin-overview-chart-plot { position: relative; padding: 0 12px; }
-.admin-payments-chart { display: block; width: 100%; height: auto; overflow: visible; }
-.admin-chart-gridline { stroke: #eaf0ed; stroke-width: 1; }
-.admin-chart-axis-label, .admin-chart-month-label { fill: #879799; font-family: inherit; font-size: 11px; }
-.admin-chart-month-label { font-size: 12px; }
-.admin-chart-month-label-compact { display: none; }
-.admin-chart-area { fill: url(#admin-payment-area); }
-.admin-chart-line { fill: none; stroke: #0b8278; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.admin-overview-chart-empty { position: absolute; top: 50%; left: 50%; width: max-content; max-width: calc(100% - 36px); margin: 0; padding: 9px 12px; transform: translate(-50%, -50%); border: 1px solid #e2eae7; border-radius: 8px; background: rgba(255, 255, 255, .92); color: #708387; font-size: 10px; text-align: center; }
-.functional-content:has(.admin-overview-metrics) { gap: 16px; }
-.admin-overview-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.admin-overview-metric { display: grid; min-width: 0; min-height: 132px; align-content: start; padding: 17px 20px 15px; border: 1px solid #e2eae7; border-radius: 16px; background: #fff; box-shadow: var(--shadow); }
-.admin-overview-metric-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #708387; font-size: 12px; font-weight: 620; }
-.admin-overview-metric-icon { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #e8f6f2; color: #0b8278; }
-.admin-overview-metric-value { display: flex; min-width: 0; align-items: baseline; gap: 7px; margin-top: 6px; color: #193a43; font-size: clamp(24px, 2.2vw, 31px); font-weight: 760; letter-spacing: -.055em; line-height: 1.2; }
-.admin-overview-metric-value small { color: #718986; font-size: 11px; font-weight: 650; letter-spacing: 0; }
-.admin-overview-metric > small { margin-top: 5px; color: #879799; font-size: 9px; line-height: 1.5; }
 .admin-overview-chart { margin: 0; border-radius: 16px; background: #fff; }
 .admin-overview-chart-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px 0; }
 .admin-overview-chart-heading h2 { margin: 0; color: #193a43; font-size: 14px; font-weight: 740; letter-spacing: -.03em; }
@@ -170,6 +148,23 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .admin-chart-area { fill: url(#admin-payment-area); }
 .admin-chart-line { fill: none; stroke: #0b8278; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .admin-overview-chart-empty { margin: -9px 0 4px; color: #879799; font-size: 9px; text-align: center; }
+.functional-content:has(.admin-overview-metrics) { gap: 16px; }
+.admin-overview-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.admin-overview-metric { display: grid; min-width: 0; min-height: 132px; align-content: start; padding: 17px 20px 15px; border: 1px solid #e2eae7; border-radius: 16px; background: #fff; box-shadow: var(--shadow); }
+.admin-overview-metric-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #708387; font-size: 12px; font-weight: 620; }
+.admin-overview-metric-icon { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #e8f6f2; color: #0b8278; }
+.admin-overview-metric-value { display: flex; min-width: 0; align-items: baseline; gap: 7px; margin-top: 6px; color: #193a43; font-size: clamp(24px, 2.2vw, 31px); font-weight: 760; letter-spacing: -.055em; line-height: 1.2; }
+.admin-overview-metric-value small { color: #718986; font-size: 11px; font-weight: 650; letter-spacing: 0; }
+.admin-overview-metric > small { margin-top: 5px; color: #879799; font-size: 9px; line-height: 1.5; }
+.admin-transactions-panel { margin: 0; border-radius: 16px; background: #fff; }
+.admin-transactions-table-wrap { padding-bottom: 5px; }
+.admin-transactions-table { min-width: 820px; }
+.admin-transaction-id { color: #708387; font-weight: 650; letter-spacing: .02em; }
+.admin-transaction-amount { color: #193a43; font-weight: 700; white-space: nowrap; }
+.admin-transaction-cut { color: #0b8278; font-weight: 700; white-space: nowrap; }
+.market-status-paid { background: #e9f6f0; color: #27816d; }
+.market-status-failed, .market-status-expired { background: #f9eded; color: #a95858; }
+.market-status-creating { background: #fff5e6; color: #a57430; }
 @media (max-width: 540px) {
   .admin-overview-metrics { gap: 8px; }
   .admin-overview-metric { min-height: 114px; padding: 12px 11px; border-radius: 13px; }
