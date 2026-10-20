@@ -1274,13 +1274,18 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
       </div>
       <div className="shipper-request-summary-content">
         {estimate ? <>
-          <div className="shipper-cost-rows">
-            <div><span><Fuel size={17} aria-hidden="true" />{t("Fuel")} ({fuelPrice} MAD/L)</span><strong>{estimate.fuelMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
-            <div><span><UserRound size={17} aria-hidden="true" />{t("Driver cost")}</span><strong>{estimate.driverMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
-            <div><span><Truck size={17} aria-hidden="true" />{t("Vehicle cost")}</span><strong>{estimate.vehicleMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
-            <div><span><Route size={17} aria-hidden="true" />{t("ADM toll")} · {t("ADM class {class}", { class: 3 })}</span><strong>{estimate.tollKnown ? `${estimate.tollMad.toLocaleString(currentLocale())} ${t("MAD")}` : t("To confirm")}</strong></div>
-            <div><span><Package size={17} aria-hidden="true" />{t("Loading cost (MAD/trip)")}</span><strong>{estimate.loadingMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
-            <div><span><Wallet size={17} aria-hidden="true" />{t("Carrier charge")}</span><strong>{estimate.carrierPriceMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
+          <section className="shipper-carrier-breakdown" aria-label={t("Carrier charge")}>
+            <div className="shipper-carrier-breakdown-total"><span><Wallet size={17} aria-hidden="true" />{t("Carrier charge")}</span><strong>{estimate.carrierPriceMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
+            <p className="shipper-carrier-breakdown-note">{t(estimate.tollKnown ? "Cost details are included in the carrier amount and are not added again." : "Toll is excluded until confirmed; the other costs are included in the carrier amount.")}</p>
+            <div className="shipper-cost-rows shipper-cost-rows-included">
+              <div><span><Fuel size={17} aria-hidden="true" />{t("Fuel")} ({fuelPrice} MAD/L)</span><strong>{estimate.fuelMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
+              <div><span><UserRound size={17} aria-hidden="true" />{t("Driver cost")}</span><strong>{estimate.driverMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
+              <div><span><Truck size={17} aria-hidden="true" />{t("Vehicle cost")}</span><strong>{estimate.vehicleMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
+              <div><span><Route size={17} aria-hidden="true" />{t("ADM toll")} · {t("ADM class {class}", { class: 3 })}</span><strong>{estimate.tollKnown ? `${estimate.tollMad.toLocaleString(currentLocale())} ${t("MAD")}` : t("To confirm")}</strong></div>
+              <div><span><Package size={17} aria-hidden="true" />{t("Loading cost (MAD/trip)")}</span><strong>{estimate.loadingMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
+            </div>
+          </section>
+          <div className="shipper-cost-rows shipper-cost-rows-fee">
             <div><span><Wallet size={17} aria-hidden="true" />{t("Siftli fee")}</span><strong>{estimate.platformFeeMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
           </div>
           <div className="shipper-estimate-total">

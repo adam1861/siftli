@@ -1,13 +1,26 @@
-# Rapport de test global — Siftli
+# Rapport de contrôle — Siftli
+
+**Note de lecture :** la dernière navigation de production décrite ici date du 19 octobre 2026. Le bloc ci-dessous ajoute une revue du code local au 20 octobre; aucune nouvelle navigation, écriture de données, vérification de paiement ni vérification des réglages de production n’a été faite. Les mesures et constats détaillés plus bas restent des observations historiques du 19 octobre.
 
 **Date du contrôle :** 19 octobre 2026<br>
 **Environnement :** production, https://siftli-xi.vercel.app<br>
 **Périmètre :** parcours invité, expéditeur, transporteur, administration et lecture seule de Supabase.<br>
 **Méthode :** navigation dans Edge avec le contrôleur navigateur; consultation des pages et des données sans soumettre d’opération métier en production.
 
+
+## État du code au 20 octobre 2026 — lecture seule
+
+Les points suivants proviennent de la lecture des composants et migrations locaux, pas d’une nouvelle session navigateur ou d’une validation de production :
+
+- Le calcul de prix vérifie que l’estimation est finie avant d’enregistrer une demande; les valeurs d’entrée sont normalisées et les références de demande utilisent un identifiant plus long.
+- Les composants comprennent les raccourcis transporteur, les détails de documents manquants, les données de provenance diesel, les liaisons de péage ADM et les chaînes ajoutées aux dictionnaires de langue. Leur rendu de production n’a pas été recontrôlé.
+- Les migrations incluent les réservations paiement-pending, les tentatives ChariPay, la vérification de signature webhook, les avis, les trips transporteur et les vérifications de capacité par segment.
+- L’acceptation d’une offre garde la demande ouverte pendant le paiement. Le webhook de succès confirme la réservation puis ferme les offres concurrentes.
+- Les fichiers locaux incluent une modification non commitée de l’écran expéditeur pour regrouper les offres par demande. Elle n’a pas été flow-testée.
+- Le rapport du 19 octobre n’a enregistré aucun paiement/webhook réel. La configuration ChariPay et son cycle complet restent donc à vérifier dans un environnement dédié.
 ## Synthèse
 
-### Suivi des remédiations — code local, non déployé
+### Suivi des remédiations — état observé le 19 octobre 2026
 
 | Constats | Correction préparée | État |
 |---|---|---|
@@ -22,11 +35,11 @@
 | F-11 — offres et réservations incomplètes | Les cartes indiquent explicitement quand l’itinéraire, le poids, la date, la fréquence ou le camion manque. | Affichage corrigé localement; les enregistrements Supabase n’ont pas été réécrits. |
 | ChariPay et migrations | Aucun paiement de test ni réconciliation d’historique n’a été fait. | À traiter après configuration sandbox et audit de l’historique des migrations. |
 
-La compilation de production Next.js et le contrôle TypeScript ont réussi le 19 octobre 2026. Aucun parcours métier n’a été soumis en production pendant la remédiation.
+La compilation de production Next.js et le contrôle TypeScript ont été déclarés réussis le 19 octobre 2026. Ce résultat est historique; aucun build ni contrôle TypeScript n’a été exécuté lors de la mise à jour documentaire du 20 octobre. Aucun parcours métier n’a été soumis en production pendant la remédiation.
 
 Les trois espaces authentifiés sont reliés à Supabase et affichent des comptes, expéditions, offres, camions, réservations, documents et paramètres de prix enregistrés. La recherche publique trouve au moins un camion compatible, et la réservation d’un invité ouvre bien la connexion expéditeur.
 
-Le produit n’est toutefois pas prêt à être présenté comme un parcours entièrement fiable : une capture de production montre l’échec de création d’une demande à cause d’un champ de prix obligatoire absent; le guide de prix a affiché NaN lors d’un chargement antérieur, même si les calculs ont ensuite été finis; des identifiants d’expédition sont dupliqués à l’écran; plusieurs commandes principales ne réagissent pas; les traductions françaises sont incomplètes; et le paiement ChariPay n’est pas actif dans le parcours visible.
+Au moment du contrôle du 19 octobre, les observations de production incluaient un échec de création de demande, un affichage NaN antérieur, des références dupliquées, des raccourcis inactifs, des traductions incomplètes et un paiement ChariPay non actif dans le parcours visible. Ces observations sont historiques et ne décrivent pas à elles seules le code actuel.
 
 Les interactions susceptibles de créer ou modifier des données (création d’expédition, envoi d’offre, confirmation/refus, changement d’état de trajet, sauvegarde de profil, téléversement de document, paiement) n’ont pas été soumises en production. Leur persistance après écriture reste donc à vérifier sur un environnement de test.
 
@@ -178,7 +191,7 @@ Les tables de péages sont remplies. Le contrôle a retrouvé Casablanca–Rabat
 
 ### Désynchronisation de l’historique de migrations
 
-Le dossier local contient 10 fichiers SQL. L’historique distant consulté contient 8 entrées. Les deux migrations de fondation locales ne figurent pas dans cette liste distante; les versions des deux migrations ChariPay diffèrent entre le dossier local et l’historique distant. Les tables et données sont présentes, donc ce constat ne prouve pas que les changements de schéma n’ont pas été appliqués; il révèle une dérive de suivi qui rend les prochains déploiements de migrations incertains. Réconcilier l’historique avant la prochaine migration production.
+Au contrôle du 19 octobre, le dossier local contenait 10 fichiers SQL et l’historique distant consulté 8 entrées; les migrations de fondation et les versions ChariPay semblaient désynchronisées. Le dossier local contient maintenant 20 migrations. L’historique distant actuel n’a pas été vérifié. Le constat d’octobre reste un avertissement historique : comparer le schéma et l’historique distants au jeu local complet avant toute prochaine migration production.
 
 ## Ce qui est réellement relié et ce qui reste démo ou non vérifié
 
@@ -191,7 +204,7 @@ Le dossier local contient 10 fichiers SQL. L’historique distant consulté cont
 | Documents transporteur | 19 métadonnées/statuts en base; fichiers privés non ouverts et aucun nouveau fichier téléversé |
 | Prix carburant | Une référence diesel à 15,30 MAD/L, source et dates stockées; cadence réellement exécutée jour après jour non vérifiée |
 | Péages ADM | Grille et liaisons stockées; détails par péage absents de l’écran expéditeur |
-| ChariPay | Code de checkout/webhook présent, mais 0 paiement et 0 webhook; la page Revenus précise que le règlement se fait hors Siftli pour le MVP |
+| ChariPay | Code de checkout/webhook présent; le contrôle du 19 octobre a observé 0 paiement et 0 webhook. Le comportement du fournisseur reste non vérifié. |
 | Carte | Aperçu du trajet sélectionné; pas de suivi GPS temps réel du camion. La vue demandée de tous les flux reste à confirmer/implémenter |
 
 Les données Atlas Transport Demo et les dossiers d’expédition/offre associés sont bien présents dans Supabase et alimentent l’interface; leur persistance ne les transforme pas en dossiers commerciaux réels.

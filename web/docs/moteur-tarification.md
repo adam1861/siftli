@@ -1,5 +1,7 @@
 # Moteur de tarification Siftli
 
+**État du code relu le 20 octobre 2026.** Cette note décrit le modèle du dépôt, pas une vérification de la configuration de production. Les valeurs diesel et l’exécution planifiée doivent être lues dans Supabase; les secrets TomTom restent côté serveur. Les tarifs ADM du dépôt doivent être confirmés auprès de la source officielle avant usage opérationnel.
+
 ## Objet
 
 Le moteur fournit une **estimation indicative du prix d’une course**, en MAD, à partir de l’itinéraire, du type de camion, du poids de la marchandise et des paramètres de coût Siftli. Il aide l’expéditeur à comparer et le transporteur à préparer son offre. Le montant final reste celui proposé par le transporteur et accepté par l’expéditeur.
