@@ -2462,15 +2462,67 @@ const groupageArabic: Record<string, string> = {
   "Review any loads already booked above. Capacity is checked by weight for each shared segment.": "راجع الشحنات المحجوزة أعلاه. يتم التحقق من السعة حسب الوزن لكل مقطع مشترك.",
 };
 
-const frenchInterpolatedTranslations = makeInterpolatedTranslations({ ...french, ...workspaceFrench, ...reviewFrench });
-const arabicInterpolatedTranslations = makeInterpolatedTranslations({ ...arabic, ...reviewArabic, ...groupageArabic });
+const carrierOverviewFrench: Record<string, string> = {
+  "Live shipment requests": "Demandes de transport en direct", "LIVE LOAD BOARD": "DEMANDES EN DIRECT",
+  "Live requests": "Demandes en temps r\u00e9el", "Requests that match your fleet and route plans.": "Demandes compatibles avec votre flotte et vos itin\u00e9raires pr\u00e9vus.",
+  "Matching open requests will appear here as soon as your fleet and availability fit.": "Les demandes compatibles appara\u00eetront ici d\u00e8s que votre flotte et vos disponibilit\u00e9s correspondront.",
+  "No matching requests right now": "Aucune demande compatible pour le moment",
+  "Connected live": "Connect\u00e9 en direct", "Auto-refreshing": "Actualisation automatique", "Every 45 seconds": "Toutes les 45 secondes",
+  "Select a request to see its route": "Choisissez une demande pour voir son itin\u00e9raire", "Open all matching requests": "Voir toutes les demandes compatibles",
+  "SHIPMENT ROUTE": "ITIN\u00c9RAIRE DE L\u2019EXP\u00c9DITION", "Morocco route map": "Carte des itin\u00e9raires au Maroc",
+  "Choose a request to display its road route on the map.": "Choisissez une demande pour afficher son itin\u00e9raire routier sur la carte.",
+  "Selected request": "Demande s\u00e9lectionn\u00e9e", "Selected shipment route": "Itin\u00e9raire de l\u2019exp\u00e9dition s\u00e9lectionn\u00e9e",
+  "Selected shipment road map": "Carte routi\u00e8re de l\u2019exp\u00e9dition s\u00e9lectionn\u00e9e", "Loading the road route\u2026": "Chargement de l\u2019itin\u00e9raire routier\u2026",
+  "Road route could not be loaded. Select the request again to retry.": "L\u2019itin\u00e9raire routier n\u2019a pas pu \u00eatre charg\u00e9. S\u00e9lectionnez de nouveau la demande pour r\u00e9essayer.",
+  "Road routing is not configured for this deployment.": "Le calcul d\u2019itin\u00e9raire routier n\u2019est pas configur\u00e9 sur ce d\u00e9ploiement.",
+  "Select a request to see its road route.": "Choisissez une demande pour voir son itin\u00e9raire routier.", "ROUTE ANALYSIS": "ANALYSE DE L\u2019ITIN\u00c9RAIRE",
+  "Cargo": "Marchandise", "Weight": "Poids", "Distance": "Distance", "Estimated duration": "Dur\u00e9e estim\u00e9e", "Compatible truck": "Camion compatible",
+  "Match pending": "Correspondance en cours", "Planned route segment": "Segment d\u2019itin\u00e9raire pr\u00e9vu", "Shipper indicative price": "Prix indicatif de l\u2019exp\u00e9diteur",
+  "Make an offer": "Faire une offre",
+  "The road line follows the mapped route. Delivery time is an estimate; trucks are not GPS-tracked live.": "La ligne suit l\u2019itin\u00e9raire routier calcul\u00e9. La dur\u00e9e est estimative ; les camions ne sont pas suivis en direct par GPS.",
+  "Delivery timeline": "Chronologie de livraison", "Estimated milestones for the selected request. Actual progress starts after a carrier offer is accepted.": "\u00c9tapes estim\u00e9es de la demande s\u00e9lectionn\u00e9e. Le suivi r\u00e9el commence apr\u00e8s l\u2019acceptation d\u2019une offre transporteur.",
+  "Estimated delivery timeline": "Chronologie estim\u00e9e de livraison", "Request available": "Demande publi\u00e9e", "Pickup planned": "Chargement pr\u00e9vu",
+  "On the road": "En route", "Calculating route duration\u2026": "Calcul de la dur\u00e9e de l\u2019itin\u00e9raire\u2026", "Duration unavailable": "Dur\u00e9e indisponible",
+  "Delivery estimate": "Livraison estim\u00e9e", "Estimate pending": "Estimation en attente",
+  "Estimates use the current route and traffic data. Conditions can change before the pickup date.": "L\u2019estimation utilise l\u2019itin\u00e9raire et les conditions de circulation actuels. Elles peuvent changer avant le chargement.",
+  "Select a request": "Choisissez une demande", "Select a live shipment request to see its pickup, route duration and estimated delivery.": "Choisissez une demande en cours pour voir le chargement, la dur\u00e9e du trajet et la livraison estim\u00e9e.",
+  "Select a compatible request to inspect its cargo, truck match, distance and duration.": "Choisissez une demande compatible pour consulter la marchandise, le camion correspondant, la distance et la dur\u00e9e.",
+  "Calculating\u2026": "Calcul en cours\u2026", "Unavailable": "Indisponible",
+};
+
+const carrierOverviewArabic: Record<string, string> = {
+  "Live shipment requests": "\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0646\u0642\u0644 \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629", "LIVE LOAD BOARD": "\u0637\u0644\u0628\u0627\u062a \u0645\u0628\u0627\u0634\u0631\u0629",
+  "Live requests": "\u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629", "Requests that match your fleet and route plans.": "\u0637\u0644\u0628\u0627\u062a \u062a\u0646\u0627\u0633\u0628 \u0623\u0633\u0637\u0648\u0644\u0643 \u0648\u0645\u0633\u0627\u0631\u0627\u062a\u0643 \u0627\u0644\u0645\u062e\u0637\u0637\u0629.",
+  "Matching open requests will appear here as soon as your fleet and availability fit.": "\u0633\u062a\u0638\u0647\u0631 \u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0645\u062a\u0648\u0627\u0641\u0642\u0629 \u0647\u0646\u0627 \u0628\u0645\u062c\u0631\u062f \u062a\u0646\u0627\u0633\u0628 \u0623\u0633\u0637\u0648\u0644\u0643 \u0648\u062a\u0648\u0641\u0631\u0643.",
+  "No matching requests right now": "\u0644\u0627 \u062a\u0648\u062c\u062f \u0637\u0644\u0628\u0627\u062a \u0645\u062a\u0648\u0627\u0641\u0642\u0629 \u062d\u0627\u0644\u064a\u064b\u0627",
+  "Connected live": "\u0645\u062a\u0635\u0644 \u0627\u0644\u0622\u0646", "Auto-refreshing": "\u062a\u062d\u062f\u064a\u062b \u062a\u0644\u0642\u0627\u0626\u064a", "Every 45 seconds": "\u0643\u0644 45 \u062b\u0627\u0646\u064a\u0629",
+  "Select a request to see its route": "\u0627\u062e\u062a\u0631 \u0637\u0644\u0628\u064b\u0627 \u0644\u0639\u0631\u0636 \u0645\u0633\u0627\u0631\u0647", "Open all matching requests": "\u0639\u0631\u0636 \u062c\u0645\u064a\u0639 \u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0645\u062a\u0648\u0627\u0641\u0642\u0629",
+  "SHIPMENT ROUTE": "\u0645\u0633\u0627\u0631 \u0627\u0644\u0634\u062d\u0646\u0629", "Morocco route map": "\u062e\u0631\u064a\u0637\u0629 \u0627\u0644\u0637\u0631\u0642 \u0641\u064a \u0627\u0644\u0645\u063a\u0631\u0628",
+  "Choose a request to display its road route on the map.": "\u0627\u062e\u062a\u0631 \u0637\u0644\u0628\u064b\u0627 \u0644\u0639\u0631\u0636 \u0645\u0633\u0627\u0631\u0647 \u0627\u0644\u0637\u0631\u064a\u0642\u064a \u0639\u0644\u0649 \u0627\u0644\u062e\u0631\u064a\u0637\u0629.",
+  "Selected request": "\u0627\u0644\u0637\u0644\u0628 \u0627\u0644\u0645\u062d\u062f\u062f", "Selected shipment route": "\u0645\u0633\u0627\u0631 \u0627\u0644\u0634\u062d\u0646\u0629 \u0627\u0644\u0645\u062d\u062f\u062f\u0629", "Selected shipment road map": "\u062e\u0631\u064a\u0637\u0629 \u0637\u0631\u064a\u0642 \u0627\u0644\u0634\u062d\u0646\u0629 \u0627\u0644\u0645\u062d\u062f\u062f\u0629",
+  "Loading the road route\u2026": "\u062c\u0627\u0631\u064d \u062a\u062d\u0645\u064a\u0644 \u0645\u0633\u0627\u0631 \u0627\u0644\u0637\u0631\u064a\u0642\u2026", "Road route could not be loaded. Select the request again to retry.": "\u062a\u0639\u0630\u0631 \u062a\u062d\u0645\u064a\u0644 \u0645\u0633\u0627\u0631 \u0627\u0644\u0637\u0631\u064a\u0642. \u0627\u062e\u062a\u0631 \u0627\u0644\u0637\u0644\u0628 \u0645\u062c\u062f\u062f\u064b\u0627 \u0644\u0644\u0645\u062d\u0627\u0648\u0644\u0629.",
+  "Road routing is not configured for this deployment.": "\u062d\u0633\u0627\u0628 \u0645\u0633\u0627\u0631\u0627\u062a \u0627\u0644\u0637\u0631\u0642 \u063a\u064a\u0631 \u0645\u0639\u062f \u0644\u0647\u0630\u0627 \u0627\u0644\u0646\u0634\u0631.", "Select a request to see its road route.": "\u0627\u062e\u062a\u0631 \u0637\u0644\u0628\u064b\u0627 \u0644\u0631\u0624\u064a\u0629 \u0645\u0633\u0627\u0631 \u0627\u0644\u0637\u0631\u064a\u0642.",
+  "ROUTE ANALYSIS": "\u062a\u062d\u0644\u064a\u0644 \u0627\u0644\u0645\u0633\u0627\u0631", "Cargo": "\u0627\u0644\u0628\u0636\u0627\u0639\u0629", "Weight": "\u0627\u0644\u0648\u0632\u0646", "Distance": "\u0627\u0644\u0645\u0633\u0627\u0641\u0629", "Estimated duration": "\u0627\u0644\u0645\u062f\u0629 \u0627\u0644\u0645\u0642\u062f\u0631\u0629",
+  "Compatible truck": "\u0627\u0644\u0634\u0627\u062d\u0646\u0629 \u0627\u0644\u0645\u0646\u0627\u0633\u0628\u0629", "Match pending": "\u062c\u0627\u0631\u064d \u0627\u0644\u0628\u062d\u062b \u0639\u0646 \u062a\u0637\u0627\u0628\u0642", "Planned route segment": "\u0645\u0642\u0637\u0639 \u0627\u0644\u0645\u0633\u0627\u0631 \u0627\u0644\u0645\u062e\u0637\u0637", "Shipper indicative price": "\u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u062a\u0642\u0631\u064a\u0628\u064a \u0644\u0635\u0627\u062d\u0628 \u0627\u0644\u0634\u062d\u0646\u0629", "Make an offer": "\u062a\u0642\u062f\u064a\u0645 \u0639\u0631\u0636",
+  "The road line follows the mapped route. Delivery time is an estimate; trucks are not GPS-tracked live.": "\u064a\u062a\u0628\u0639 \u0627\u0644\u062e\u0637 \u0645\u0633\u0627\u0631 \u0627\u0644\u0637\u0631\u064a\u0642 \u0627\u0644\u0645\u062d\u0633\u0648\u0628. \u0645\u062f\u0629 \u0627\u0644\u062a\u0633\u0644\u064a\u0645 \u062a\u0642\u062f\u064a\u0631\u064a\u0629\u060c \u0648\u0644\u0627 \u064a\u062a\u0645 \u062a\u062a\u0628\u0639 \u0627\u0644\u0634\u0627\u062d\u0646\u0627\u062a \u0645\u0628\u0627\u0634\u0631\u0629 \u0639\u0628\u0631 GPS.",
+  "Delivery timeline": "\u0627\u0644\u062c\u062f\u0648\u0644 \u0627\u0644\u0632\u0645\u0646\u064a \u0644\u0644\u062a\u0633\u0644\u064a\u0645", "Estimated milestones for the selected request. Actual progress starts after a carrier offer is accepted.": "\u0645\u0631\u0627\u062d\u0644 \u062a\u0642\u062f\u064a\u0631\u064a\u0629 \u0644\u0644\u0637\u0644\u0628 \u0627\u0644\u0645\u062d\u062f\u062f. \u064a\u0628\u062f\u0623 \u0627\u0644\u062a\u062a\u0628\u0639 \u0627\u0644\u0641\u0639\u0644\u064a \u0628\u0639\u062f \u0642\u0628\u0648\u0644 \u0639\u0631\u0636 \u0627\u0644\u0646\u0627\u0642\u0644.",
+  "Estimated delivery timeline": "\u0627\u0644\u062c\u062f\u0648\u0644 \u0627\u0644\u0632\u0645\u0646\u064a \u0627\u0644\u062a\u0642\u062f\u064a\u0631\u064a \u0644\u0644\u062a\u0633\u0644\u064a\u0645", "Request available": "\u0627\u0644\u0637\u0644\u0628 \u0645\u062a\u0627\u062d", "Pickup planned": "\u0645\u0648\u0639\u062f \u0627\u0644\u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0645\u062e\u0637\u0637", "On the road": "\u0641\u064a \u0627\u0644\u0637\u0631\u064a\u0642",
+  "Calculating route duration\u2026": "\u062c\u0627\u0631\u064d \u062d\u0633\u0627\u0628 \u0645\u062f\u0629 \u0627\u0644\u0645\u0633\u0627\u0631\u2026", "Duration unavailable": "\u0627\u0644\u0645\u062f\u0629 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d\u0629", "Delivery estimate": "\u0627\u0644\u0648\u0635\u0648\u0644 \u0627\u0644\u0645\u0642\u062f\u0631", "Estimate pending": "\u0627\u0644\u062a\u0642\u062f\u064a\u0631 \u0642\u064a\u062f \u0627\u0644\u0627\u0646\u062a\u0638\u0627\u0631",
+  "Estimates use the current route and traffic data. Conditions can change before the pickup date.": "\u062a\u0639\u062a\u0645\u062f \u0627\u0644\u062a\u0642\u062f\u064a\u0631\u0627\u062a \u0639\u0644\u0649 \u0627\u0644\u0645\u0633\u0627\u0631 \u0648\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u062d\u0631\u0643\u0629 \u0627\u0644\u062d\u0627\u0644\u064a\u0629. \u0642\u062f \u062a\u062a\u063a\u064a\u0631 \u0627\u0644\u0638\u0631\u0648\u0641 \u0642\u0628\u0644 \u0645\u0648\u0639\u062f \u0627\u0644\u062a\u062d\u0645\u064a\u0644.",
+  "Select a request": "\u0627\u062e\u062a\u0631 \u0637\u0644\u0628\u064b\u0627", "Select a live shipment request to see its pickup, route duration and estimated delivery.": "\u0627\u062e\u062a\u0631 \u0637\u0644\u0628 \u0634\u062d\u0646 \u0645\u062a\u0627\u062d\u064b\u0627 \u0644\u0631\u0624\u064a\u0629 \u0645\u0648\u0639\u062f \u0627\u0644\u062a\u062d\u0645\u064a\u0644 \u0648\u0645\u062f\u0629 \u0627\u0644\u0645\u0633\u0627\u0631 \u0648\u0627\u0644\u0648\u0635\u0648\u0644 \u0627\u0644\u0645\u0642\u062f\u0631.",
+  "Select a compatible request to inspect its cargo, truck match, distance and duration.": "\u0627\u062e\u062a\u0631 \u0637\u0644\u0628\u064b\u0627 \u0645\u062a\u0648\u0627\u0641\u0642\u064b\u0627 \u0644\u0645\u0639\u0631\u0641\u0629 \u0627\u0644\u0628\u0636\u0627\u0639\u0629 \u0648\u0627\u0644\u0634\u0627\u062d\u0646\u0629 \u0648\u0627\u0644\u0645\u0633\u0627\u0641\u0629 \u0648\u0627\u0644\u0645\u062f\u0629.",
+  "Calculating\u2026": "\u062c\u0627\u0631\u064d \u0627\u0644\u062d\u0633\u0627\u0628\u2026", "Unavailable": "\u063a\u064a\u0631 \u0645\u062a\u0627\u062d",
+};
+
+const frenchInterpolatedTranslations = makeInterpolatedTranslations({ ...french, ...workspaceFrench, ...reviewFrench, ...carrierOverviewFrench });
+const arabicInterpolatedTranslations = makeInterpolatedTranslations({ ...arabic, ...reviewArabic, ...groupageArabic, ...carrierOverviewArabic });
 
 export function t(source: string, values?: Record<string, string | number>, languageOverride?: Language) {
   const language = languageOverride ?? activeLanguage();
   let translated = language === "fr"
-    ? reviewFrench[source] ?? workspaceFrench[source] ?? french[source] ?? source
+    ? carrierOverviewFrench[source] ?? reviewFrench[source] ?? workspaceFrench[source] ?? french[source] ?? source
     : language === "ar"
-      ? groupageArabic[source] ?? reviewArabic[source] ?? arabic[source] ?? workspaceFrench[source] ?? french[source] ?? source
+      ? carrierOverviewArabic[source] ?? groupageArabic[source] ?? reviewArabic[source] ?? arabic[source] ?? workspaceFrench[source] ?? french[source] ?? source
       : source;
   if (language === "fr" && translated === source) {
     for (const item of frenchInterpolatedTranslations) {
