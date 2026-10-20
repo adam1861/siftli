@@ -14,7 +14,7 @@ import { LanguageToggle, currentLocale, t, useLanguage } from "@/lib/language";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { fetchAdmTollQuote } from "@/lib/adm-tolls";
 import { calculateTransportPrice, canonicalCity, cityNames, defaultPricingParameters, sanitizePricingParameters, type AdmTollQuote, type PricingParameters } from "@/lib/pricing";
-import { fetchRouteEstimate, useRouteEstimate } from "@/lib/route-estimates";
+import { fetchRouteEstimate, formatRouteDuration, useRouteEstimate } from "@/lib/route-estimates";
 import {
   carrierDocumentDetailLabel, carrierDocumentNeedsDriver, carrierDocumentNeedsIssueDate, missingCarrierDocumentRequirements,
   carrierDocumentNeedsTruck, carrierDocumentTypeLabel, carrierDocumentTypes,
@@ -407,7 +407,8 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
 
   const myShipments = useMemo(() => role === "shipper" ? shipments.filter((shipment) => shipment.shipper_id === profile?.id) : shipments, [role, shipments, profile?.id]);
   const myOffers = useMemo(() => role === "carrier" ? offers.filter((offer) => offer.carrier_id === profile?.id) : offers, [role, offers, profile?.id]);
-  const pendingOffers = offers.filter((offer) => offer.status === "pending");
+  const pendingOffers = offers.filter((offer) => offer.status === "pending"
+    && myShipments.some((shipment) => shipment.id === offer.shipment_id && shipment.status === "requested"));
   const completedBookings = bookings.filter((booking) => booking.status === "delivered");
   const activeBookings = bookings.filter((booking) => booking.status === "confirmed" || booking.status === "in_transit");
   const pendingCarriers = carrierProfiles.filter((carrier) => carrier.verification_status === "pending");
@@ -898,9 +899,15 @@ function ShipperPages(props: {
   onSaveProfile: (event: FormEvent<HTMLFormElement>) => void; profileSaved: boolean;
 }) {
   const { activePage, shipments, offers, bookings, profile } = props;
-  const pending = offers.filter((offer) => offer.status === "pending");
+  const paymentPendingBookings = bookings.filter((booking) => booking.status === "payment_pending");
+  const selectedOfferIds = new Set(paymentPendingBookings.map((booking) => booking.offer_id));
+  const activeShipmentIds = new Set(shipments.filter((shipment) => shipment.status === "requested").map((shipment) => shipment.id));
+  const openOffers = offers.filter((offer) => activeShipmentIds.has(offer.shipment_id)
+    && (offer.status === "pending" || offer.status === "countered")
+    && !selectedOfferIds.has(offer.id));
+  const pendingOfferCount = openOffers.filter((offer) => offer.status === "pending").length;
   const confirmed = bookings.filter((booking) => booking.status === "confirmed" || booking.status === "in_transit");
-  const selectedBooking = bookings.find((booking) => booking.status === "payment_pending") ?? null;
+  const hasPendingPayment = paymentPendingBookings.length > 0;
   return <>
     {activePage === "reviews" && <>
       <PageTitle kicker="SHIPPER WORKSPACE" title="Reviews" description="Rate carriers after delivery and see feedback on your company." />
@@ -912,11 +919,41 @@ function ShipperPages(props: {
     </>}
     {activePage === "shipments" && <>
       <PageTitle kicker="SHIPPER WORKSPACE" title={t("Good to see you, {name}", { name: profile.full_name || profile.company_name })} description="Create shipment requests, review carrier offers and track confirmed trips." action={<Button onClick={() => props.onNavigate("overview")}><Plus size={16} />{t("New shipment")}</Button>} />
-      <div className="metrics-grid"><Metric label="Open shipments" value={shipments.filter((item) => item.status === "requested").length} detail="Waiting for carrier offers" icon={Package} /><Metric label="Offers to review" value={pending.length} detail="Carrier quotes needing a decision" icon={FileText} /><Metric label="Confirmed trips" value={confirmed.length} detail="Bookings linked to your company" icon={Truck} /><Metric label="Completed freight" value={`${bookings.filter((item) => item.status === "delivered").reduce((sum, item) => sum + item.accepted_price_mad, 0).toLocaleString(currentLocale())} MAD`} detail="Delivered booking value" icon={Wallet} /></div>
+      <div className="metrics-grid"><Metric label="Open shipments" value={shipments.filter((item) => item.status === "requested").length} detail="Waiting for carrier offers" icon={Package} /><Metric label="Offers to review" value={pendingOfferCount} detail="Carrier quotes needing a decision" icon={FileText} /><Metric label="Confirmed trips" value={confirmed.length} detail="Bookings linked to your company" icon={Truck} /><Metric label="Completed freight" value={`${bookings.filter((item) => item.status === "delivered").reduce((sum, item) => sum + item.accepted_price_mad, 0).toLocaleString(currentLocale())} MAD`} detail="Delivered booking value" icon={Wallet} /></div>
       <section className="panel functional-panel"><PanelHeader title="Your shipments" description="Search your requests, check carrier responses and follow each trip." /><ShipmentToolbar query={props.query} setQuery={props.setQuery} status={props.statusFilter} setStatus={props.setStatusFilter} /><ShipmentTable shipments={props.filteredShipments} showCompany={false} /><div className="functional-panel-foot"><span>{props.filteredShipments.length} {t("shipments shown")}</span><button type="button" onClick={() => props.onNavigate("overview")}>{t("Create shipment")} <ArrowRight size={13} /></button></div></section>
     </>}
-    {activePage === "offers" && <><PageTitle kicker="SHIPPER WORKSPACE" title="Carrier offers" description="Compare quotes from verified carriers and accept, decline or counter." /><section className="panel functional-panel"><PanelHeader title="Offers for your shipments" description={`${pending.length} ${t("pending carrier offers")}`} action={<span className="count-badge">{pending.length}</span>} />{selectedBooking && <div className="functional-note">{t("One offer is selected and awaiting payment. Other carriers can still send offers; pay or change this selection before choosing a different one.")}</div>}{offers.length ? <div className="functional-list">{offers.map((offer) => <article className="functional-card" key={offer.id}><div className="functional-card-main"><strong>{offer.carrier?.company_name || t("Carrier")}</strong><RatingSummaryBadge profileId={offer.carrier_id} summaries={props.ratingSummaries} /><span>{shipmentRouteLabel(offer.shipment)}</span><small>{shipmentDetailsLabel(offer.shipment)} · {offer.truck?.label ?? t("Truck unavailable")} · {offer.shipment ? shipmentFrequencyLabel(offer.shipment.frequency, offer.shipment.frequency_days) : t("Schedule unavailable")}</small>{offer.trip_id && <small className="groupage-status">{t("Planned truck segment")}: {bookingSegmentLabel(offer.trip?.stop_cities, offer.pickup_stop_index, offer.delivery_stop_index)}</small>}<StatusTag value={selectedBooking?.offer_id === offer.id ? "payment_pending" : offer.status} />{offer.note && <p>{offer.note}</p>}</div><div className="functional-card-price"><strong>{(offer.counter_price_mad ?? offer.offered_price_mad).toLocaleString(currentLocale())} <small>MAD</small></strong>{offer.status === "pending" && <div className="functional-actions"><Button disabled={props.busy || Boolean(selectedBooking)} onClick={() => props.onRespond(offer, "accept")}>{t("Choose and pay")}</Button><Button variant="secondary" disabled={props.busy} onClick={() => { props.setCounterTarget(props.counterTarget === offer.id ? null : offer.id); props.setCounterPrice(String(offer.offered_price_mad)); }}>{t("Counter")}</Button><button className="text-action text-action-danger" disabled={props.busy} onClick={() => props.onRespond(offer, "decline")}>{t("Decline")}</button></div>}{props.counterTarget === offer.id && <form className="functional-counter" onSubmit={(event) => { event.preventDefault(); props.onRespond(offer, "counter"); }}><label>{t("Your counter price (MAD)")}<input type="number" min="1" required value={props.counterPrice} onChange={(event) => props.setCounterPrice(event.target.value)} /></label><Button disabled={props.busy}>{t("Send counter")}</Button></form>}</div></article>)}</div> : <EmptyState title="No carrier offers yet" detail="When a carrier responds to one of your shipment requests, the offer will appear here." />}</section></>}
-    {activePage === "offers" && <section className="panel functional-panel"><PanelHeader title="Selected offer and bookings" description="Pay the selected carrier offer securely through ChariPay. The request stays open until payment is confirmed." />{props.bookings.length ? <div className="functional-list">{props.bookings.filter((booking) => booking.status !== "cancelled").map((booking) => <BookingPaymentCard key={booking.id} booking={booking} payment={props.bookingPayments.find((payment) => payment.booking_id === booking.id)} onPay={() => props.onStartPayment(booking)} onCancel={() => props.onCancelSelection(booking)} busy={props.busy} />)}</div> : <EmptyState title="No confirmed bookings yet" detail="Your confirmed carrier bookings will appear here." />}<div className="functional-note"><CreditCard size={15} />{t("Carrier payouts are handled separately by Siftli during the MVP.")}</div></section>}
+    {activePage === "offers" && <>
+      <PageTitle kicker="SHIPPER WORKSPACE" title="Carrier offers" description="Compare quotes from verified carriers and accept, decline or counter." />
+      <section className="panel functional-panel">
+        <PanelHeader title="Selected offers awaiting payment" description="Pay the selected carrier offer securely through ChariPay. The request stays open until payment is confirmed." />
+        {paymentPendingBookings.length ? <div className="functional-list">{paymentPendingBookings.map((booking) => <BookingPaymentCard key={booking.id} booking={booking} payment={props.bookingPayments.find((payment) => payment.booking_id === booking.id)} onPay={() => props.onStartPayment(booking)} onCancel={() => props.onCancelSelection(booking)} busy={props.busy} />)}</div> : <EmptyState title="No offers selected for payment" detail="Offers you select will appear here until payment is confirmed." />}
+      </section>
+      <section className="panel functional-panel">
+        <PanelHeader title="Offers for your shipments" description={`${pendingOfferCount} ${t("pending carrier offers")}`} action={<span className="count-badge">{pendingOfferCount}</span>} />
+        {openOffers.length ? <div className="functional-list">{openOffers.map((offer) => <article className="functional-card" key={offer.id}>
+          <div className="functional-card-main">
+            <strong>{offer.carrier?.company_name || t("Carrier")}</strong>
+            <span>{shipmentRouteLabel(offer.shipment)}</span>
+            <small>{shipmentDetailsLabel(offer.shipment)} · {offer.truck?.label ?? t("Truck unavailable")} · {offer.shipment ? shipmentFrequencyLabel(offer.shipment.frequency, offer.shipment.frequency_days) : t("Schedule unavailable")}</small>
+            {offer.trip_id && <small className="groupage-status">{t("Planned truck segment")}: {bookingSegmentLabel(offer.trip?.stop_cities, offer.pickup_stop_index, offer.delivery_stop_index)}</small>}
+            <StatusTag value={offer.status} />
+            {offer.note && <p>{offer.note}</p>}
+          </div>
+          <div className="functional-card-price">
+            <strong>{(offer.counter_price_mad ?? offer.offered_price_mad).toLocaleString(currentLocale())} <small>MAD</small></strong>
+            {offer.status === "pending" && <div className="functional-actions">
+              <Button disabled={props.busy || hasPendingPayment} onClick={() => props.onRespond(offer, "accept")}>{t("Choose and pay")}</Button>
+              <Button variant="secondary" disabled={props.busy} onClick={() => { props.setCounterTarget(props.counterTarget === offer.id ? null : offer.id); props.setCounterPrice(String(offer.offered_price_mad)); }}>{t("Counter")}</Button>
+              <button className="text-action text-action-danger" disabled={props.busy} onClick={() => props.onRespond(offer, "decline")}>{t("Decline")}</button>
+            </div>}
+            {props.counterTarget === offer.id && <form className="functional-counter" onSubmit={(event) => { event.preventDefault(); props.onRespond(offer, "counter"); }}>
+              <label>{t("Your counter price (MAD)")}<input type="number" min="1" required value={props.counterPrice} onChange={(event) => props.setCounterPrice(event.target.value)} /></label>
+              <Button disabled={props.busy}>{t("Send counter")}</Button>
+            </form>}
+          </div>
+        </article>)}</div> : <EmptyState title="No offers on active requests" detail="Offers will appear here when a carrier responds to a request that is still open." />}
+      </section>
+    </>}
     {activePage === "profile" && <><PageTitle kicker="SHIPPER WORKSPACE" title="Company profile" description="Update the contact details for your shipper account." /><form className="panel functional-panel functional-profile-form" onSubmit={props.onSaveProfile}><PanelHeader title="Account details" description="Changes are saved to your Supabase profile." /><ProfileForm profile={profile} /><div className="functional-save-row"><Button disabled={props.busy}>{t("Save profile")}</Button>{props.profileSaved && <span>{t("Profile saved")}</span>}</div></form></>}
   </>;
 }
@@ -1208,7 +1245,7 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
       <div className="shipper-request-summary-header">
         <span>{t("Itinerary")}</span>
         <strong>{t(origin)} <ArrowRight size={19} aria-hidden="true" /> {t(destination)}</strong>
-        <small>{routeState.route ? `${routeState.route.distanceKm} ${t("km")} · ${routeState.route.durationHours.toLocaleString(currentLocale(), { maximumFractionDigits: 1 })} ${t("estimated hours")} · ` : ""}{dateLabel(pickupDate)}</small>
+        <small>{routeState.route ? `${routeState.route.distanceKm} ${t("km")} · ${t("Estimated duration: {duration}", { duration: formatRouteDuration(routeState.route.durationHours, currentLocale()) })} · ` : ""}{dateLabel(pickupDate)}</small>
       </div>
       <div className="shipper-request-summary-content">
         {estimate ? <>
