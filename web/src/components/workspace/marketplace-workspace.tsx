@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import Image from "next/image";
 import {
-  ArrowRight, BadgeCheck, Box, Building2, CalendarDays, CalendarClock, Check, ChevronDown, CircleHelp, CreditCard,
-  FileCheck2, FileText, Fuel, RefreshCw, LayoutDashboard, MapPin, Package, Plus, Route, ShieldCheck, Snowflake,
+  ArrowRight, BadgeCheck, Building2, CalendarDays, CalendarClock, Check, ChevronDown, CircleHelp, CreditCard,
+  FileCheck2, FileText, Fuel, RefreshCw, LayoutDashboard, MapPin, Package, Plus, Route, ShieldCheck,
   Star, Truck, UserRound, Wallet, X,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/account-roles";
@@ -169,7 +170,7 @@ const demoDocumentPreviews: Record<string, string> = {
   "cnss.pdf": "other",
 };
 
-const truckTypes = ["Flatbed", "Curtainsider", "Box truck", "Refrigerated"] as const;
+const truckTypes = ["Refrigerated", "Curtainsider", "Container truck", "Tanker truck"] as const;
 const cargoTypes = ["Steel & metal", "Construction materials", "General cargo", "Wood & furniture", "Food & produce", "Refrigerated goods"] as const;
 const shipmentStatuses = ["requested", "accepted", "in_transit", "delivered", "cancelled"] as const;
 const carrierDocumentRequirementNotes = [
@@ -267,7 +268,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   const [quoteOrigin, setQuoteOrigin] = useState("Casablanca");
   const [quoteDestination, setQuoteDestination] = useState("Marrakech");
   const [quoteWeight, setQuoteWeight] = useState("18.5");
-  const [quoteTruckType, setQuoteTruckType] = useState<(typeof truckTypes)[number]>("Flatbed");
+  const [quoteTruckType, setQuoteTruckType] = useState<(typeof truckTypes)[number]>("Container truck");
   const [quoteAdmClass, setQuoteAdmClass] = useState("3");
   const [quoteAdmToll, setQuoteAdmToll] = useState<AdmTollQuote | null>(null);
   const [quoteAdmTollLoading, setQuoteAdmTollLoading] = useState(false);
@@ -631,7 +632,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     setBusy(true);
     const { error } = await createClient().from("trucks").insert({
       carrier_id: profile?.id, label: String(values.get("label") ?? "").trim(),
-      vehicle_type: String(values.get("vehicleType") ?? "Flatbed"),
+      vehicle_type: String(values.get("vehicleType") ?? "Container truck"),
       adm_class: Number(values.get("admClass")),
       capacity_tonnes: Number(values.get("capacity") ?? 0), home_city: String(values.get("homeCity") ?? "").trim(),
       destination_cities: destinations, cargo_types: cargo,
@@ -1085,7 +1086,7 @@ function AdminPages(props: {
     {activePage === "carriers" && <><PageTitle kicker="SIFTLI OPERATIONS" title="Carrier verification" description="Review private documents and approve or reject carrier profiles." /><section className="panel functional-panel"><PanelHeader title="All carrier accounts" description={`${carriers.length} ${t("registered carrier profiles")}`} />{carriers.length ? <CarrierReviewList carriers={carriers} trucks={trucks} documents={documents} onReview={props.onReviewCarrier} onOpenDocument={props.onOpenDocument} onReviewDocument={props.onReviewDocument} busy={props.busy} /> : <EmptyState title="No carriers registered" detail="Carrier signups create a pending profile here." />}</section></>}
     {activePage === "operations" && <><PageTitle kicker="SIFTLI OPERATIONS" title="Shipments and offers" description="Monitor active requests, bookings and delivery status across the marketplace." /><section className="panel functional-panel"><PanelHeader title="Shipment queue" description={`${shipments.length} ${t("shipment requests in Supabase")}`} /><div className="shipment-table-wrap"><table className="shipment-table"><thead><tr><th>{t("SHIPMENT")}</th><th>{t("ROUTE")}</th><th>{t("CARGO")}</th><th>{t("COMPANY")}</th><th>{t("STATUS")}</th><th>{t("OFFERS")}</th><th>{t("PRICE")}</th><th>{t("Update")}</th></tr></thead><tbody>{shipments.map((shipment) => <tr key={shipment.id}><td><strong className="shipment-id">{shipmentReference(shipment.id)}</strong><span className="shipment-cargo">{dateLabel(shipment.pickup_date)}</span><small className="shipment-cadence">{shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</small></td><td><span className="table-route">{t(shipment.origin)}<ArrowRight size={12} />{t(shipment.destination)}</span></td><td>{t(shipment.cargo_type)} · {shipment.weight_tonnes} {t("t")}</td><td>{shipment.shipper?.company_name ?? t("Shipper")}</td><td><StatusTag value={shipment.status} /></td><td>{offers.filter((offer) => offer.shipment_id === shipment.id).length}</td><td>{shipment.indicative_price_mad.toLocaleString(currentLocale())} {t("MAD")}</td><td><select aria-label={t("Update shipment status")} value={shipment.status} onChange={(event) => props.onUpdateShipment(shipment, event.target.value)}>{adminStatusesFor(shipment).map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></td></tr>)}</tbody></table>{!shipments.length && <EmptyState title="No shipment requests yet" detail="New requests appear when a shipper submits one." />}</div></section><section className="panel functional-panel"><PanelHeader title="Recent carrier offers" description={`${offers.length} ${t("submitted offer records")}`} />{offers.length ? <div className="functional-list">{offers.map((offer) => <article key={offer.id} className="functional-card"><div className="functional-card-main"><strong>{offer.carrier?.company_name ?? t("Carrier")}</strong><span>{shipmentRouteLabel(offer.shipment)} · {offer.truck?.label ?? t("Truck unavailable")}</span><StatusTag value={offer.status} /></div><strong className="functional-money">{offer.offered_price_mad.toLocaleString(currentLocale())} {t("MAD")}</strong></article>)}</div> : <EmptyState title="No offers yet" detail="Carrier quotes will appear here as they are submitted." />}</section></>}
     {activePage === "pricing" && <><PageTitle kicker="SIFTLI OPERATIONS" title="Pricing model" description="Edit the assumptions used by public search, shipper quotes and carrier load estimates." /><form className="panel functional-panel" onSubmit={props.onSavePricing}><PanelHeader title="Cost inputs" description="Changes apply to future estimates and shipment requests." /><div className="functional-pricing-grid">{[
-      ["diesel_price_mad", "Diesel price (MAD/L)"], ["flatbed_consumption_l_per_100km", "Flatbed fuel (L/100 km)"], ["curtainsider_consumption_l_per_100km", "Curtainsider fuel (L/100 km)"], ["box_truck_consumption_l_per_100km", "Box truck fuel (L/100 km)"], ["refrigerated_consumption_l_per_100km", "Refrigerated fuel (L/100 km)"], ["driver_cost_per_hour_mad", "Driver cost (MAD/hour)"], ["vehicle_cost_per_km_mad", "Vehicle cost (MAD/km)"], ["loading_cost_mad", "Loading cost (MAD/trip)"], ["carrier_margin_percent", "Carrier margin (%)"], ["platform_fee_percent", "Platform fee (%)"],
+      ["diesel_price_mad", "Diesel price (MAD/L)"], ["flatbed_consumption_l_per_100km", "Container truck fuel (L/100 km)"], ["curtainsider_consumption_l_per_100km", "Curtainsider fuel (L/100 km)"], ["box_truck_consumption_l_per_100km", "Tanker truck fuel (L/100 km)"], ["refrigerated_consumption_l_per_100km", "Refrigerated fuel (L/100 km)"], ["driver_cost_per_hour_mad", "Driver cost (MAD/hour)"], ["vehicle_cost_per_km_mad", "Vehicle cost (MAD/km)"], ["loading_cost_mad", "Loading cost (MAD/trip)"], ["carrier_margin_percent", "Carrier margin (%)"], ["platform_fee_percent", "Platform fee (%)"],
     ].map(([key, label]) => <label key={key}>{t(label)}<input type="number" step="0.01" min="0" required value={props.pricingDraft[key] ?? String(pricing[key as keyof PricingParameters] ?? "")} onChange={(event) => props.setPricingDraft({ ...props.pricingDraft, [key]: event.target.value })} /></label>)}</div><div className="functional-note"><ShieldCheck size={15} />{t("Toll costs now come from the ADM gate tariff grid by vehicle class. The old per-kilometre reserve is no longer used.")}</div><div className="functional-note"><Fuel size={15} /><div><strong>{t("Daily fuel price check")}</strong><br />{t("Siftli checks the source daily; the publication date shows when its price was last updated.")}<br />{t(pricing.diesel_price_sync_status === "error" ? "Fuel source check failed; the last saved price is kept." : pricing.diesel_price_sync_status === "manual" ? "The diesel price was entered manually; daily source checks continue." : pricing.diesel_price_sync_status === "fresh" ? "Source check succeeded." : "Waiting for the first source check")}<br />{t("Last check")}: {pricing.diesel_price_last_checked_at ? new Date(pricing.diesel_price_last_checked_at).toLocaleString(currentLocale()) : "—"}{pricing.diesel_price_data_as_of && <> · {t("Data as of")} {new Date(pricing.diesel_price_data_as_of).toLocaleDateString(currentLocale())}</>}{pricing.diesel_price_source && <> · {pricing.diesel_price_source_url ? <a href={pricing.diesel_price_source_url} target="_blank" rel="noreferrer">{pricing.diesel_price_source}</a> : pricing.diesel_price_source}</>}</div></div><div className="functional-note"><CircleHelp size={15} />{t("TomTom calculates commercial truck routes using road restrictions and current traffic. Route details may differ when a carrier vehicle has other dimensions.")}</div><Button disabled={props.busy}>{t("Save pricing parameters")}</Button><p className="functional-updated">{pricing.updated_at ? `${t("Last updated")} ${new Date(pricing.updated_at).toLocaleString(currentLocale())}` : ""}</p></form></>}
   </>;
 }
@@ -1125,12 +1126,11 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
   const frequencyError = shipmentFrequencyError(frequency, frequencyDays);
   const usesWeekdays = frequency === "weekly" || frequency === "custom";
   const fuelPrice = Number(pricing.diesel_price_mad).toLocaleString(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const truckOptions: { value: (typeof truckTypes)[number] | "Any compatible truck"; icon: typeof Package; consumption?: number; detail?: string }[] = [
-    { value: "Any compatible truck" as const, icon: Package, detail: t("Flatbed reference · {litres} L/100 km", { litres: pricing.flatbed_consumption_l_per_100km }) },
-    { value: "Flatbed" as const, icon: Truck, consumption: pricing.flatbed_consumption_l_per_100km },
-    { value: "Curtainsider" as const, icon: Truck, consumption: pricing.curtainsider_consumption_l_per_100km },
-    { value: "Box truck" as const, icon: Box, consumption: pricing.box_truck_consumption_l_per_100km },
-    { value: "Refrigerated" as const, icon: Snowflake, consumption: pricing.refrigerated_consumption_l_per_100km },
+  const truckOptions: { value: (typeof truckTypes)[number]; image: string; consumption: number }[] = [
+    { value: "Refrigerated", image: "/vehicles/refrigerated.webp", consumption: pricing.refrigerated_consumption_l_per_100km },
+    { value: "Curtainsider", image: "/vehicles/curtainsider.webp", consumption: pricing.curtainsider_consumption_l_per_100km },
+    { value: "Container truck", image: "/vehicles/container-truck.webp", consumption: pricing.flatbed_consumption_l_per_100km },
+    { value: "Tanker truck", image: "/vehicles/tanker-truck.webp", consumption: pricing.box_truck_consumption_l_per_100km },
   ];
   function toggleFrequencyDay(day: number) {
     setFrequencyDays((selected) => selected.includes(day) ? selected.filter((item) => item !== day) : [...selected, day].sort((first, second) => first - second));
@@ -1162,13 +1162,19 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
       <fieldset className="shipper-truck-picker">
         <legend>{t("Truck type")}</legend>
         <div className="shipper-truck-options">
-          {truckOptions.map(({ value, icon: Icon, consumption, detail }) => <label className={`shipper-truck-option ${vehicleType === value ? "is-selected" : ""}`} key={value}>
+          {truckOptions.map(({ value, image, consumption }) => <label className={`shipper-truck-option ${vehicleType === value ? "is-selected" : ""}`} key={value}>
             <input type="radio" name="vehicleType" value={value} checked={vehicleType === value} onChange={() => setVehicleType(value)} />
-            <span className="shipper-truck-option-icon"><Icon size={22} strokeWidth={1.8} /></span>
-            <span className="shipper-truck-option-copy"><strong>{t(value)}</strong><small>{consumption === undefined ? detail : t("Estimated consumption · {litres} L/100 km", { litres: consumption })}</small></span>
+            <Image className="shipper-truck-option-image" src={image} alt="" width={240} height={120} sizes="(max-width: 600px) 100vw, (max-width: 1120px) 45vw, 22vw" />
+            <span className="shipper-truck-option-copy"><strong>{t(value)}</strong><small>{t("Estimated consumption · {litres} L/100 km", { litres: consumption })}</small></span>
             {vehicleType === value && <Check className="shipper-truck-selected" size={18} aria-hidden="true" />}
           </label>)}
         </div>
+        <label className={`shipper-truck-any-option ${vehicleType === "Any compatible truck" ? "is-selected" : ""}`}>
+          <input type="radio" name="vehicleType" value="Any compatible truck" checked={vehicleType === "Any compatible truck"} onChange={() => setVehicleType("Any compatible truck")} />
+          <Package size={17} aria-hidden="true" />
+          <span>{t("Any compatible truck")}</span>
+          <small>{t("Container truck reference · {litres} L/100 km", { litres: pricing.flatbed_consumption_l_per_100km })}</small>
+        </label>
       </fieldset>
       <div className="shipper-load-fields">
         <label>{t("Cargo type")}<select name="cargo" value={cargo} onChange={(event) => setCargo(event.target.value as (typeof cargoTypes)[number])}>{cargoTypes.map((item) => <option key={item} value={item}>{t(item)}</option>)}</select></label>

@@ -62,13 +62,13 @@ begin
     id, carrier_id, label, vehicle_type, capacity_tonnes, home_city,
     destination_cities, cargo_types, available_from, is_available
   ) values
-    (v_truck_flatbed, v_carrier, 'Volvo FH 460 · T-101', 'Flatbed', 32, 'Casablanca', array['Marrakech','Rabat','Fes'], array['Steel & metal','Construction materials','General cargo'], current_date - 20, true),
+    (v_truck_flatbed, v_carrier, 'Volvo FH 460 · T-101', 'Container truck', 32, 'Casablanca', array['Marrakech','Rabat','Fes'], array['Steel & metal','Construction materials','General cargo'], current_date - 20, true),
     (v_truck_curtainsider, v_carrier, 'Mercedes Actros · T-202', 'Curtainsider', 20, 'Tangier', array['Rabat','Casablanca','Agadir'], array['Construction materials','General cargo'], current_date - 14, true),
     (v_truck_refrigerated, v_carrier, 'Scania P410 Frigo · T-303', 'Refrigerated', 12, 'Agadir', array['Casablanca','Marrakech'], array['Food & produce','Refrigerated goods'], current_date - 10, true),
-    (v_truck_box, v_carrier, 'Iveco Eurocargo · T-404', 'Box truck', 8, 'Fes', array['Casablanca','Rabat','Meknes'], array['Wood & furniture','General cargo'], current_date - 8, true),
+    (v_truck_box, v_carrier, 'Iveco Eurocargo · T-404', 'Tanker truck', 8, 'Fes', array['Casablanca','Rabat','Meknes'], array['Wood & furniture','General cargo'], current_date - 8, true),
     (v_truck_marrakech, v_carrier, 'Renault Trucks T · T-505', 'Curtainsider', 22, 'Marrakech', array['Tangier','Rabat','Casablanca'], array['General cargo','Construction materials'], current_date - 5, true),
-    (v_truck_rabat, v_carrier, 'MAN TGL · T-606', 'Box truck', 5, 'Rabat', array['Fes','Casablanca','Kenitra'], array['Wood & furniture','General cargo'], current_date - 3, true),
-    (v_truck_paused, v_carrier, 'DAF CF · T-707', 'Flatbed', 18, 'Kenitra', array['Casablanca','Fes'], array['Steel & metal','General cargo'], current_date + 7, false)
+    (v_truck_rabat, v_carrier, 'MAN TGL · T-606', 'Tanker truck', 5, 'Rabat', array['Fes','Casablanca','Kenitra'], array['Wood & furniture','General cargo'], current_date - 3, true),
+    (v_truck_paused, v_carrier, 'DAF CF · T-707', 'Container truck', 18, 'Kenitra', array['Casablanca','Fes'], array['Steel & metal','General cargo'], current_date + 7, false)
   on conflict (id) do update set
     carrier_id = excluded.carrier_id,
     label = excluded.label,
@@ -87,16 +87,16 @@ begin
     indicative_price_mad, status, target_carrier_id, target_truck_id,
     distance_km, created_at, updated_at
   ) values
-    (v_s1, v_shipper, 'Casablanca', 'Marrakech', 33.5731, -7.5898, 'Steel & metal', current_date + 2, 18.50, 'Flatbed', null, null, null, 4380, 'requested', null, null, 243, now() - interval '1 hour', now()),
+    (v_s1, v_shipper, 'Casablanca', 'Marrakech', 33.5731, -7.5898, 'Steel & metal', current_date + 2, 18.50, 'Container truck', null, null, null, 4380, 'requested', null, null, 243, now() - interval '1 hour', now()),
     (v_s2, v_shipper, 'Tangier', 'Rabat', 35.7595, -5.8340, 'Construction materials', current_date + 4, 12.00, 'Curtainsider', null, null, null, 3920, 'requested', null, null, 250, now() - interval '2 hours', now()),
     (v_s3, v_shipper, 'Agadir', 'Casablanca', 30.4278, -9.5981, 'Food & produce', current_date + 5, 8.00, 'Refrigerated', null, null, null, 4960, 'requested', null, null, 466, now() - interval '3 hours', now()),
-    (v_s4, v_shipper, 'Fes', 'Casablanca', 34.0181, -5.0078, 'Wood & furniture', current_date + 3, 4.80, 'Box truck', null, null, null, 2860, 'requested', null, null, 292, now() - interval '4 hours', now()),
-    (v_s5, v_shipper, 'Casablanca', 'Rabat', 33.5731, -7.5898, 'Steel & metal', current_date + 1, 20.00, 'Flatbed', v_truck_flatbed::text, 'Atlas Transport Demo', 'Volvo FH 460 · T-101', 3650, 'accepted', v_carrier, v_truck_flatbed, 87, now() - interval '2 days', now()),
+    (v_s4, v_shipper, 'Fes', 'Casablanca', 34.0181, -5.0078, 'Wood & furniture', current_date + 3, 4.80, 'Tanker truck', null, null, null, 2860, 'requested', null, null, 292, now() - interval '4 hours', now()),
+    (v_s5, v_shipper, 'Casablanca', 'Rabat', 33.5731, -7.5898, 'Steel & metal', current_date + 1, 20.00, 'Container truck', v_truck_flatbed::text, 'Atlas Transport Demo', 'Volvo FH 460 · T-101', 3650, 'accepted', v_carrier, v_truck_flatbed, 87, now() - interval '2 days', now()),
     (v_s6, v_shipper, 'Marrakech', 'Tangier', 31.6295, -7.9811, 'General cargo', current_date - 1, 10.00, 'Curtainsider', v_truck_marrakech::text, 'Atlas Transport Demo', 'Renault Trucks T · T-505', 6220, 'in_transit', v_carrier, v_truck_marrakech, 580, now() - interval '4 days', now()),
-    (v_s7, v_shipper, 'Rabat', 'Fes', 34.0209, -6.8416, 'Wood & furniture', current_date - 7, 4.00, 'Box truck', v_truck_rabat::text, 'Atlas Transport Demo', 'MAN TGL · T-606', 3140, 'delivered', v_carrier, v_truck_rabat, 207, now() - interval '10 days', now()),
-    (v_s8, v_shipper, 'Casablanca', 'Fes', 33.5731, -7.5898, 'Construction materials', current_date - 10, 16.00, 'Flatbed', v_truck_flatbed::text, 'Atlas Transport Demo', 'Volvo FH 460 · T-101', 4780, 'cancelled', v_carrier, v_truck_flatbed, 289, now() - interval '12 days', now()),
-    (v_s9, v_shipper, 'Casablanca', 'Marrakech', 33.5731, -7.5898, 'General cargo', current_date + 6, 7.00, 'Flatbed', null, null, null, 3460, 'requested', null, null, 243, now() - interval '30 minutes', now()),
-    (v_s10, v_shipper, 'Fes', 'Meknes', 34.0181, -5.0078, 'General cargo', current_date + 7, 3.50, 'Box truck', null, null, null, 1840, 'requested', null, null, 65, now() - interval '20 minutes', now())
+    (v_s7, v_shipper, 'Rabat', 'Fes', 34.0209, -6.8416, 'Wood & furniture', current_date - 7, 4.00, 'Tanker truck', v_truck_rabat::text, 'Atlas Transport Demo', 'MAN TGL · T-606', 3140, 'delivered', v_carrier, v_truck_rabat, 207, now() - interval '10 days', now()),
+    (v_s8, v_shipper, 'Casablanca', 'Fes', 33.5731, -7.5898, 'Construction materials', current_date - 10, 16.00, 'Container truck', v_truck_flatbed::text, 'Atlas Transport Demo', 'Volvo FH 460 · T-101', 4780, 'cancelled', v_carrier, v_truck_flatbed, 289, now() - interval '12 days', now()),
+    (v_s9, v_shipper, 'Casablanca', 'Marrakech', 33.5731, -7.5898, 'General cargo', current_date + 6, 7.00, 'Container truck', null, null, null, 3460, 'requested', null, null, 243, now() - interval '30 minutes', now()),
+    (v_s10, v_shipper, 'Fes', 'Meknes', 34.0181, -5.0078, 'General cargo', current_date + 7, 3.50, 'Tanker truck', null, null, null, 1840, 'requested', null, null, 65, now() - interval '20 minutes', now())
   on conflict (id) do update set
     shipper_id = excluded.shipper_id,
     origin = excluded.origin,
@@ -255,7 +255,7 @@ declare
     'Steel & metal', 'Construction materials', 'Food & produce',
     'Wood & furniture', 'General cargo', 'Refrigerated goods'
   ];
-  v_vehicle_types text[] := array['Flatbed', 'Curtainsider', 'Box truck', 'Refrigerated'];
+  v_vehicle_types text[] := array['Refrigerated', 'Curtainsider', 'Container truck', 'Tanker truck'];
   v_demo_cargo_types text[] := array[
     'Steel & metal', 'Construction materials', 'Food & produce',
     'Wood & furniture', 'General cargo', 'Refrigerated goods'
@@ -325,7 +325,7 @@ begin
       v_carrier,
       'Siftli Demo Fleet T-' || (800 + i)::text,
       v_vehicle_type,
-      case when v_vehicle_type = 'Box truck' then 2 else 3 end,
+      case when v_vehicle_type = 'Tanker truck' then 2 else 3 end,
       v_capacity,
       v_cities[v_origin_index],
       array_remove(v_cities, v_cities[v_origin_index]),

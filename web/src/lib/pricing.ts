@@ -1,4 +1,4 @@
-export type TruckType = "Flatbed" | "Curtainsider" | "Box truck" | "Refrigerated";
+export type TruckType = "Refrigerated" | "Curtainsider" | "Container truck" | "Tanker truck" | "Flatbed" | "Box truck";
 
 export type PricingParameters = {
   id: number;
@@ -130,6 +130,16 @@ function canonicalTruckType(value: string): TruckType {
     bache: "Curtainsider",
     "box truck": "Box truck",
     fourgon: "Box truck",
+    "container truck": "Container truck",
+    "container carrier": "Container truck",
+    "porte conteneur": "Container truck",
+    "porte conteneurs": "Container truck",
+    "porteur conteneur": "Container truck",
+    "tanker truck": "Tanker truck",
+    tanker: "Tanker truck",
+    citerne: "Tanker truck",
+    "porteur citerne": "Tanker truck",
+    "camion citerne": "Tanker truck",
     refrigerated: "Refrigerated",
     frigorifique: "Refrigerated",
     "شاحنة مسطحة": "Flatbed",
@@ -137,7 +147,7 @@ function canonicalTruckType(value: string): TruckType {
     "شاحنة مغلقة": "Box truck",
     "شاحنة مبردة": "Refrigerated",
   };
-  return aliases[normalized] ?? "Flatbed";
+  return aliases[normalized] ?? "Container truck";
 }
 
 export function calculateTransportPrice(
@@ -153,9 +163,11 @@ export function calculateTransportPrice(
     Flatbed: "flatbed_consumption_l_per_100km",
     Curtainsider: "curtainsider_consumption_l_per_100km",
     "Box truck": "box_truck_consumption_l_per_100km",
+    "Container truck": "flatbed_consumption_l_per_100km",
+    "Tanker truck": "box_truck_consumption_l_per_100km",
     Refrigerated: "refrigerated_consumption_l_per_100km",
   };
-  const selectedTruckType = truckType === "Any compatible truck" ? "Flatbed" : canonicalTruckType(truckType);
+  const selectedTruckType = truckType === "Any compatible truck" ? "Container truck" : canonicalTruckType(truckType);
   const baseConsumption = Number(safeParameters[consumptionKey[selectedTruckType]]);
   const safeWeight = Number.isFinite(weightTonnes) ? Math.min(Math.max(weightTonnes, 0), 100) : 20;
   const safeDistance = Number.isFinite(distanceKm) ? Math.max(distanceKm, 0) : 0;
