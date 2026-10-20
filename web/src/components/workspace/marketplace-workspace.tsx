@@ -1204,7 +1204,7 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
       <div className="shipper-request-summary-header">
         <span>{t("Itinerary")}</span>
         <strong>{t(origin)} <ArrowRight size={19} aria-hidden="true" /> {t(destination)}</strong>
-        <small>{routeState.route ? `${routeState.route.distanceKm} ${t("km")} · ` : ""}{dateLabel(pickupDate)}</small>
+        <small>{routeState.route ? `${routeState.route.distanceKm} ${t("km")} · ${routeState.route.durationHours.toLocaleString(currentLocale(), { maximumFractionDigits: 1 })} ${t("estimated hours")} · ` : ""}{dateLabel(pickupDate)}</small>
       </div>
       <div className="shipper-request-summary-content">
         {estimate ? <>
