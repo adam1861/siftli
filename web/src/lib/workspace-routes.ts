@@ -6,7 +6,6 @@ export type WorkspacePage =
   | "overview"
   | "shipments"
   | "offers"
-  | "prices"
   | "profile"
   | "loads"
   | "fleet"
@@ -32,7 +31,6 @@ const routePages: Record<AccountRole, Record<string, WorkspacePage>> = {
     "": "overview",
     shipments: "shipments",
     offers: "offers",
-    "price-guide": "prices",
     profile: "profile",
   },
   carrier: {
@@ -53,7 +51,7 @@ const routePages: Record<AccountRole, Record<string, WorkspacePage>> = {
 };
 
 const pageSlugs: Record<AccountRole, Partial<Record<WorkspacePage, string>>> = {
-  shipper: { prices: "price-guide" },
+  shipper: {},
   carrier: {},
   admin: {},
 };

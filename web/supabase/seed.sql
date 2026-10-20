@@ -325,7 +325,7 @@ begin
       v_carrier,
       'Siftli Demo Fleet T-' || (800 + i)::text,
       v_vehicle_type,
-      case when v_vehicle_type = 'Tanker truck' then 2 else 3 end,
+      3,
       v_capacity,
       v_cities[v_origin_index],
       array_remove(v_cities, v_cities[v_origin_index]),
