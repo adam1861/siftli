@@ -1,41 +1,149 @@
-﻿# Siftli product context
+# Siftli product context
 
-**Updated 20 October 2026.** This document describes the product direction alongside the implementation currently present in this repository. See plan.md for the technical inventory and web/README.md for setup.
+**Updated 20 October 2026.** The product brief below is a long-term concept. The current repository implements the marketplace and pricing foundations described here, but not the automatic return-load optimizer, predictive pricing, live GPS, or native mobile applications.
 
-## Product
+## Current product snapshot
 
-Siftli connects Moroccan businesses that need freight transport with verified transport companies. Shippers submit route, cargo, weight, truck, and pickup requirements. Carriers manage fleet availability and submit offers. Shippers can compare and negotiate offers before reserving a carrier.
+Siftli is a Morocco-focused freight marketplace with public search and shipper, carrier, and admin workspaces in one Next.js web application backed by Supabase. Shippers create requests and negotiate carrier offers. They can select one offer per shipment, select offers for several shipments, then pay from the selected-offers section. Carriers manage trucks, availability, documents, planned multi-stop routes, offers, and trip statuses. Admins review carriers and documents and adjust cost assumptions.
 
-The product aims to make freight pricing easier to understand and to help carriers use truck capacity more effectively on multi-stop and return routes. The current price is an operational estimate, not a guaranteed market price. The carrier's offer and the shipper's accepted amount govern the booking.
+A selected offer creates a payment-pending booking. The shipment stays open and competing offers remain until the successful payment webhook confirms the booking. Carrier trip planning includes shared-capacity lanes and segment-level capacity checks, but it does not search for or rank return loads automatically.
 
-## Current workflows in the web application
+Prices are indicative deterministic estimates based on a truck route, diesel, editable operating costs, ADM toll data, margin, and platform fee. The route reflects traffic when calculated and uses a representative truck profile. It is not a guaranteed future price or a carrier's final quote. Read plan.md for the implementation status and web/docs/moteur-tarification.md for the formula and source limitations.
 
-### Shipper
+## Original product vision
 
-A signed-in shipper can create and track requests, compare offers grouped by request, counter or decline an offer, select an offer, start ChariPay checkout, manage company details, and review the other party after delivery. Requests support one-time, recurring, and selected-day schedules. Shippers can mark a request as eligible for shared-capacity transport.
+The sections that follow preserve the original product concept and economic rationale. Statements about automatic matching, dynamic/ML pricing, return discounts, and future feedback loops describe intended direction, not current functionality or measured results.
 
-When a shipper selects an offer, the database creates a payment-pending booking while keeping the shipment open. Other carrier offers are closed after a successful payment webhook. The user interface and payment lifecycle still need end-to-end validation in a non-production environment.
+---
+## 1. Core marketplace
+A shipper creates a transport request:
+Pickup A → Delivery B + cargo type + weight/volume + truck requirements + date/time.
+For example:
+22 tonnes of steel
+Casablanca → Marrakech
+Flatbed truck
+Pickup tomorrow at 08:00
 
-### Carrier
+Siftli then finds compatible trucks/drivers and lets the shipment be accepted/booked. Think of the interaction model of Uber/Glovo, but adapted to B2B freight, where cargo constraints, truck type, tonnage, loading/unloading, documents, and scheduling matter much more.
+## 2. Innovation #1 — Intelligent Pricing Engine
+Instead of simply asking the shipper or driver to guess a price, Siftli calculates a recommended transport price.
+A first model could be:
+\[
+P_{\text{recommended}}
+=
+C_{\text{fuel}}
++
+C_{\text{driver}}
++
+C_{\text{truck}}
++
+C_{\text{tolls}}
++
+C_{\text{traffic}}
++
+C_{\text{loading}}
++
+M_{\text{carrier}}
++
+F_{\text{Siftli}}
+\]
+But the interesting part is making these components dynamic.
+For example, fuel cost could be estimated as:
+\[
+C_{\text{fuel}}
+=
+D
+\times
+\frac{\text{Consumption}}{100}
+\times
+P_{\text{diesel}}
+\]
+So for a 300 km trip, a truck consuming 32 L/100 km and diesel at 12 MAD/L:
+\[
+300\times\frac{32}{100}\times12
+=
+1152\text{ MAD}
+\]
+Then Siftli adjusts the recommendation according to distance, current fuel prices, truck type, cargo weight/volume, tolls, traffic/congestion, expected trip duration, loading/unloading time, origin/destination, demand for trucks, urgency, historical prices, and potentially weather/road conditions.
+Eventually this could become an ML model trained on completed Siftli trips:
+\[
+\hat P=f(
+distance,
+duration,
+fuel,
+traffic,
+truck,
+cargo,
+weight,
+route,
+time,
+demand,
+supply,
+...
+)
+\]
+Like inDrive, you could still allow negotiation. Siftli's number becomes the reference price, not necessarily a mandatory price.
+## 3. Innovation #2 — Empty-return matching
+This is potentially the strongest part of the concept.
+Suppose:
+\[
+A \xrightarrow[\text{loaded}]{5000\ MAD} B
+\]
+Normally the truck then does:
+\[
+B \xrightarrow[\text{empty}]{0\ MAD} A
+\]
+The truck owner is already paying for fuel, driver time, depreciation, etc. on the return.
+Siftli knows that the truck will be in B, knows approximately when it becomes available, and knows its likely return destination.
+The platform can therefore search automatically for shipments such as:
+\[
+B \rightarrow A
+\]
+or even:
+\[
+B' \rightarrow A'
+\]
+where \(B'\) is reasonably close to B and \(A'\) is reasonably close to the truck's return route.
+Now a second shipper can receive a discounted offer:
+Return Trip Opportunity
+Normal estimated price: 4,700 MAD
+Return-trip price: 3,200 MAD
+Truck available tomorrow after 15:00
 
-A carrier can manage trucks and cargo compatibility, set availability, publish a multi-stop trip, inspect compatible shipment requests, submit offers, upload verification documents, and update a booked trip through in-transit and delivered. Shared-capacity offers can occupy a lane between stops subject to the truck's capacity on each segment.
+The shipper gets cheaper transport, while the carrier converts an otherwise empty trip into additional revenue.
+The important economic insight is that the return price doesn't necessarily have to cover the entire cost of B → A, because part of that cost was going to exist anyway.
+So you can optimize:
+\[
+\text{Return Match Score}
+=
+f(
+\text{extra distance},
+\text{extra time},
+\text{cargo compatibility},
+\text{truck compatibility},
+\text{schedule},
+\text{return destination},
+\text{revenue}
+)
+\]
+Rather than only matching exact B → A routes.
+## 4. This gives Siftli a powerful feedback loop
+Every completed trip generates information:
+request → recommended price → proposed price → accepted price → truck → cargo → actual duration → route → return trip → final outcome
+That data improves the pricing engine.
+At the same time, every shipment creates a potential future truck position:
+\[
+Shipment(A,B)
+\Rightarrow
+TruckAvailable(B,t)
+\]
+That improves return-trip matching.
+More shippers → more shipments → more possible return loads → higher truck utilization → lower prices → more attractive platform → more shippers and carriers.
+## 5. How I'd define Siftli technically
+I wouldn't describe Siftli merely as "Uber for trucks."
+A stronger definition is:
+Siftli is an intelligent freight marketplace connecting shippers with truck owners and drivers. It uses dynamic pricing to estimate fair transportation costs and route-matching algorithms to monetize empty return trips, reducing transportation costs for shippers while increasing truck utilization and carrier revenue.
 
-### Admin
-
-An admin can review carrier and document status, inspect shipment and booking activity, adjust pricing inputs, and monitor marketplace indicators. Admin access is assigned to a trusted account outside self-service signup.
-
-### Public marketplace
-
-Guests can browse eligible carrier routes, view road-following corridors on a map when the route service is configured, and calculate an indicative route price. Creating a shipment request requires a shipper account.
-
-## Current product boundaries
-
-The codebase is one Next.js web application backed by Supabase. It does not contain a separate native carrier app or FastAPI service. The database contains planned carrier trips and capacity-aware groupage logic, but there is no automatic empty-return matching optimizer that ranks and proposes backhaul loads. There is no live GPS tracking, push notification system, predictive pricing model, or completed-trip analytics pipeline.
-
-Pricing uses editable assumptions, TomTom truck-routing estimates, ADM toll data, and a diesel reference source. The route estimate describes traffic when calculated, not a forecast for the pickup date. The result uses a representative truck profile because full dimensions are not captured consistently for each carrier.
-
-Carrier verification, private document storage, and row-level security are implemented in the app and migrations. A code path existing does not by itself establish that production secrets, scheduled jobs, migration history, or payment-provider behavior are configured and verified.
-
-## Longer-term direction
-
-The product vision remains a trustworthy freight marketplace with transparent cost estimates and profitable return-load opportunities. Future work should measure carrier economics and shipper savings before promising discounts, automate backhaul ranking only after operational rules are agreed, and validate the Moroccan legal, insurance, payment, and tax model before a broad commercial launch.
+And architecturally, I would treat it as four engines, not just an app:
+Marketplace → Pricing Engine → Matching Engine → Empty-Return Optimization Engine
+with tracking, payments, verification, ratings, notifications and analytics surrounding them.

@@ -1,4 +1,4 @@
-﻿# Siftli
+# Siftli
 
 Siftli is a Morocco-focused freight marketplace. This repository contains the current web product and the product, brand, and pricing documentation. The status below describes the source in this checkout as of 20 October 2026; it is not a claim that every integration or workflow has been verified in production.
 

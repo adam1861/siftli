@@ -16,8 +16,9 @@ Les points suivants proviennent de la lecture des composants et migrations locau
 - Les composants comprennent les raccourcis transporteur, les détails de documents manquants, les données de provenance diesel, les liaisons de péage ADM et les chaînes ajoutées aux dictionnaires de langue. Leur rendu de production n’a pas été recontrôlé.
 - Les migrations incluent les réservations paiement-pending, les tentatives ChariPay, la vérification de signature webhook, les avis, les trips transporteur et les vérifications de capacité par segment.
 - L’acceptation d’une offre garde la demande ouverte pendant le paiement. Le webhook de succès confirme la réservation puis ferme les offres concurrentes.
-- Les fichiers locaux incluent une modification non commitée de l’écran expéditeur pour regrouper les offres par demande. Elle n’a pas été flow-testée.
+- L’écran expéditeur regroupe les offres par expédition. Il permet une sélection par expédition, avec plusieurs sélections sur des expéditions distinctes et les actions de paiement dans la section supérieure. Cette interaction n’a pas été flow-testée dans le navigateur.
 - Le rapport du 19 octobre n’a enregistré aucun paiement/webhook réel. La configuration ChariPay et son cycle complet restent donc à vérifier dans un environnement dédié.
+
 ## Synthèse
 
 ### Suivi des remédiations — état observé le 19 octobre 2026

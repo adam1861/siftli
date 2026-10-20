@@ -1,67 +1,730 @@
-﻿# Siftli — current product and technical plan
+# Siftli — implementation status and product plan
 
-**Updated 20 October 2026.** This plan reflects the source code and SQL migrations in this repository. It separates implemented code from production readiness and longer-term product ideas. It is not a deployment audit or a claim that all workflows have been tested.
+**Current code reviewed: 20 October 2026.** This status summary describes the repository, not a fresh production audit. Provider credentials, scheduled jobs, remote migration history, and live payment behavior were not checked during this update.
 
-## Current implementation
+## What is implemented in this repository
 
-| Area | Present in the repository | Boundary / verification status |
+| Area | Current source state | Readiness boundary |
 |---|---|---|
-| Public marketplace | Guest search, carrier route map, public information pages, French/English/Arabic UI | Requires configured Supabase and route services for live data and geometry. Production configuration was not checked during this update. |
-| Shipper workspace | Requests, recurring schedules, offers grouped by shipment, counters, booking status, payment initiation, reviews, company profile | Offers can be opened from a shipment-specific filtered view. The production data flow has not had an end-to-end test. |
-| Carrier workspace | Fleet, availability, planned multi-stop trips, compatible load board, offers, documents, earnings, reviews, trip status | No native mobile application or live location tracking. |
-| Admin workspace | Carrier/document review, shipment/offer operations, pricing inputs and operational metrics | Admin must be provisioned for a trusted account. |
-| Pricing | Deterministic cost model using route distance/time, diesel, truck class, weight, driver and vehicle assumptions, loading, margin, platform fee, and mapped ADM tolls | Uses a representative 40-tonne, five-axle semi-trailer route profile. Estimates are not guaranteed future traffic or a carrier quote. |
-| Booking and payment | Offer selection creates a payment-pending booking; server checkout creates a ChariPay session; signed webhook reconciliation confirms payment and closes competing offers | Code and migrations exist. Sandbox/production payment flows have not been validated as part of this update. |
-| Shared capacity | Carrier trips define stop sequences; offers/bookings can reserve a lane with per-segment capacity checks | This is trip planning and groupage support, not an automatic return-load optimizer. |
-| Verification and access | Supabase Auth, role-specific workspaces, row-level security, private carrier-document storage, admin review functions | Correct production policy and storage configuration still require environment-level validation. |
+| Public marketplace | Guest search, route map, public information pages, French/English/Arabic UI | Live results and road geometry depend on configured services. |
+| Shipper workspace | Shipment requests and recurring schedules, offer negotiation, one selected offer per shipment, selections across multiple shipments, payment initiation, bookings, reviews, profile | Selected offers are grouped above the offer feed with payment actions. Latest selection-flow changes are not end-to-end tested. |
+| Carrier workspace | Fleet, availability, planned multi-stop trips, compatible load board, offers, documents, earnings, reviews, trip status | No native mobile app or live GPS tracking. |
+| Admin workspace | Carrier and document review, operations, pricing controls, operational indicators | Admin role is assigned to a trusted account outside signup. |
+| Pricing | Deterministic cost estimates using TomTom truck routes, editable assumptions, diesel reference data, and mapped ADM tolls | Representative truck dimensions; no future-traffic forecast, learned pricing model, or calibrated carrier-specific costs. |
+| Booking/payment | Payment-pending offer reservation, ChariPay hosted checkout route, signed webhook reconciliation | Source code and migrations exist; provider setup and success/failure flows have not been verified here. |
+| Carrier trip capacity | Multi-stop trip routes, lane-linked offers/bookings, per-segment groupage capacity checks | This is not automatic empty-return matching or load optimization. |
+| Data and access | Supabase Auth, PostgreSQL, RLS, private document storage, database workflow functions | Production policies, storage, secrets, and migration history need environment-level checks. |
 
-## Stack and repository layout
+The implementation is a single Next.js 16.4.2 App Router application using React 19, TypeScript, Tailwind CSS 4, Leaflet, and Supabase. No separate FastAPI service, React Native app, Redis service, or PostGIS routing service is present. See web/README.md for local setup and server-side environment variables.
 
-The implementation is a single Next.js 16.4.2 App Router application using React 19, TypeScript, Tailwind CSS 4, Leaflet, and Supabase SSR/client libraries. Supabase provides authentication, PostgreSQL, row-level security, storage, and transactional database functions. No separate FastAPI backend, React Native app, Redis service, or PostGIS routing service is present in this repository.
+The migration directory contains twenty ordered SQL files. The last recorded production audit (19 October) found migration-history drift when only ten local migrations existed. The present remote history has not been rechecked. Compare the remote schema and history with all local migrations before a future remote migration.
 
-The application source is under web/src. SQL migrations and repeatable fixtures are under web/supabase. Pricing and route notes are under web/docs. Root-level files cover product context, brand, and follow-up work.
+## Current workflow summary
 
-External integrations in source:
+A shipper creates a request with an indicative price. Verified carriers can offer against it. Selecting an offer creates one payment-pending booking for that shipment while leaving the shipment open; the shipper can select offers for other shipments at the same time. Payment actions appear in the selected-offers section above the offer feed. Competing offers for a shipment remain open until successful payment. A verified ChariPay webhook then confirms and assigns the booking and closes competing offers. Carriers can progress confirmed trips to in-transit and delivered; participants can review after delivery.
 
-- TomTom truck-routing API for distance and current-traffic duration.
-- ADM tariff and city-route data stored in Supabase and queried by database functions.
-- OpenVan.camp diesel reference refresh configured in a Supabase migration.
-- OpenRouteService road geometry for published carrier routes.
-- ChariPay hosted checkout and signed payment webhooks.
+Carrier trips support multi-stop routes and capacity reservations for compatible groupage lanes. The application does not yet find, score, or automatically propose return loads. See web/docs/moteur-tarification.md for pricing details and web/docs/rapport-test-global.md for dated production observations versus code-level status.
 
-The relevant server variables are listed in web/.env.example. Routing, payment, and privileged Supabase secrets must remain server-side. The existence of migrations or integration code does not prove that remote secrets, schedules, or provider accounts are currently active.
+## Next priorities
 
-## Core state transitions
+1. Validate the grouped-offers UI against payment-pending, cancellation, expiry, and payment-success states.
+2. Run the full workflow, webhook idempotency, RLS, document storage, trip capacity, and review checks in a dedicated non-production environment.
+3. Reconcile Supabase migration history and verify deployment secrets and scheduled jobs before another remote schema change.
+4. Design and measure a backhaul matching policy before describing trip planning as automatic return optimization.
+5. Validate real carrier costs, truck restrictions, document expiry operations, legal responsibilities, insurance, invoicing, and settlement before a broad launch.
 
-1. A shipper creates a request with route, cargo, weight, pickup date/frequency, vehicle requirement, and optional shared-capacity permission. The app calculates and stores an indicative price.
-2. Eligible carriers submit one offer per shipment. Offers can remain available to the shipper for comparison; the shipper may counter or decline.
-3. Selecting an offer reserves one payment-pending booking for the shipment. The shipment remains requested while payment is pending. The selected offer is marked accepted, while other offers are not closed yet.
-4. A verified successful ChariPay webhook confirms the booking, assigns the shipment, and closes competing offers. Failed or expired payment attempts do not confirm the booking. The shipper can cancel a selection when no active checkout session prevents it.
-5. The carrier advances a confirmed trip to in-transit and then delivered. Participants can review each other after delivery.
+## Original product and architecture proposal
 
-The database functions enforce these transitions and lock affected records. A production or sandbox end-to-end run has not been performed in this documentation task.
+The detailed blueprint below preserves the original product and technical proposal. Recommendations for a separate backend, mobile apps, providers, roadmap, and launch targets are planning material, not the as-built architecture or verified status. The implementation summary above is the source of truth for what exists in this repository.
 
-## Pricing model
+---
+## Original technical blueprint
+PRODUCT BLUEPRINT • VERSION 1.0 • OCTOBER 2026
+Siftli is a digital freight marketplace connecting businesses that need to transport large quantities of goods with truck owners, logistics companies, and drivers.
+Its two main innovations are:
+1. Intelligent Pricing Engine: Calculates recommended freight prices using fuel costs, distance, traffic, truck specifications, and other operational variables, while allowing price negotiation.
+2. Empty-Return Optimization: Matches trucks completing deliveries with new shipments along their return routes, allowing carriers to generate additional revenue and shippers to benefit from discounted transport.
+We'll design it for an initial launch in Morocco, with the architecture ready for expansion to other countries.
+1. Product structure
+I recommend building three interfaces powered by one shared backend.
+Shipper
+Web / Mobile
 
-The current implementation estimates a route using TomTom's truck profile, looks up ADM toll legs where a truck class and route mapping are available, and applies configurable diesel and operating-cost assumptions. The model adds two hours to the route duration for driver-cost estimation, adjusts consumption for cargo weight, applies a carrier margin and platform fee, and rounds the shipper-facing estimate to the nearest 50 MAD. See web/docs/moteur-tarification.md for inputs, source timestamps, and limitations.
+Carrier
+Mobile-first
 
-The formula is deterministic and editable by an admin. It is not trained on transaction history, does not forecast future traffic, and does not yet include measured carrier-specific costs or a calibrated empty-repositioning component.
+Admin
+Web dashboard
 
-## Data and migrations
 
-The migration directory currently contains twenty ordered SQL files covering profiles, shipments, trucks, offers, bookings, events, carrier documents, pricing, diesel provenance, shipment frequency, ChariPay, ADM tolls, document requirements, reviews, carrier trips/groupage capacity, and truck options/default ADM class. A fresh local database applies the files in order and loads web/supabase/seed.sql.
+Siftli Backend API
+Authentication • Shipments • Bookings • Payments • Tracking
 
-The seed requires pre-existing Demo Shipper, Demo Carrier, and Demo Admin accounts in Supabase Auth. It creates or refreshes only fixed-ID fixture rows for those profiles; it does not provision account passwords. The remote migration-history state has not been rechecked in this update. Before applying migrations to a linked project, compare the remote schema and history with this full local migration set and repair history only when confirmed.
+Pricing Engine
 
-## Known gaps and next priorities
 
-1. Finish and validate the in-progress grouped-offers interface against open shipments, payment-pending selections, counters, and expired/cancelled checkouts.
-2. Exercise shipment creation, offers, booking selection/cancellation, checkout success/failure, webhook idempotency, trip capacity, reviews, document storage, and RLS in a dedicated test environment.
-3. Reconcile the linked Supabase migration history before another remote schema change.
-4. Confirm Vercel environment variables and the OpenRouteService, TomTom, diesel-refresh, and ChariPay configuration; production state was not checked here.
-5. Build and measure an explicit return-load matching policy before presenting planned trips as automated backhaul optimization.
-6. Validate carrier costs, vehicle dimensions/restrictions, document expiry operations, legal responsibilities, insurance, invoicing, and payment settlement before a broad launch.
+Return Matching
 
-## Product direction
 
-The long-term concept remains a freight marketplace that makes pricing understandable and helps carriers earn from useful return loads. Future work may include route-aware backhaul recommendations, richer event/audit records, carrier-specific cost calibration, analytics, notifications, and mobile workflows. These are targets, not current capabilities or measured outcomes.
+
+PostgreSQL + PostGIS • Redis • File Storage
+
+
+
+Platform A — Shipper
+The customer is a business such as a steel distributor, wood wholesaler, construction company, manufacturer, or warehouse operator.
+Feature	Description	Priority
+Registration	Company account and verification	MVP
+Shipment creation	Pickup, destination, cargo, tonnage, dates	MVP
+Recommended price	Automatic transport price calculation	MVP
+Find carriers	Compatible trucks and transport offers	MVP
+Negotiation	Accept, counteroffer, reject	MVP
+Booking	Confirm driver and truck	MVP
+Shipment status	Pickup, in transit, delivered	MVP
+Reviews	Rate carriers after delivery	V1.1
+Live tracking	Follow truck position on map	V1.1
+Online payment	Pay through the platform	V1.1
+Platform B — Carrier
+One carrier organization can own multiple trucks and employ multiple drivers. We should not assume the driver owns the truck.
+Feature	Description	Priority
+Registration	Driver or transport company onboarding	MVP
+Fleet management	Truck type, capacity, dimensions	MVP
+Availability	Specify where and when a truck is free	MVP
+Shipment discovery	Browse compatible requests	MVP
+Pricing	See estimated costs, make an offer	MVP
+Empty return	Publish destination and return schedule	MVP
+Return opportunities	Receive backhaul suggestions	MVP
+Booking management	Confirm and update transportation jobs	MVP
+Navigation / GPS	Location updates and route guidance	V1.1
+Earnings dashboard	Revenue, trips, empty-distance reduction	V1.1
+Platform C — Admin dashboard
+The Siftli team must be able to approve transporters, inspect submitted documents, review shipments and offers, handle cancellations and disputes, adjust pricing parameters, manually arrange bookings, and monitor return-trip performance.
+This is essential for launching an operational marketplace rather than just a prototype.
+
+2. Complete technical stack
+Layer	Recommended technology	Reason
+Shipper frontend	Next.js + TypeScript	Web-first B2B experience
+Carrier frontend	React Native + Expo	Mobile-oriented driver experience
+Admin dashboard	Next.js	Reuse components and TypeScript
+Backend	FastAPI (Python)	Integrates naturally with optimization and ML
+Database	PostgreSQL + PostGIS	Relational data and geospatial searches
+Cache / jobs	Redis + Celery	Background matching, notifications
+Pricing engine	Python + Pandas	Transparent formulas, future ML
+Optimization	Google OR-Tools	Route and assignment optimization
+Map services	Google Maps Routes API or evaluated truck-routing provider	Distance, route duration, traffic
+Authentication	JWT-based sessions + OTP	Account security
+Storage	S3-compatible object storage	Truck documents, invoices, proof of delivery
+Notifications	Push + SMS / WhatsApp through providers	Booking updates
+Hosting	Vercel + containerized backend	Separate frontend and API deployment
+Architecture decision: Start with a modular monolith, not microservices. FastAPI can host separate Pricing, Matching, Shipment and Booking modules without introducing unnecessary network and deployment complexity.
+One important technical consideration: standard passenger-car routes cannot automatically be trusted for heavy goods vehicles. The routing provider must be evaluated for truck dimensions, weight restrictions, forbidden roads, and hazardous-goods restrictions where applicable.
+Google's current Routes API supports traffic-aware estimates, but these are more expensive than basic routing calls.
+
+Google for Developers
++1
+
+
+ We can use normal routing to filter candidates and request more expensive route computations only for shortlisted matches.
+
+3. User journeys
+A. Standard transport booking
+1. Shipper creates a shipment: cargo specifications, pickup location, destination, schedule.
+2. Siftli Pricing Engine calculates a recommended price and a permitted negotiation range.
+3. Matching Engine identifies eligible trucks that can carry the cargo.
+4. Carriers submit offers; shipper reviews and confirms one.
+5. Driver receives pickup details, transports the goods, and confirms delivery.
+6. Shipment is closed and the final accepted price is saved for future calibration.
+
+B. Empty-return booking
+Outbound
+Casablanca → Marrakech
+
+Truck transporting steel, with an estimated unloading time of 14:00.
+
+Truck available
+Marrakech, from 15:00
+
+The system searches for new shipments headed toward Casablanca or nearby destinations.
+
+Return match
+Marrakech → Settat
+
+Compatible wood shipment with an acceptable pickup time and return detour.
+
+Both parties receive a proposed discounted freight price.
+
+The return journey does not have to be the exact inverse of the outbound route. A shipment can be useful even when its destination is only partway along the carrier's intended return route.
+
+4. Innovation #1 — Intelligent Pricing Engine
+I recommend a hybrid pricing engine combining operational cost modeling, market information and negotiation.
+We should not begin with a black-box machine-learning model. Initially, Siftli will not possess enough real transport transactions to train a reliable one.
+4.1 Pricing formulation
+Define:
+- \(d\): travel distance in km
+- \(t\): estimated trip duration in hours
+- \(q\): cargo weight in tonnes
+- \(f\): diesel price in MAD/L
+- \(c(q,v)\): truck fuel consumption in L/100 km, dependent on load and vehicle
+- \(c_h\): driver and operational cost per hour
+- \(c_k\): maintenance, tyres and depreciation per km
+- \(C_p\): tolls and directly chargeable expenses
+- \(C_l\): loading/unloading and waiting expenses
+- \(C_r\): empty repositioning cost
+- \(m\): desired carrier margin
+A baseline model is:
+\[
+C_{\text{fuel}}=\frac{d}{100}\times c(q,v)\times f
+\]
+
+\[
+C_{\text{operating}}=
+C_{\text{fuel}}+
+tc_h+
+dc_k+
+C_p+C_l+C_r
+\]
+
+The suggested carrier charge is:
+\[
+\boxed{P_{\text{carrier}}=\frac{C_{\text{operating}}}{1-m}}
+\]
+
+If \(m=0.20\), this targets a 20% margin on revenue, not a 20% markup on cost.
+The shipper-facing recommended price can add the platform's service fee, accounting for applicable taxes and the actual billing model.
+4.2 Interactive pricing example
+This calculator uses illustrative assumptions, not verified Moroccan market prices.
+Siftli Price Simulator
+Estimated freight price · MAD
+
+SUGGESTED SHIPPER PRICE
+3 877 MAD
+Carrier charge: 3 590 MAD · Platform fee: 287 MAD
+Distance300 km
+
+
+
+
+Diesel price (MAD/L)
+
+Consumption32 L/100 km
+
+
+
+
+Trip duration6 hours
+
+
+
+
+Carrier margin20%
+
+
+
+
+
+Platform fee8%
+
+
+
+
+
+
+
+Cost breakdown
+Fuel
+1 152 MAD
+
+
+
+
+Driver / time
+270 MAD
+
+
+
+
+Vehicle / distance
+1 050 MAD
+
+
+
+
+Tolls & handling
+400 MAD
+
+
+
+
+
+Assumed driver cost: 45 MAD/hour; vehicle cost: 3.5 MAD/km; other expenses: 400 MAD. Excludes empty repositioning and taxes. All coefficients require validation with actual carriers.
+4.3 Traffic and congestion
+Congestion affects fuel use, wages, arrival time, and potentially overnight or waiting expenses.
+Instead of adding an arbitrary congestion multiplier, I recommend:
+\[
+\Delta t=t_{\text{traffic}}-t_{\text{baseline}}
+\]
+
+\[
+C_{\text{traffic}}=
+\Delta t \times c_h+
+C_{\text{incremental fuel}}+
+C_{\text{incremental waiting}}
+\]
+
+The first engine can approximate incremental fuel consumption. Later, actual truck telemetry can calibrate it.
+4.4 Pricing evolution
+Version	Algorithm	Data
+MVP	Deterministic cost-based model	Distance, truck, cargo, fuel, estimated time
+V1.1	Dynamic cost model	Congestion, demand, historical offer acceptance
+V2	ML-assisted pricing	Historical quotations and completed transactions
+V3	Predictive pricing	Supply forecasting, seasonality, return opportunities
+When enough quality data exists, I would experiment with CatBoost or LightGBM, predicting the accepted market price and the probability that a carrier accepts a proposed offer.
+Crucially, we should separately estimate the carrier's economically acceptable minimum. Predicting what the market will pay is not the same thing as ensuring the carrier makes money.
+
+5. Innovation #2 — Empty-Return Optimization Engine
+This is Siftli's main operations-research problem.
+5.1 Mathematical formulation
+Let a truck complete its primary journey at location \(B\) and plan to return to base \(A\).
+Without a return load:
+\[
+D_0=d(B,A)
+\]
+
+Suppose a new shipment \(j\) requires transport from \(O_j\) to \(D_j\).
+The carrier would follow:
+\[
+B\rightarrow O_j\rightarrow D_j\rightarrow A
+\]
+
+Therefore:
+\[
+D_j^{\text{total}}
+=
+d(B,O_j)+d(O_j,D_j)+d(D_j,A)
+\]
+
+The additional distance is:
+\[
+\boxed{\Delta D_j=D_j^{\text{total}}-D_0}
+\]
+
+A particularly useful match has a low incremental distance and earns enough revenue to cover the additional cost and risk.
+5.2 Example
+Suppose a truck has just completed Casablanca → Marrakech.
+Its intended empty return is Marrakech → Casablanca.
+Conceptual routing diagram, not a geographic map.
+Consider these hypothetical operational estimates:
+Component	Value
+Planned empty return	240 km
+Distance with additional pickup and delivery	265 km
+Incremental distance	25 km
+Incremental cost (fuel, handling, time, etc.)	650 MAD
+Return shipment price	1,800 MAD
+Incremental contribution before platform fees and other adjustments	1,150 MAD
+The carrier was already planning to drive back. The return job can be financially attractive because it adds limited distance while generating additional revenue.
+These are illustrative numbers, not route measurements or validated prices.
+5.3 Matching constraints
+A shipment must pass feasibility checks before it receives a match score.
+\[
+\operatorname{Compatible}(truck,shipment)=1
+\]
+
+Only if all required conditions hold:
+- Cargo weight is within payload and legal axle limits.
+- Cargo fits truck length, width, height, and volume.
+- Truck body is compatible with the material (flatbed, enclosed, refrigerated, etc.).
+- Pickup time is after the truck is actually available.
+- Loading, transport, and unloading fit the driver's schedule.
+- Detour is acceptable.
+- The truck can legally and safely use the proposed roads.
+- Cargo handling, securing, cleaning, and permit requirements are satisfied.
+For example, a vehicle that transported dirty bulk material is not automatically suitable for the next load without appropriate cleaning.
+5.4 Matching score
+Once the feasibility filter has passed, score candidate shipment \(j\) using:
+\[
+S_j=
+w_1R_j+
+w_2T_j+
+w_3U_j+
+w_4Q_j
+\]
+
+where the normalized components represent:
+- \(R_j\): incremental net contribution
+- \(T_j\): schedule compatibility
+- \(U_j\): route utilization / detour efficiency
+- \(Q_j\): shipper reliability and operational quality
+The score ranks eligible opportunities; it never overrides hard safety, capacity or regulatory constraints.
+5.5 Matching engine implementation
+The initial algorithm can be straightforward:
+def find_return_matches(truck, shipments):    candidates = []    for shipment in shipments:        if not cargo_compatible(truck, shipment):            continue        if not capacity_compatible(truck, shipment):            continue        if not schedule_feasible(truck, shipment):            continue        route = compute_return_route(truck, shipment)        if not route.legally_feasible:            continue        extra_km = route.total_km - route.baseline_km        extra_hours = route.total_hours - route.baseline_hours        incremental_cost = estimate_incremental_cost(            truck=truck,            shipment=shipment,            extra_km=extra_km,            extra_hours=extra_hours,        )        contribution = (            shipment.carrier_revenue - incremental_cost        )        if contribution < truck.minimum_contribution:            continue        score = calculate_match_score(            contribution=contribution,            detour_km=extra_km,            schedule=route.schedule_score,            reliability=shipment.shipper_score,        )        candidates.append({            "shipment_id": shipment.id,            "score": score,            "incremental_profit": contribution,        })    return sorted(        candidates,        key=lambda x: x["score"],        reverse=True,    )
+
+
+
+For the MVP, this is enough to suggest individual return loads.
+Later, when Siftli has many trucks and shipments competing for the same routes, the problem becomes an optimization model:
+\[
+\max \sum_{i\in T}\sum_{j\in S} x_{ij}V_{ij}
+\]
+
+subject to:
+\[
+\sum_j x_{ij}\leq1,\quad\forall i\in T
+\]
+
+\[
+\sum_i x_{ij}\leq1,\quad\forall j\in S
+\]
+
+\[
+x_{ij}\in\{0,1\}
+\]
+
+where \(V_{ij}\) is the incremental economic value of assigning shipment \(j\) to truck \(i\). Infeasible pairs are excluded.
+This is a maximum-weight bipartite matching problem and can be solved using OR-Tools, SciPy, or an appropriate integer-programming solver.
+Multi-stop return loads, partial capacity sharing, and dynamic route replanning can follow in later versions.
+
+6. Database design
+Use PostgreSQL as the source of truth, with PostGIS for geographic points and route-based queries.
+Core database relationships
+Conceptual domain diagram. Lines indicate module relationships, not a complete foreign-key ERD.
+Essential entities
+Table	Important fields
+users	id, organization_id, role, phone, email, verified_at
+organizations	id, name, type, legal identifiers, verification_status
+drivers	id, user_id, licence_reference, verification_status
+trucks	id, owner_id, registration, type, payload_kg, dimensions, status
+truck_drivers	truck_id, driver_id, assigned_from, assigned_until
+shipments	id, shipper_id, origin, destination, cargo, weight_kg, pickup_window, status
+offers	id, shipment_id, carrier_id, truck_id, proposed_price, status
+bookings	id, shipment_id, accepted_offer_id, truck_id, driver_id, status
+return_plans	id, truck_id, source_booking_id, current_end_point, return_destination, availability_window
+matches	id, shipment_id, return_plan_id, score, incremental_cost, proposed_price
+pricing_quotes	id, shipment_id, cost_breakdown, recommended_price, model_version
+location_events	id, booking_id, position, recorded_at
+documents	id, owner_type, owner_id, file_reference, verification_status
+payments	id, booking_id, amount, currency, status
+audit_events	id, actor_id, action, subject_id, timestamp
+For production we should additionally store offer histories, cancellation reasons, pricing assumptions, document expiration dates, event timestamps, and payment reconciliation records.
+Important: Each quotation must preserve a snapshot of its fuel price, cost parameters, route estimate and algorithm version. Otherwise, after changing fuel prices or pricing formulas, we won't be able to explain historical recommendations.
+7. REST API design
+Use /api/v1 and publish an OpenAPI specification directly from FastAPI.
+Endpoint	Method	Purpose
+/auth/register	POST	Register account
+/auth/login	POST	Authenticate
+/organizations/me	GET/PATCH	Company details
+/trucks	POST/GET	Manage trucks
+/drivers	POST/GET	Manage drivers
+/shipments	POST	Create shipment
+/shipments	GET	List/filter shipments
+/shipments/{id}	GET	Shipment detail
+/pricing/quotes	POST	Compute quote
+/shipments/{id}/offers	POST	Submit carrier offer
+/offers/{id}/respond	POST	Accept, reject, counter
+/bookings	GET	View confirmed jobs
+/bookings/{id}/events	POST	Update trip status
+/return-plans	POST	Declare return availability
+/return-plans/{id}/matches	GET	Return opportunities
+/matches/{id}/propose	POST	Initiate return offer
+/admin/verifications	GET/PATCH	Review carrier verification
+Example pricing request:
+{
+  "origin": {
+    "lat": 33.5731,
+    "lng": -7.5898
+  },
+  "destination": {
+    "lat": 31.6295,
+    "lng": -7.9811
+  },
+  "cargo": {
+    "type": "steel",
+    "weight_kg": 18000
+  },
+  "truck_type": "flatbed",
+  "pickup_at": "2026-10-20T09:00:00+01:00"
+}
+
+
+Example response (illustrative):
+{
+  "currency": "MAD",
+  "recommended_price": 4750,
+  "suggested_min": 4400,
+  "suggested_max": 5200,
+  "breakdown": {
+    "fuel": 1152,
+    "vehicle": 1050,
+    "driver": 270,
+    "other_costs": 400,
+    "repositioning": 300
+  },
+  "quote_status": "estimated",
+  "model_version": "cost-v1"
+}
+
+
+The suggested minimum and maximum should be computed from a calibrated policy, not fixed percentages that could push prices below viable operating costs. All prices here are examples.
+Backend folder structure
+siftli/
+├── apps/
+│   ├── shipper-web/
+│   ├── carrier-mobile/
+│   └── admin-web/
+│
+├── backend/
+│   ├── app/
+│   │   ├── api/v1/
+│   │   ├── core/
+│   │   ├── db/
+│   │   ├── modules/
+│   │   │   ├── auth/
+│   │   │   ├── organizations/
+│   │   │   ├── trucks/
+│   │   │   ├── shipments/
+│   │   │   ├── pricing/
+│   │   │   ├── matching/
+│   │   │   ├── returns/
+│   │   │   ├── bookings/
+│   │   │   ├── payments/
+│   │   │   └── notifications/
+│   │   ├── integrations/
+│   │   │   ├── maps/
+│   │   │   ├── fuel/
+│   │   │   └── messaging/
+│   │   └── workers/
+│   ├── migrations/
+│   └── tests/
+│
+├── packages/
+│   ├── api-contracts/
+│   └── ui/
+│
+├── infra/
+│   └── docker-compose.yml
+│
+└── docs/
+
+
+I recommend defining the API contract early and generating TypeScript client types for the frontends.
+
+8. External API integrations
+Integration	Proposed provider	MVP approach
+Map display/geocoding	Google Maps or Mapbox	Maps, pickup/dropoff selection
+Road routes / traffic	Google Routes API	Estimate distance and time
+Heavy-truck routing	Truck-aware commercial routing provider	Validate capability and coverage before launch
+Fuel prices	Licensed data feed or verified manual records	Admin-managed versioned prices initially
+Notifications	Firebase Cloud Messaging	Driver alerts
+SMS verification	Local SMS provider or Twilio	OTP
+Payments	Supported Moroccan payment provider	Manual/offline settlement first, if legally appropriate
+Document storage	S3-compatible provider	Private secured uploads
+Do not build the MVP around an unverified fuel-price API. Diesel prices should be recorded by country and effective date with a documented source, then eventually automated when a reliable provider is established.
+Another practical consideration is API economics: Google bills Route Matrix based on origin-destination elements, and advanced traffic features use higher-priced SKUs.
+
+Google for Developers
++1
+
+
+ Cache permissible route calculations, avoid repeated calls, and batch searches carefully.
+
+9. Security, transport compliance and reliability
+Siftli will handle goods with potentially significant financial value. Account registration alone is not sufficient.
+We should require carrier verification, authorization to transport the relevant cargo, vehicle documentation, driver eligibility, and appropriate insurance checks before accepting real bookings.
+The Moroccan framework for commercial freight transport, including the obligations of transporters and any requirements applicable to Siftli's own role as a marketplace or freight intermediary, needs formal legal review before launch. I have not verified a definitive, current regulatory checklist from official Moroccan authorities.
+For the MVP:
+- Require verified carriers before making their vehicles bookable.
+- Use organization-level permissions: owners, fleet managers, drivers, shippers, and admins.
+- Enforce access control server-side for every shipment, vehicle, offer and document.
+- Store documents privately and encrypt sensitive information.
+- Require proof of pickup and delivery, such as photographs and signed acknowledgments.
+- Record audit logs of price negotiations, confirmations, status changes and disputes.
+- Use transactional booking confirmation to prevent double assignment of a truck.
+- Keep hazardous, exceptional and oversized loads out of the first public launch until the specific requirements are supported.
+One more important issue: the marketplace must decide who contracts with the shipper, who is liable for loss or damage, and who issues invoices. Those decisions directly influence payments, taxes, insurance, and legal responsibilities.
+
+10. MVP versus future releases
+The first release should test whether Siftli can actually connect shippers with carriers and generate economically attractive return trips.
+MVP feature scope
+Recommended V1
+
+Implementation checklist
+Original proposal checklist; current repository status is summarized at the beginning of this document.
+
+
+
+[x] Company accounts; drivers are represented through required document records, not separate login accounts.
+
+[x] Truck registration and carrier/document review workflows are present in source.
+
+[x] Shipment creation and compatible carrier discovery are present in source.
+
+[x] Deterministic cost-based price estimates are present in source.
+
+[x] Carrier offers, shipper counters, and responses are present in source.
+
+[x] Booking states and carrier delivery updates are present in source.
+
+[ ] Automatic return-load matching remains future work; multi-stop trips and groupage capacity are implemented separately.
+
+[x] Admin workspace, carrier/document review, operations, and pricing controls are present in source.
+
+Live GPS tracking
+
+LATER
+
+Hosted ChariPay checkout and webhook code are present; provider setup and end-to-end payment validation remain unverified.
+
+ML-trained dynamic pricing
+
+LATER
+
+Multi-stop fleet optimization
+
+LATER
+
+Predictive demand and supply
+
+LATER
+
+
+11. Development roadmap
+This is a proposed 12-week engineering plan for a small team with dedicated development time. It is an implementation target, not a guaranteed delivery estimate.
+Weeks 1–2
+
+Product & foundations
+Finalize user flows, UX, database schema, authentication, API contracts and pricing assumptions.
+
+
+
+Weeks 3–4
+
+Marketplace
+Implement shippers, carriers, trucks, shipment creation, search and document verification.
+
+
+
+Weeks 5–6
+
+Pricing Engine
+Develop cost formulas, map integrations, quote history, negotiation and unit tests.
+
+
+
+Weeks 7–8
+
+Return Matching
+Implement return plans, feasibility checks, detour calculations and candidate ranking.
+
+
+
+Weeks 9–10
+
+Bookings & operations
+Add booking state machine, delivery confirmation, admin controls, notifications and dispute workflows.
+
+
+
+Weeks 11–12
+
+Testing & pilot
+Conduct integration testing, security checks, user acceptance tests and a supervised freight pilot.
+
+
+
+Recommended team
+Role	Responsibility
+Product / operations lead	Shipper and carrier interviews, pilot, business rules
+Full-stack engineer	Web app, authentication, dashboard, booking
+Backend / optimization engineer	APIs, database, pricing and return matching
+Mobile developer	Carrier application
+Part-time designer / QA	UX testing, quality assurance
+A smaller team can consolidate these roles, but that increases delivery risk.
+12. Launch strategy — Morocco
+I would not launch simultaneously across all Morocco. Empty-return optimization becomes much more valuable when demand and supply are concentrated on a limited set of routes.
+Start with one or two freight corridors and a few compatible cargo categories.
+For example, potential pilot markets include:
+- Casablanca ↔ Marrakech
+- Casablanca ↔ Settat
+- Casablanca ↔ Rabat / Kénitra
+These are proposed routes to investigate, not verified rankings by freight volume or empty-return demand.
+Recruit carriers before aggressively attracting shippers. A marketplace with 100 freight requests and no reliable trucks will quickly lose its users.
+For the first pilot, focus on perhaps 5–10 verified carriers, 10–20 recurring shippers, and a manageable number of supervised shipments. The exact numbers are planning targets.
+Business model
+The simplest model is a transaction commission:
+\[
+R_{\text{Siftli}}=
+\sum_{k=1}^{N} F_k
+\]
+
+where \(F_k\) is the platform fee earned on completed transaction \(k\).
+Later, potential revenue streams include carrier subscriptions, premium fleet management tools, promoted shipments, and B2B logistics analytics.
+The key is not to maximize fees immediately. We should demonstrate that both parties are better off after using Siftli.
+13. Key performance indicators
+≥ 80%
+Booking completion rate
+
+
+< 15 min
+Initial matching response
+
+
+≥ 15%
+Target return-route savings
+
+
+≥ 20%
+Reduction in empty km
+
+
+
+Illustrative pilot success thresholds, not market benchmarks or promised outcomes. They should be reviewed after carrier interviews.
+The most important metric for the second innovation is:
+\[
+\text{Empty-km Reduction}
+=
+\frac{D_{\text{baseline empty}}-D_{\text{actual empty}}}
+{D_{\text{baseline empty}}}
+\times100
+\]
+
+We should measure this alongside carrier incremental profit, shipper savings, booking acceptance and delivery reliability. An apparent reduction in empty kilometres isn't a success if the carrier loses money or the cargo arrives late.
+
+14. Main risks and mitigation
+Risk	Proposed solution
+Insufficient trucks or shippers	Launch on concentrated freight corridors
+Pricing recommendations inaccurate	Cost-based baseline, editable coefficients, negotiation
+Trucks receive unsuitable cargo	Mandatory capacity and safety filters
+Return jobs cause delays	Pickup windows and maximum-detour constraints
+Last-minute cancellations	Verification, policies, tracking cancellation reasons
+Carrier and shipper transact outside Siftli	Build value through reliability, documentation and return opportunities
+Legal, insurance or payment problems	Pre-launch legal review and verified operating procedures
+15. Technical decisions I recommend fixing now
+Launch market
+Morocco
+
+
+Primary customers
+B2B industrial and wholesale shippers
+
+
+Backend
+FastAPI modular monolith
+
+
+Database
+PostgreSQL + PostGIS
+
+
+Pricing V1
+Transparent cost-based formula + negotiation
+
+
+Return matching V1
+Feasibility filters + incremental contribution ranking
+
+
+Original proposal: off-platform settlement. The repository now includes ChariPay checkout/webhook code; production activation and legal settlement arrangements remain unverified.
+
+
+Launch approach
+One freight corridor and a supervised pilot
