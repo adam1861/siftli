@@ -6,6 +6,7 @@ export type WorkspacePage =
   | "overview"
   | "shipments"
   | "offers"
+  | "reviews"
   | "profile"
   | "loads"
   | "fleet"
@@ -31,12 +32,14 @@ const routePages: Record<AccountRole, Record<string, WorkspacePage>> = {
     "": "overview",
     shipments: "shipments",
     offers: "offers",
+    reviews: "reviews",
     profile: "profile",
   },
   carrier: {
     "": "overview",
     loads: "loads",
     offers: "offers",
+    reviews: "reviews",
     fleet: "fleet",
     documents: "documents",
     earnings: "earnings",

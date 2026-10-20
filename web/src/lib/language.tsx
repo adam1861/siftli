@@ -2283,6 +2283,9 @@ function makeInterpolatedTranslations(dictionary: Record<string, string>) {
 }
 
 const reviewFrench: Record<string, string> = {
+  "Reviews": "Évaluations",
+  "Rate carriers after delivery and see feedback on your company.": "Évaluez les transporteurs après livraison et consultez les avis reçus par votre entreprise.",
+  "Rate shippers after completed trips and see feedback on your company.": "Évaluez les expéditeurs après les trajets terminés et consultez les avis reçus par votre entreprise.",
   "Rate your carriers": "Évaluez vos transporteurs",
   "Rate your shippers": "Évaluez vos expéditeurs",
   "Leave a star rating and a comment after each delivered shipment.": "Laissez une note et un commentaire après chaque livraison.",
@@ -2310,6 +2313,9 @@ const reviewFrench: Record<string, string> = {
 };
 
 const reviewArabic: Record<string, string> = {
+  "Reviews": "التقييمات",
+  "Rate carriers after delivery and see feedback on your company.": "قيّم الناقلين بعد التسليم واطّلع على التقييمات التي تلقتها شركتك.",
+  "Rate shippers after completed trips and see feedback on your company.": "قيّم أصحاب الشحنات بعد إتمام الرحلات واطّلع على التقييمات التي تلقتها شركتك.",
   "Rate your carriers": "\u0642\u064a\u0651\u0645 \u0627\u0644\u0646\u0627\u0642\u0644\u064a\u0646",
   "Rate your shippers": "\u0642\u064a\u0651\u0645 \u0623\u0635\u062d\u0627\u0628 \u0627\u0644\u0634\u062d\u0646\u0627\u062a",
   "Leave a star rating and a comment after each delivered shipment.": "\u0627\u062a\u0631\u0643 \u062a\u0642\u064a\u064a\u0645\u064b\u0627 \u0628\u0627\u0644\u0646\u062c\u0648\u0645 \u0648\u062a\u0639\u0644\u064a\u0642\u064b\u0627 \u0628\u0639\u062f \u0643\u0644 \u0634\u062d\u0646\u0629 \u0645\u0633\u0644\u0651\u0645\u0629.",
