@@ -307,6 +307,7 @@ const french: Record<string, string> = {
   "Contact information for internal marketplace support.": "Coordonnées de l’assistance interne de la plateforme.",
   "Operations email": "E-mail des opérations",
   "Operations phone": "Téléphone des opérations",
+  "Requests": "Demandes",
   "Overview": "Vue d’ensemble",
   "Shipments": "Expéditions",
   "Offers": "Offres",
@@ -776,6 +777,8 @@ const french: Record<string, string> = {
 const workspaceFrench: Record<string, string> = {
   "NEW SHIPMENT REQUEST": "NOUVELLE DEMANDE DE TRANSPORT",
   "Container truck reference · {litres} L/100 km": "Référence porte-conteneur · {litres} L/100 km",
+  "Estimated consumption": "Consommation estimée",
+  "L/100 km": "L/100 km",
   "Estimated consumption · {litres} L/100 km": "Consommation estimée · {litres} L/100 km",
   "Schedule a recurring shipment": "Planifier une demande récurrente",
   "Hide schedule options": "Masquer les options de fréquence",
@@ -1691,6 +1694,7 @@ const arabic: Record<string, string> = {
   "Date": "التاريخ",
   "Price": "السعر",
   "Offers": "العروض",
+  "Requests": "الطلبات",
   "Overview": "نظرة عامة",
   "Shipments": "الشحنات",
   "My offers": "عروضي",
@@ -2335,6 +2339,8 @@ const reviewArabic: Record<string, string> = {
 const groupageArabic: Record<string, string> = {
   "NEW SHIPMENT REQUEST": "طلب نقل جديد",
   "Container truck reference · {litres} L/100 km": "مرجع شاحنة نقل الحاويات · {litres} لتر/100 كم",
+  "Estimated consumption": "الاستهلاك التقديري",
+  "L/100 km": "لتر/100 كم",
   "Estimated consumption · {litres} L/100 km": "الاستهلاك التقديري · {litres} لتر/100 كم",
   "Schedule a recurring shipment": "جدولة شحنة متكررة",
   "Hide schedule options": "إخفاء خيارات الجدولة",

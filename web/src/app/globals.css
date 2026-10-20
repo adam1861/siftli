@@ -839,7 +839,8 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .functional-alert { display: flex; align-items: center; gap: 10px; padding: 13px 16px; border: 1px solid #f0d9c7; border-radius: 10px; background: #fff9f1; color: #956a37; font-size: 11px; }
 .functional-alert .button { margin-left: auto; }
 .functional-panel-foot { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-top: 1px solid #edf2ef; color: #8a9a98; font-size: 10px; }
-.functional-panel-foot a { display: inline-flex; align-items: center; gap: 5px; color: #128579; font-weight: 700; text-decoration: none; }
+.functional-panel-foot a, .functional-panel-foot button { display: inline-flex; align-items: center; gap: 5px; color: #128579; font-weight: 700; text-decoration: none; }
+.functional-panel-foot button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 .market-status { display: inline-flex; width: fit-content; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 99px; background: #f0f3f2; color: #667d79; font-size: 9px; font-weight: 700; white-space: nowrap; }
 .market-status::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ""; }
 .market-status-approved, .market-status-accepted, .market-status-confirmed, .market-status-delivered { background: #e9f6f0; color: #27816d; }
@@ -1001,22 +1002,18 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .shipper-truck-picker { min-width: 0; margin: 24px 0 0; padding: 0; border: 0; }
 .shipper-truck-picker legend { margin-bottom: 11px; padding: 0; color: #536f71; font-size: 11px; font-weight: 720; }
 .shipper-truck-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.shipper-truck-option { position: relative; display: grid !important; min-width: 0; min-height: 190px; align-content: start; gap: 9px !important; padding: 12px; border: 1px solid #dfe8e6; border-radius: 13px; background: #fff; color: #25474a; cursor: pointer; transition: border-color .15s ease, background .15s ease, box-shadow .15s ease; }
+.shipper-truck-option { position: relative; display: grid !important; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); min-width: 0; min-height: 154px; align-items: center; gap: 12px !important; padding: 12px; border: 1px solid #dfe8e6; border-radius: 13px; background: #fff; color: #25474a; cursor: pointer; transition: border-color .15s ease, background .15s ease, box-shadow .15s ease; }
 .shipper-truck-option:hover { border-color: #9bcfc5; }
 .shipper-truck-option.is-selected { border-color: #0b897b; background: #eaf7f3; box-shadow: 0 0 0 2px rgba(11, 137, 123, .09); }
 .shipper-truck-option > input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 .shipper-truck-option:has(> input:focus-visible) { outline: 3px solid #bfe6dc; outline-offset: 2px; }
-.shipper-truck-option-image { display: block; width: 100%; height: 112px; object-fit: contain; border-radius: 9px; background: #f7faf9; }
-.shipper-truck-option-copy { display: grid; min-width: 0; gap: 5px; padding-top: 2px; }
-.shipper-truck-option-copy strong { color: #23464a; font-size: 11px; line-height: 1.35; }
-.shipper-truck-option-copy small { color: #829391; font-size: 9px; font-weight: 480; line-height: 1.45; }
+.shipper-truck-option-visual { display: grid; min-width: 0; align-content: center; justify-items: center; gap: 3px; text-align: center; }
+.shipper-truck-option-image { display: block; width: 100%; height: 100px; object-fit: contain; background: transparent; }
+.shipper-truck-option-visual > strong { color: #23464a; font-size: 11px; line-height: 1.35; }
+.shipper-truck-option-copy { display: grid; min-width: 0; min-height: 92px; align-content: center; gap: 8px; padding-inline-start: 12px; border-inline-start: 1px solid #e8efec; }
+.shipper-truck-option-copy strong { color: #0b8278; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.shipper-truck-option-copy small { color: #829391; font-size: 9px; font-weight: 600; line-height: 1.45; }
 .shipper-truck-selected { position: absolute; inset-block-start: 11px; inset-inline-end: 11px; color: #0b897b; }
-.shipper-truck-any-option { display: inline-flex !important; min-height: 36px; align-items: center; gap: 8px !important; margin-top: 10px; padding: 7px 11px; border: 1px solid #dfe8e6; border-radius: 999px; background: #fff; color: #536f71; cursor: pointer; font-size: 10px; }
-.shipper-truck-any-option input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); }
-.shipper-truck-any-option:has(input:focus-visible) { outline: 3px solid #bfe6dc; outline-offset: 2px; }
-.shipper-truck-any-option svg { color: #168c80; }
-.shipper-truck-any-option small { color: #829391; font-size: 9px; }
-.shipper-truck-any-option.is-selected { border-color: #0b897b; background: #eaf7f3; color: #23464a; }
 .shipper-load-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 20px; }
 .shipper-schedule-options { display: grid; gap: 8px; margin-top: 9px; padding: 13px; border: 1px solid #e3ece8; border-radius: 11px; background: #fbfdfc; }
 .shipper-schedule-options select { max-width: 280px; min-height: 40px; }
@@ -1054,7 +1051,7 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 @keyframes shipper-route-spin { to { transform: rotate(360deg); } }
 @media (max-width: 1120px) { .shipper-request-layout { grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr); } .shipper-request-main { padding: 21px; } }
 @media (max-width: 860px) { .shipper-request-layout { grid-template-columns: minmax(0, 1fr); } .shipper-request-summary { order: 2; } .shipper-request-main { order: 1; } .shipper-request-summary-content { min-height: auto; } }
-@media (max-width: 600px) { .shipper-request-layout { gap: 12px; } .shipper-request-main { padding: 17px 14px; border-radius: 14px; } .shipper-request-heading { margin-bottom: 18px; } .shipper-request-heading h2 { font-size: 23px; } .shipper-route-fields, .shipper-load-fields { grid-template-columns: minmax(0, 1fr); gap: 10px; } .shipper-truck-picker { margin-top: 19px; } .shipper-truck-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .shipper-truck-option { min-height: 164px; padding: 9px; } .shipper-truck-option-image { height: 82px; } .shipper-truck-any-option { flex-wrap: wrap; border-radius: 12px; } .shipper-request-summary-header { padding: 18px 16px; } .shipper-request-summary-content { padding: 13px 15px 15px; } .shipper-request-summary-header > strong { font-size: 20px; } .shipper-estimate-total > strong { font-size: 23px; } }
+@media (max-width: 600px) { .shipper-request-layout { gap: 12px; } .shipper-request-main { padding: 17px 14px; border-radius: 14px; } .shipper-request-heading { margin-bottom: 18px; } .shipper-request-heading h2 { font-size: 23px; } .shipper-route-fields, .shipper-load-fields { grid-template-columns: minmax(0, 1fr); gap: 10px; } .shipper-truck-picker { margin-top: 19px; } .shipper-truck-options { grid-template-columns: minmax(0, 1fr); gap: 8px; } .shipper-truck-option { min-height: 136px; padding: 9px; } .shipper-truck-option-image { height: 96px; } .shipper-truck-option-copy { min-height: 84px; padding-inline-start: 10px; } .shipper-truck-option-copy strong { font-size: 14px; } .shipper-request-summary-header { padding: 18px 16px; } .shipper-request-summary-content { padding: 13px 15px 15px; } .shipper-request-summary-header > strong { font-size: 20px; } .shipper-estimate-total > strong { font-size: 23px; } }
 [dir="rtl"] .shipper-truck-selected { inset-inline-start: 11px; inset-inline-end: auto; }
 [dir="rtl"] .shipper-request-summary-header > strong svg { transform: rotate(180deg); }
 @media (max-width: 1050px) {
