@@ -1,4 +1,4 @@
-﻿# Siftli Web
+# Siftli Web
 
 The web application is a Morocco-focused freight marketplace in French, English, and Arabic. French is the default language. Guests can browse the public marketplace; a shipper account is required to create a request. Authenticated workspaces support shipper, carrier, and admin roles.
 
