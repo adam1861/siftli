@@ -208,7 +208,7 @@ function statusLabel(value: string) {
     requested: "Matching", payment_pending: "Awaiting payment", accepted: "Booked", confirmed: "Booked", in_transit: "In transit",
     delivered: "Delivered", cancelled: "Cancelled", pending: "Pending", countered: "Counter offer",
     declined: "Declined", approved: "Approved", rejected: "Rejected", not_required: "Not required",
-    available: "Available", paused: "Paused",
+    available: "Available", paused: "Paused", paid: "Paid", failed: "Failed", expired: "Expired", creating: "Preparing payment",
   };
   return t(labels[value] ?? value);
 }
@@ -223,6 +223,14 @@ function PageTitle({ kicker, title, description, action }: { kicker: string; tit
 
 function Metric({ label, value, detail, icon: Icon }: { label: string; value: ReactNode; detail: string; icon: typeof Truck }) {
   return <article className="metric-card"><div className="metric-top"><span>{t(label)}</span><span className="metric-icon metric-icon-teal"><Icon size={17} /></span></div><div className="metric-value">{value}</div><div className="metric-caption">{t(detail)}</div></article>;
+}
+
+function AdminOverviewMetric({ label, value, detail, icon: Icon }: { label: string; value: ReactNode; detail: string; icon: typeof Truck }) {
+  return <article className="admin-overview-metric">
+    <div className="admin-overview-metric-top"><span>{t(label)}</span><span className="admin-overview-metric-icon"><Icon size={18} /></span></div>
+    <div className="admin-overview-metric-value">{value}</div>
+    <small>{t(detail)}</small>
+  </article>;
 }
 
 function AdminPaymentsChart({ payments }: { payments: BookingPaymentRow[] }) {
@@ -1146,20 +1154,15 @@ function AdminPages(props: {
   onReviewCarrier: (carrier: AdminProfile, status: "approved" | "rejected" | "pending") => void; onOpenDocument: (document: CarrierDocument) => void; onReviewDocument: (document: CarrierDocument, status: "approved" | "rejected") => void;
   onUpdateShipment: (shipment: ShipmentRow, status: string) => void; onSavePricing: (event: FormEvent<HTMLFormElement>) => void;
 }) {
-  const { activePage, pendingCarriers, carriers, trucks, documents, shipments, offers, bookings, bookingPayments, pricing } = props;
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
-  const requestsThisMonth = shipments.filter((shipment) => Date.parse(shipment.created_at) >= monthStart.getTime()).length;
-  const nonCancelledRequests = shipments.filter((shipment) => shipment.status !== "cancelled");
-  const requestsWithOffers = new Set(offers.map((offer) => offer.shipment_id));
-  const offerCoverage = nonCancelledRequests.length ? Math.round(nonCancelledRequests.filter((shipment) => requestsWithOffers.has(shipment.id)).length / nonCancelledRequests.length * 100) : 0;
-  const deliveredBookings = bookings.filter((booking) => booking.status === "delivered");
-  const bookableVolume = bookings.filter((booking) => booking.status !== "cancelled").reduce((sum, booking) => sum + Number(booking.accepted_price_mad || 0), 0);
+  const { activePage, carriers, trucks, documents, shipments, offers, bookings, bookingPayments, pricing } = props;
   const collectedPayments = bookingPayments.filter((payment) => payment.status === "paid").reduce((sum, payment) => sum + Number(payment.amount_mad || 0), 0);
-  const pendingPayments = bookingPayments.filter((payment) => payment.status === "creating" || payment.status === "pending").reduce((sum, payment) => sum + Number(payment.amount_mad || 0), 0);
-  const deliveredVolume = deliveredBookings.reduce((sum, booking) => sum + Number(booking.accepted_price_mad || 0), 0);
   const madMetric = (amount: number) => <>{Math.round(amount).toLocaleString(currentLocale())}<small>{t("MAD")}</small></>;
+  const approvedCarriers = carriers.filter((carrier) => carrier.verification_status === "approved").length;
+  const activeShippers = new Set(shipments.map((shipment) => shipment.shipper_id)).size;
+  const recentTransactions = [...bookingPayments]
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+    .slice(0, 5);
+  const adminMoney = (amount: number) => Math.round(amount).toLocaleString(currentLocale());
   const adminStatusesFor = (shipment: ShipmentRow) => {
     const booking = bookings.find((item) => item.shipment_id === shipment.id);
     if (!booking) return shipment.status === "cancelled" ? ["cancelled"] : ["requested", "cancelled"];
@@ -1169,11 +1172,36 @@ function AdminPages(props: {
   };
   return <>
     {activePage === "overview" && <>
-      <PageTitle kicker="SIFTLI OPERATIONS" title="Marketplace operations" description="Review carrier verification, oversee requests and adjust the live pricing inputs." />
-      <div className="metrics-grid"><Metric label="Carriers pending" value={pendingCarriers.length} detail="Waiting for operations review" icon={ShieldCheck} /><Metric label="Open requests" value={shipments.filter((shipment) => shipment.status === "requested").length} detail="Available for carrier offers" icon={Package} /><Metric label="Pending offers" value={offers.filter((offer) => offer.status === "pending").length} detail="Awaiting a shipper decision" icon={FileText} /><Metric label="Active bookings" value={bookings.filter((booking) => booking.status === "confirmed" || booking.status === "in_transit").length} detail="Confirmed trips in progress" icon={Truck} /></div>
-      <div className="metrics-grid admin-request-metrics"><Metric label="All requests" value={shipments.length} detail="Includes every shipment status" icon={Package} /><Metric label="Requests this month" value={requestsThisMonth} detail="Created since the first day of this month" icon={CalendarDays} /><Metric label="Offer coverage" value={`${offerCoverage}%`} detail="Non-cancelled requests with at least one offer" icon={BadgeCheck} /><Metric label="Delivered bookings" value={deliveredBookings.length} detail="Bookings marked delivered" icon={Check} /></div>
-      <section className="panel functional-panel admin-finance-panel"><PanelHeader title="Financial snapshot" description="All-time booking and ChariPay amounts; these figures are not Siftli accounting revenue." /><div className="metrics-grid admin-finance-grid"><Metric label="Booked volume" value={madMetric(bookableVolume)} detail="Accepted value in non-cancelled bookings" icon={Truck} /><Metric label="Payments received" value={madMetric(collectedPayments)} detail="Payments marked paid by ChariPay" icon={CreditCard} /><Metric label="Payments pending" value={madMetric(pendingPayments)} detail="Creating or awaiting provider confirmation" icon={Wallet} /><Metric label="Delivered value" value={madMetric(deliveredVolume)} detail="Accepted value of delivered bookings" icon={BadgeCheck} /></div></section>
+      <PageTitle kicker="SIFTLI OPERATIONS" title="Admin overview" description="A clear snapshot of payments and marketplace activity." />
+      <div className="admin-overview-metrics">
+        <AdminOverviewMetric label="Paid booking volume" value={madMetric(collectedPayments)} detail="Bookings paid through ChariPay" icon={Wallet} />
+        <AdminOverviewMetric label="Shipment requests" value={shipments.length} detail="All request statuses" icon={Package} />
+        <AdminOverviewMetric label="Approved carriers" value={approvedCarriers} detail="Profiles verified by Siftli" icon={Truck} />
+        <AdminOverviewMetric label="Active shippers" value={activeShippers} detail="Accounts that have created a shipment request" icon={UserRound} />
+      </div>
       <AdminPaymentsChart payments={bookingPayments} />
+      <section className="panel functional-panel admin-transactions-panel">
+        <PanelHeader title="Recent transactions" description="The platform cut is estimated with the current fee rate; it is not stored on each payment." />
+        <div className="shipment-table-wrap admin-transactions-table-wrap">
+          <table className="shipment-table admin-transactions-table">
+            <thead><tr><th>{t("ID")}</th><th>{t("Shipper")}</th><th>{t("Carrier")}</th><th>{t("Total amount")}</th><th>{t("Estimated platform cut")} ({pricing.platform_fee_percent}%)</th><th>{t("STATUS")}</th></tr></thead>
+            <tbody>{recentTransactions.map((payment) => {
+              const booking = bookings.find((item) => item.id === payment.booking_id);
+              const transactionCode = payment.id.replace(/[^a-z\d]/gi, "").toUpperCase().slice(-8).padStart(8, "0");
+              const estimatedCut = Number(payment.amount_mad || 0) * Number(pricing.platform_fee_percent || 0) / 100;
+              return <tr key={payment.id}>
+                <td><strong className="admin-transaction-id">TX-{transactionCode}</strong></td>
+                <td>{booking?.shipper?.company_name || t("Unknown shipper")}</td>
+                <td>{booking?.carrier?.company_name || t("Unknown carrier")}</td>
+                <td><strong className="admin-transaction-amount">{adminMoney(Number(payment.amount_mad || 0))} {t("MAD")}</strong></td>
+                <td><strong className="admin-transaction-cut">{adminMoney(estimatedCut)} {t("MAD")}</strong></td>
+                <td><StatusTag value={payment.status} /></td>
+              </tr>;
+            })}</tbody>
+          </table>
+          {!recentTransactions.length && <EmptyState title="No transactions yet" detail="ChariPay payment attempts will appear here." />}
+        </div>
+      </section>
     </>}
     {activePage === "carriers" && <><PageTitle kicker="SIFTLI OPERATIONS" title="Carrier verification" description="Review private documents and approve or reject carrier profiles." /><section className="panel functional-panel"><PanelHeader title="All carrier accounts" description={`${carriers.length} ${t("registered carrier profiles")}`} />{carriers.length ? <CarrierReviewList carriers={carriers} trucks={trucks} documents={documents} onReview={props.onReviewCarrier} onOpenDocument={props.onOpenDocument} onReviewDocument={props.onReviewDocument} busy={props.busy} /> : <EmptyState title="No carriers registered" detail="Carrier signups create a pending profile here." />}</section></>}
     {activePage === "operations" && <><PageTitle kicker="SIFTLI OPERATIONS" title="Shipments and offers" description="Monitor active requests, bookings and delivery status across the marketplace." /><section className="panel functional-panel"><PanelHeader title="Shipment queue" description={`${shipments.length} ${t("shipment requests in Supabase")}`} /><div className="shipment-table-wrap"><table className="shipment-table"><thead><tr><th>{t("SHIPMENT")}</th><th>{t("ROUTE")}</th><th>{t("CARGO")}</th><th>{t("COMPANY")}</th><th>{t("STATUS")}</th><th>{t("OFFERS")}</th><th>{t("PRICE")}</th><th>{t("Update")}</th></tr></thead><tbody>{shipments.map((shipment) => <tr key={shipment.id}><td><strong className="shipment-id">{shipmentReference(shipment.id)}</strong><span className="shipment-cargo">{dateLabel(shipment.pickup_date)}</span><small className="shipment-cadence">{shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</small></td><td><span className="table-route">{t(shipment.origin)}<ArrowRight size={12} />{t(shipment.destination)}</span></td><td>{t(shipment.cargo_type)} · {shipment.weight_tonnes} {t("t")}</td><td>{shipment.shipper?.company_name ?? t("Shipper")}</td><td><StatusTag value={shipment.status} /></td><td>{offers.filter((offer) => offer.shipment_id === shipment.id).length}</td><td>{shipment.indicative_price_mad.toLocaleString(currentLocale())} {t("MAD")}</td><td><select aria-label={t("Update shipment status")} value={shipment.status} onChange={(event) => props.onUpdateShipment(shipment, event.target.value)}>{adminStatusesFor(shipment).map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></td></tr>)}</tbody></table>{!shipments.length && <EmptyState title="No shipment requests yet" detail="New requests appear when a shipper submits one." />}</div></section><section className="panel functional-panel"><PanelHeader title="Recent carrier offers" description={`${offers.length} ${t("submitted offer records")}`} />{offers.length ? <div className="functional-list">{offers.map((offer) => <article key={offer.id} className="functional-card"><div className="functional-card-main"><strong>{offer.carrier?.company_name ?? t("Carrier")}</strong><span>{shipmentRouteLabel(offer.shipment)} · {offer.truck?.label ?? t("Truck unavailable")}</span><StatusTag value={offer.status} /></div><strong className="functional-money">{offer.offered_price_mad.toLocaleString(currentLocale())} {t("MAD")}</strong></article>)}</div> : <EmptyState title="No offers yet" detail="Carrier quotes will appear here as they are submitted." />}</section></>}
