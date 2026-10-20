@@ -13,6 +13,20 @@ export type RouteEstimate = {
   provider: "TomTom";
 };
 
+export function formatRouteDuration(durationHours: number, locale = "fr") {
+  const totalMinutes = Number.isFinite(durationHours) ? Math.max(0, Math.round(durationHours * 60)) : 0;
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  const hourUnit = locale === "ar" ? "س" : "h";
+  const minuteUnit = locale === "ar" ? "د" : "min";
+  const formatNumber = (value: number) => value.toLocaleString(locale);
+
+  if (hours === 0) return `${formatNumber(minutes)} ${minuteUnit}`;
+  return minutes === 0
+    ? `${formatNumber(hours)} ${hourUnit}`
+    : `${formatNumber(hours)} ${hourUnit} ${formatNumber(minutes)} ${minuteUnit}`;
+}
+
 type RouteEstimateResponse = RouteEstimate | { error: string };
 type CacheEntry = { expiresAt: number; request: Promise<RouteEstimate> };
 const routeEstimateCache = new Map<string, CacheEntry>();
