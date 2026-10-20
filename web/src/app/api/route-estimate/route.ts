@@ -12,7 +12,6 @@ type TomTomRouteResponse = {
   }[];
 };
 
-export const dynamic = "force-dynamic";
 export const maxDuration = 15;
 
 export async function GET(request: Request) {
@@ -54,7 +53,6 @@ export async function GET(request: Request) {
     response = await fetch(url, {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(12_000),
-      next: { revalidate: 300 },
     });
   } catch {
     return NextResponse.json({ error: "TomTom routing is temporarily unavailable." }, { status: 502 });
