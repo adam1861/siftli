@@ -60,7 +60,7 @@ type TruckMatch = {
   availableFrom: string;
   price: number;
   estimate: PriceEstimate;
-  admClass: number | null;
+  admClass: number;
   distanceKm: number;
   routeCalculatedAt: string;
   trafficDelayMinutes: number | null;
@@ -420,19 +420,20 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
       return;
     }
     const rows = (data ?? []) as unknown as PublicTruckRow[];
-    const admClasses = [...new Set(rows.map((row) => row.adm_class))];
-    const tollQuotes = new Map<number | null, AdmTollQuote | null>();
+    const admClasses = [...new Set(rows.map((row) => row.adm_class ?? 3))];
+    const tollQuotes = new Map<number, AdmTollQuote | null>();
     await Promise.all(admClasses.map(async (vehicleClass) => {
       tollQuotes.set(vehicleClass, await fetchAdmTollQuote(request.origin, request.destination, vehicleClass, distanceKm));
     }));
     const matches = rows.flatMap((row) => {
+      const admClass = row.adm_class ?? 3;
       const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
       const cityMatch = normalizePlace(row.home_city) === normalizePlace(request.origin);
       const destinationMatch = !row.destination_cities.length || row.destination_cities.some((city) => normalizePlace(city) === normalizePlace(request.destination));
       const vehicleMatch = request.vehicleType === "Any compatible truck" || row.vehicle_type === request.vehicleType;
       const cargoMatch = !row.cargo_types.length || row.cargo_types.some((cargo) => normalizePlace(cargo) === normalizePlace(request.cargoType) || normalizePlace(cargo) === normalizePlace("General cargo"));
       if (!cityMatch || !destinationMatch || !vehicleMatch || !cargoMatch) return [];
-      const estimate = calculateTransportPrice(distanceKm, row.vehicle_type, pricingParameters, request.weight, tollQuotes.get(row.adm_class) ?? null, routeEstimate.durationHours);
+      const estimate = calculateTransportPrice(distanceKm, row.vehicle_type, pricingParameters, request.weight, tollQuotes.get(admClass) ?? null, routeEstimate.durationHours);
       return [{
         id: row.id,
         carrierId: row.carrier_id,
@@ -447,7 +448,7 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
         availableFrom: row.available_from,
         price: estimate.recommendedPriceMad,
         estimate,
-        admClass: row.adm_class,
+        admClass,
         distanceKm,
         routeCalculatedAt: routeEstimate.calculatedAt,
         trafficDelayMinutes: routeEstimate.trafficDelayMinutes,
