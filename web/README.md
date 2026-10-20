@@ -1,86 +1,81 @@
-# Siftli Web
+﻿# Siftli Web
 
-Siftli is a freight marketplace web app for Morocco in French, English and Arabic. French is the default language. The public search is open to guests; a shipper signs in or creates an account to send a shipment request.
+The web application is a Morocco-focused freight marketplace in French, English, and Arabic. French is the default language. Guests can browse the public marketplace; a shipper account is required to create a request. Authenticated workspaces support shipper, carrier, and admin roles.
 
-## Workspaces
-
-- **Shipper:** create and track shipment requests, compare carrier offers, accept, decline or counter, and view confirmed bookings.
-- **Carrier:** register trucks and availability, upload private verification documents, quote compatible requests, respond to shipper counters, and update booked trips.
-- **Admin:** review carrier profiles and documents, monitor shipment/offer/booking records, and manage the cost assumptions used by price estimates.
-
-All marketplace records are stored in Supabase and protected with row-level security. Carrier records become visible in public search after required documents are approved and an admin approves the carrier. A booking is created when a shipper accepts an offer or a carrier accepts the shipper's counter-offer. Settlement happens outside Siftli for this MVP.
+This describes the repository code as of 20 October 2026. Provider credentials, remote database history, scheduled jobs, and production behavior were not re-verified during this documentation update.
 
 ## Run locally
 
-```bash
-npm install
-npm run dev
-```
+From this directory, install dependencies with npm install, copy .env.example to .env.local, configure the values you need, and run npm run dev. Open http://localhost:3000. The app redirects to /fr.
 
-Open [http://localhost:3000](http://localhost:3000). Copy `.env.example` to `.env.local` and add the Siftli Supabase project URL and publishable key.
+The public pages can render without Supabase configuration, but marketplace data and authenticated workspaces require Supabase. Route estimates, route geometry, and payments each require their own server-side credentials.
 
-### Road-following carrier routes
+## Environment variables
 
-The public map loads every published origin and destination pair from available, approved carrier trucks. It requests road geometry from OpenRouteService's `driving-hgv` profile, draws thin directional corridors, and caches geometry for one week. Add `OPENROUTESERVICE_API_KEY` to `.env.local` for local development and as an encrypted Vercel environment variable for Production (and Preview if needed). Keep this key server-side; never prefix it with `NEXT_PUBLIC_`. The map includes OpenRouteService and OpenStreetMap attribution.
+- NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY — browser-safe Supabase project configuration.
+- TOMTOM_API_KEY — server-only truck route distance and traffic duration.
+- OPENROUTESERVICE_API_KEY — server-only road geometry for published carrier routes.
+- SUPABASE_SECRET_KEY — server-only Supabase access for checkout and signed payment reconciliation. Never expose it to the browser.
+- CHARIPAY_API_KEY and CHARIPAY_WEBHOOK_SECRET — server-only ChariPay checkout and webhook verification. CHARIPAY_WEBHOOK_SECRET_NEXT is optional during secret rotation.
 
-## Price estimates
+Never prefix server secrets with NEXT_PUBLIC_. The client code uses the publishable key and Supabase row-level security; the secret key is only used by server code.
 
-Prices use editable diesel, fuel-use, driver, vehicle, toll, loading, margin and platform-fee assumptions stored in Supabase. The app requests road distance and current-traffic duration from TomTom's truck-routing API on the server. Configure `TOMTOM_API_KEY` in `.env.local` for local development and as an encrypted Vercel Production environment variable. Keep the key server-side; never prefix it with `NEXT_PUBLIC_`. Quotes use a representative semi-trailer profile (40 t, five axles, 16.5 × 2.55 × 4 m) because complete vehicle dimensions are not yet collected for every carrier. Current traffic is the condition at the time of calculation, not a guarantee for a future pickup. Carrier offers remain the final prices approved by shippers.
+## Product workflows
+
+- Shippers create requests, compare offers, counter or decline, select an offer, start checkout, track bookings, and review a participant after delivery.
+- Carriers manage trucks, availability, documents, multi-stop trips, shipment offers, and trip status.
+- Admins review carrier profiles and required documents, inspect marketplace records, and update price assumptions.
+
+Offer selection creates one payment-pending booking while the shipment remains open. A successful signed ChariPay webhook confirms the booking and closes competing offers. Checkout code exists, but no recent end-to-end provider validation is recorded. Treat live payment readiness as unverified.
+
+Carrier trips can include multiple stops. Compatible groupage bookings reserve capacity on each route segment. The repository does not implement automatic return-load matching, live GPS tracking, or a native carrier app.
+
+## Maps and route estimates
+
+The public map requests OpenRouteService road geometry for origin/destination pairs published by available, approved trucks. It caches road geometry for one week and shows OpenRouteService and OpenStreetMap attribution. If OPENROUTESERVICE_API_KEY is absent, road corridors are not drawn; the code does not substitute straight-line routes.
+
+Price estimates call TomTom's truck-routing API from the server with traffic enabled and a representative semi-trailer profile: 40 tonnes, five axles, 16.5 × 2.55 × 4 metres. The estimate describes traffic at calculation time, not the traffic forecast for a future pickup. Full truck dimensions are not consistently collected for each carrier.
+
+The cost model uses editable Supabase pricing assumptions, diesel reference data, and ADM toll tariffs/mappings. See docs/moteur-tarification.md for the calculation and limitations. Diesel refresh is configured by SQL migration; successful scheduled execution must be confirmed in the target Supabase project.
 
 ## Carrier document verification
 
-Carriers upload each document separately. Company-level requirements are RC, ICE, IF, transport authorization, RC Pro insurance, goods insurance under 1M MAD, a Kbis extract issued within three months, and a CNSS certificate. For each truck, collect its registration card, technical inspection, four side photos, and GPS proof; refrigerated trucks also require an ATP certificate. For each driver, collect a CIN and C/EC driving licence under the same driver name. Documents remain in the private `carrier-documents` bucket. Operations must approve every required file before approving a carrier profile.
+Required company documents include RC, ICE, IF, transport authorization, RC Pro insurance, goods insurance under 1M MAD, a Kbis extract issued within three months, and a CNSS certificate. Each truck requires its registration card, technical inspection, four side photos, and GPS proof; refrigerated trucks also require an ATP certificate. Each driver requires a CIN and C/EC driving licence under the same driver name.
 
-## Supabase setup
+Files are stored in the private carrier-documents bucket. Required document records and admin approval gates are represented in the app and migrations. Verify bucket policies and review procedures in the target environment before using real carrier files.
 
-The Supabase project is `siftli` (project ref `tkjoymqtpbbfbjcyriul`). Its URL and publishable key are configured in local `.env.local` and Vercel. Do not use a service-role key in the browser.
+## Supabase schema and demo data
 
-Apply migrations in order:
+The repository contains twenty ordered migrations under supabase/migrations. Together they define profiles, shipments, trucks, carrier trips, offers, bookings, shipment events, documents, pricing, diesel reference metadata, shipment frequency, ChariPay payment records, ADM toll data, reviews, groupage capacity checks, and truck options.
 
-1. `supabase/migrations/20261018125828_siftli_mvp_core.sql`
-2. `supabase/migrations/20261018135440_marketplace_workflows.sql`
-3. `supabase/migrations/20261019105608_daily_diesel_reference_sync.sql`
-4. `supabase/migrations/20261019105720_diesel_manual_pricing_provenance.sql`
-5. `supabase/migrations/20261019124322_carrier_document_requirements.sql`
+For a fresh local Supabase database, use the Supabase CLI workflow: start the local stack, then run npx supabase db reset. This applies the local migrations and supabase/seed.sql. Docker is required by the local Supabase stack.
 
-These migrations are applied to the remote project. The second migration adds the live carrier, offers, bookings, events, private document metadata and pricing workflows. The latest migration adds the carrier document checklist, truck/driver associations, and a database approval gate. The Supabase CLI has not been authenticated in this workspace, so its migration list may not show migrations applied through the Dashboard or Supabase tools until the CLI is linked and its history is repaired.
+The seed expects Demo Shipper, Demo Carrier, and Demo Admin profiles to have been created through Supabase Auth. It does not create auth users or passwords. It uses named profiles and fixed fixture IDs for repeatable sample records. See the repository-level general.md for demo-data handling; passwords and secrets are intentionally not stored in the repository.
 
-### Demo seed data
+The last recorded production audit (19 October 2026) found that local migration files and the remote migration history did not match. The local directory has since grown to twenty files. The current remote history has not been rechecked. Before pushing to a linked project, inspect the remote schema and migration list, compare them with every local migration, and repair migration history only after confirming what has already been applied. Do not use a fresh-database reset against production.
 
-`supabase/seed.sql` adds repeatable demo trucks, shipment requests in each workflow status, carrier offers, bookings, shipment events and carrier document review records. It uses only the named `Demo Shipper`, `Demo Carrier` and `Demo Admin` profiles and approves the demo carrier so its trucks appear in public search. It does not create or modify other accounts. Rerunning the file resets only the fixture rows with its fixed IDs.
+## Provision the first admin
 
-The Supabase CLI runs this seed after migrations for local development (`npx supabase db reset`). To add the fixture to the linked Siftli project without resetting its schema, run `supabase/seed.sql` in the Supabase SQL Editor. Seeded document rows open clearly labeled static previews; upload real sample files in the carrier workspace to exercise private storage and signed URLs.
+Admin access cannot be self-assigned through the app. After creating the trusted operations user, run this in the Supabase SQL Editor, replacing the email:
 
-The project was configured in the Dashboard before the Supabase CLI was authenticated. Before using `supabase db push`, authenticate and link the CLI, then register both migrations as already applied:
+    update public.profiles as profile
+    set role = 'admin'
+    from auth.users as account
+    where profile.id = account.id
+      and lower(account.email) = lower('operations@example.com');
 
-```bash
-npx supabase login
-npx supabase link --project-ref tkjoymqtpbbfbjcyriul
-npx supabase migration repair --status applied 20261018125828 20261018135440 --linked
-```
+Then sign in with that account. Its saved profile role opens the admin workspace.
 
-Email/password signup is enabled without email confirmation for now, as requested until Brevo is configured. The production Site URL is `https://siftli-xi.vercel.app`; both local and production `/auth/callback` URLs are allowed. Custom SMTP has not been configured.
+## Deployment notes
 
-### Provision the first admin
+The last recorded deployment documentation identifies the private repository adam1861/siftli and production URL https://siftli-xi.vercel.app, with web/ as the Vercel project root and main deploying to production. These settings were not checked during this documentation update.
 
-Admin access cannot be self-assigned through the app. After creating an account for the trusted operations user, run this once in the Dashboard SQL Editor, replacing the email:
+A 19 October note recorded that OPENROUTESERVICE_API_KEY was not configured in Vercel. Recheck the current Vercel environment before treating this historical observation as current. Supabase auth redirects must include the deployed domain and its /auth/callback route.
 
-```sql
-update public.profiles as profile
-set role = 'admin'
-from auth.users as account
-where profile.id = account.id
-  and lower(account.email) = lower('operations@example.com');
-```
+## Related documentation
 
-Then sign in through the app; the account opens the admin workspace based on its saved profile role.
-
-## Vercel deployment
-
-The `siftli` Next.js project is deployed to [https://siftli-xi.vercel.app](https://siftli-xi.vercel.app) in Paris (`cdg1`). The app is the `web` directory in the private `adam1861/siftli` GitHub repository; Vercel uses `web` as its Root Directory. Pushes to `main` deploy to production; other branches create previews.
-
-The production Supabase URL and publishable key are configured in Vercel for production, preview and development. Auth redirects point to the production domain and `/auth/callback`.
-
-The OpenRouteService key is not currently configured in Vercel; without it the map reports that road-routing setup is required and does not draw straight-line approximations.
-
-The brand identity is documented in the repository-level [`brand.md`](../brand.md). The logo mark is `public/brand/siftli-mark.svg`.
+- Repository overview and local changes: ../README.md
+- Product and architecture status: ../plan.md
+- Product context: ../context.md
+- Pricing model: docs/moteur-tarification.md
+- Historical production observations and code-level follow-up: docs/rapport-test-global.md

@@ -7,6 +7,8 @@ export type Language = "fr" | "en" | "ar";
 
 const french: Record<string, string> = {
   "FREIGHT, IN MOTION": "LE FRET EN MOUVEMENT",
+  "Cost details are included in the carrier amount and are not added again.": "Ces coûts sont inclus dans le montant transporteur et ne s’ajoutent pas une seconde fois.",
+  "Toll is excluded until confirmed; the other costs are included in the carrier amount.": "Le péage est exclu tant qu’il n’est pas confirmé ; les autres coûts sont inclus dans le montant transporteur.",
   "Find a truck": "Trouver un camion",
   "For carriers": "Pour les transporteurs",
   "How it works": "Comment ça marche",
@@ -1206,6 +1208,8 @@ const workspaceFrench: Record<string, string> = {
 };
 
 const arabic: Record<string, string> = {
+  "Cost details are included in the carrier amount and are not added again.": "\u062a\u0641\u0627\u0635\u064a\u0644 \u0627\u0644\u062a\u0643\u0644\u0641\u0629 \u0645\u0634\u0645\u0648\u0644\u0629 \u0641\u064a \u0645\u0628\u0644\u063a \u0627\u0644\u0646\u0627\u0642\u0644\u060c \u0648\u0644\u0627 \u062a\u064f\u0636\u0627\u0641 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649.",
+  "Toll is excluded until confirmed; the other costs are included in the carrier amount.": "\u0644\u0627 \u064a\u064f\u062d\u062a\u0633\u0628 \u0627\u0644\u0631\u0633\u0645 \u062d\u062a\u0649 \u064a\u062a\u0645 \u062a\u0623\u0643\u064a\u062f\u0647\u061b \u0623\u0645\u0627 \u0628\u0642\u064a\u0629 \u0627\u0644\u062a\u0643\u0627\u0644\u064a\u0641 \u0641\u0647\u064a \u0645\u0634\u0645\u0648\u0644\u0629 \u0641\u064a \u0645\u0628\u0644\u063a \u0627\u0644\u0646\u0627\u0642\u0644.",
   "Choose and pay": "\u0627\u062e\u062a\u0631 \u0648\u0627\u062f\u0641\u0639",
   "Awaiting payment": "\u0641\u064a \u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u062f\u0641\u0639",
   "Selected offer and bookings": "\u0627\u0644\u0639\u0631\u0636 \u0627\u0644\u0645\u062e\u062a\u0627\u0631 \u0648\u0627\u0644\u062d\u062c\u0648\u0632\u0627\u062a",

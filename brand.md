@@ -45,3 +45,7 @@ Use Ink or Route Teal for text on light surfaces. Keep Signal Teal and Opportuni
 Use short operational language. Explain what a price includes, why a return load is suggested, and what action happens next. Avoid promises of guaranteed savings or legal route safety until they are measured and verified.
 
 Example labels: “Suggested price”, “Compatible truck”, “Return opportunity”, “Available after 15:00”.
+
+## Implementation note
+
+The current web app uses Geist Sans and Geist Mono, with the palette above defined as CSS variables in web/src/app/globals.css. The logo source remains web/public/brand/siftli-mark.svg. The visual guidance is stable; product capability and rollout status are tracked in plan.md rather than this brand document.
