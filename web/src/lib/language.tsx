@@ -772,6 +772,13 @@ const french: Record<string, string> = {
 };
 
 const workspaceFrench: Record<string, string> = {
+  "NEW SHIPMENT REQUEST": "NOUVELLE DEMANDE DE TRANSPORT",
+  "Flatbed reference · {litres} L/100 km": "Référence plateau · {litres} L/100 km",
+  "Estimated consumption · {litres} L/100 km": "Consommation estimée · {litres} L/100 km",
+  "Schedule a recurring shipment": "Planifier une demande récurrente",
+  "Hide schedule options": "Masquer les options de fréquence",
+  "More shipment options": "Options supplémentaires",
+  "Itinerary": "Itinéraire",
   "Choose and pay": "Choisir et payer",
   "Awaiting payment": "En attente du paiement",
   "Selected offer and bookings": "Offre s\u00e9lectionn\u00e9e et r\u00e9servations",
@@ -2318,6 +2325,13 @@ const reviewArabic: Record<string, string> = {
 };
 
 const groupageArabic: Record<string, string> = {
+  "NEW SHIPMENT REQUEST": "طلب نقل جديد",
+  "Flatbed reference · {litres} L/100 km": "المرجع: شاحنة مسطحة · {litres} لتر/100 كم",
+  "Estimated consumption · {litres} L/100 km": "الاستهلاك التقديري · {litres} لتر/100 كم",
+  "Schedule a recurring shipment": "جدولة شحنة متكررة",
+  "Hide schedule options": "إخفاء خيارات الجدولة",
+  "More shipment options": "خيارات إضافية",
+  "Itinerary": "المسار",
   "Allow groupage on this shipment": "السماح بضم هذه الشحنة إلى شحنات أخرى",
   "Other compatible cargo may share the same truck on overlapping route segments. The carrier confirms that the loads can travel together.": "يمكن لبضائع أخرى متوافقة مشاركة الشاحنة في المقاطع المتداخلة. يؤكد الناقل إمكانية نقل الشحنات معًا.",
   "Groupage allowed: compatible shipments may share free route segments.": "الضم مسموح: يمكن للشحنات المتوافقة مشاركة المقاطع المتاحة.",
