@@ -80,9 +80,9 @@ function parseRoute(value: unknown): RoadRouteRequest | null {
 }
 
 export async function POST(request: Request) {
-  let body: { routes?: unknown };
+  let body: { routes?: unknown; shipmentId?: unknown };
   try {
-    body = await request.json() as { routes?: unknown };
+    body = await request.json() as { routes?: unknown; shipmentId?: unknown };
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
@@ -131,8 +131,28 @@ export async function POST(request: Request) {
       if (destination && destination !== origin) publishedRoutes.add(`${origin}:${destination}`);
     });
   });
-  if ([...uniqueRoutes.keys()].some((routeId) => !publishedRoutes.has(routeId))) {
-    return NextResponse.json({ error: "Only routes currently published by available carriers are allowed." }, { status: 403 });
+  const unpublishedRoutes = [...uniqueRoutes.entries()].filter(([routeId]) => !publishedRoutes.has(routeId));
+  if (unpublishedRoutes.length) {
+    const shipmentId = typeof body.shipmentId === "string" ? body.shipmentId : "";
+    if (unpublishedRoutes.length !== 1 || !shipmentId) {
+      return NextResponse.json({ error: "Only routes currently published by available carriers are allowed." }, { status: 403 });
+    }
+    const [{ origin, destination }] = unpublishedRoutes.map(([, route]) => route);
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) {
+      return NextResponse.json({ error: "Sign in to map this open shipment route." }, { status: 401 });
+    }
+    const { data: shipment, error: shipmentError } = await supabase
+      .from("shipments")
+      .select("id")
+      .eq("id", shipmentId)
+      .eq("origin", origin)
+      .eq("destination", destination)
+      .eq("status", "requested")
+      .maybeSingle();
+    if (shipmentError || !shipment) {
+      return NextResponse.json({ error: "The route is not attached to an open shipment you can view." }, { status: 403 });
+    }
   }
 
   const pendingRoutes = [...uniqueRoutes.values()];

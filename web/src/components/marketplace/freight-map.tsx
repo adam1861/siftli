@@ -21,6 +21,7 @@ type FreightMapProps = {
   zoomInLabel: string;
   zoomOutLabel: string;
   routeAttributionLabel: string;
+  focusRoute?: boolean;
 };
 
 const routeStart = { lat: 31.9, lon: -6.3 };
@@ -48,7 +49,7 @@ function lerpLatLng(from: LatLng, to: LatLng, ratio: number) {
   };
 }
 
-export function FreightMap({ routes, label, routeLabel, zoomInLabel, zoomOutLabel, routeAttributionLabel }: FreightMapProps) {
+export function FreightMap({ routes, label, routeLabel, zoomInLabel, zoomOutLabel, routeAttributionLabel, focusRoute = false }: FreightMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const layersRef = useRef<LayerGroup | null>(null);
@@ -162,7 +163,14 @@ export function FreightMap({ routes, label, routeLabel, zoomInLabel, zoomOutLabe
     };
 
     drawRoutes();
-  }, [mapReady, routes, routeLabel]);
+    if (focusRoute) {
+      const coordinates = routes.flatMap((route) => route.coordinates);
+      if (coordinates.length >= 2) {
+        const bounds = L.latLngBounds(coordinates.map(({ lat, lon }) => L.latLng(lat, lon)));
+        map.fitBounds(bounds.pad(0.12), { maxZoom: 8, animate: false });
+      }
+    }
+  }, [mapReady, routes, routeLabel, focusRoute]);
 
   return <div ref={containerRef} className="freight-map-canvas" role="region" aria-label={label} />;
 }

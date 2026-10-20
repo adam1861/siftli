@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
 import {
   ArrowRight, BadgeCheck, Building2, CalendarDays, CalendarClock, Check, ChevronDown, CircleHelp, CreditCard,
@@ -15,6 +15,7 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { fetchAdmTollQuote } from "@/lib/adm-tolls";
 import { calculateTransportPrice, canonicalCity, cityNames, defaultPricingParameters, sanitizePricingParameters, type AdmTollQuote, type PricingParameters } from "@/lib/pricing";
 import { fetchRouteEstimate, formatRouteDuration, useRouteEstimate } from "@/lib/route-estimates";
+import { FreightMap, type FreightMapRoute } from "@/components/marketplace/freight-map";
 import {
   carrierDocumentDetailLabel, carrierDocumentNeedsDriver, carrierDocumentNeedsIssueDate, missingCarrierDocumentRequirements,
   carrierDocumentNeedsTruck, carrierDocumentTypeLabel, carrierDocumentTypes,
@@ -296,6 +297,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   const [carrierProfiles, setCarrierProfiles] = useState<AdminProfile[]>([]);
   const [pricing, setPricing] = useState<PricingParameters>(defaultPricingParameters);
   const [loading, setLoading] = useState(true);
+  const [carrierRealtimeConnected, setCarrierRealtimeConnected] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [pageError, setPageErrorState] = useState("");
@@ -452,6 +454,42 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     void load();
     return () => { active = false; };
   }, [role, reloadKey]);
+
+  useEffect(() => {
+    if (role !== "carrier" || activePage !== "overview" || !profile?.id || !isSupabaseConfigured()) {
+      setCarrierRealtimeConnected(false);
+      return;
+    }
+
+    const supabase = createClient();
+    let active = true;
+    let subscribed = false;
+    const refreshOpenShipments = async () => {
+      const { data, error } = await supabase
+        .from("shipments")
+        .select("*,shipper:profiles!shipments_shipper_id_fkey(company_name)")
+        .order("created_at", { ascending: false });
+      if (active && !error) setShipments((data ?? []) as ShipmentRow[]);
+    };
+    const channel = supabase
+      .channel(`carrier-overview-shipments-${profile.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "shipments" }, () => {
+        void refreshOpenShipments();
+      })
+      .subscribe((status) => {
+        subscribed = status === "SUBSCRIBED";
+        if (active) setCarrierRealtimeConnected(subscribed);
+      });
+    const fallbackTimer = window.setInterval(() => {
+      if (!subscribed) void refreshOpenShipments();
+    }, 45_000);
+
+    return () => {
+      active = false;
+      window.clearInterval(fallbackTimer);
+      void supabase.removeChannel(channel);
+    };
+  }, [role, activePage, profile?.id]);
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -926,7 +964,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
           {!loading && pageError && (pageErrorPage === "workspace" || pageErrorPage === activePage) && <div className="functional-alert" role="alert"><CircleHelp size={16} />{t(pageError)}{pageError.includes("Sign in") && <Button variant="secondary" onClick={onBackToMarketplace}>{t("Back to Siftli")}</Button>}</div>}
           {!loading && profile && (!pageError || (pageErrorPage !== "workspace" && pageErrorPage !== activePage)) && <>
             {role === "shipper" && <ShipperPages activePage={activePage} onNavigate={navigateToPage} onViewOffersForShipment={navigateToShipmentOffers} offerShipmentId={offerShipmentId} profile={profile} shipments={myShipments} offers={offers.filter((offer) => myShipments.some((shipment) => shipment.id === offer.shipment_id))} bookings={bookings.filter((booking) => booking.shipper_id === profile.id)} bookingPayments={bookingPayments} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} onStartPayment={startBookingPayment} onCancelSelection={cancelBookingSelection} pricing={pricing} filteredShipments={filteredShipments} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onCreateShipment={saveShipment} onRespond={respondToOffer} counterTarget={counterTarget} setCounterTarget={setCounterTarget} counterPrice={counterPrice} setCounterPrice={setCounterPrice} busy={busy} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
-            {role === "carrier" && <CarrierPages activePage={activePage} profile={profile} trucks={trucks.filter((truck) => truck.carrier_id === profile.id)} trips={carrierTrips} loads={matchingShipments} offers={myOffers} bookings={bookings.filter((booking) => booking.carrier_id === profile.id)} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} documents={documents} pricing={pricing} busy={busy} onNavigate={navigateToPage} offerTarget={offerTarget} setOfferTarget={setOfferTarget} onSendOffer={sendCarrierOffer} onRespondCounter={respondToCounter} onUpdateTrip={updateTrip} onAddTruck={addTruck} onAddCarrierTrip={addCarrierTrip} onCloseCarrierTrip={closeCarrierTrip} onSetTruckAdmClass={updateTruckAdmClass} newTruckOpen={newTruckOpen} setNewTruckOpen={setNewTruckOpen} onToggleTruck={toggleTruck} onRemoveTruck={removeTruck} docFile={docFile} setDocFile={setDocFile} docType={docType} setDocType={setDocType} docDetail={docDetail} setDocDetail={setDocDetail} docTruckId={docTruckId} setDocTruckId={setDocTruckId} docDriverName={docDriverName} setDocDriverName={setDocDriverName} docIssueDate={docIssueDate} setDocIssueDate={setDocIssueDate} onUploadDocument={uploadDocument} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
+            {role === "carrier" && <CarrierPages activePage={activePage} profile={profile} trucks={trucks.filter((truck) => truck.carrier_id === profile.id)} trips={carrierTrips} loads={matchingShipments} offers={myOffers} bookings={bookings.filter((booking) => booking.carrier_id === profile.id)} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} documents={documents} pricing={pricing} busy={busy} realtimeConnected={carrierRealtimeConnected} onNavigate={navigateToPage} offerTarget={offerTarget} setOfferTarget={setOfferTarget} onSendOffer={sendCarrierOffer} onRespondCounter={respondToCounter} onUpdateTrip={updateTrip} onAddTruck={addTruck} onAddCarrierTrip={addCarrierTrip} onCloseCarrierTrip={closeCarrierTrip} onSetTruckAdmClass={updateTruckAdmClass} newTruckOpen={newTruckOpen} setNewTruckOpen={setNewTruckOpen} onToggleTruck={toggleTruck} onRemoveTruck={removeTruck} docFile={docFile} setDocFile={setDocFile} docType={docType} setDocType={setDocType} docDetail={docDetail} setDocDetail={setDocDetail} docTruckId={docTruckId} setDocTruckId={setDocTruckId} docDriverName={docDriverName} setDocDriverName={setDocDriverName} docIssueDate={docIssueDate} setDocIssueDate={setDocIssueDate} onUploadDocument={uploadDocument} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
             {role === "admin" && <AdminPages activePage={activePage} pendingCarriers={pendingCarriers} carriers={carrierProfiles} trucks={trucks} documents={documents} shipments={shipments} offers={offers} bookings={bookings} bookingPayments={bookingPayments} pricing={pricing} pricingDraft={pricingDraft} setPricingDraft={setPricingDraft} busy={busy} onReviewCarrier={reviewCarrier} onOpenDocument={openDocument} onReviewDocument={reviewDocument} onUpdateShipment={updateAdminShipment} onSavePricing={savePricing} />}
           </>}
         </div>
@@ -1034,8 +1072,176 @@ function ShipperPages(props: {
   </>;
 }
 
+function CarrierOverview({ loads, trucks, trips, bookings, realtimeConnected, onBrowseLoads, onMakeOffer }: {
+  loads: ShipmentRow[];
+  trucks: TruckRow[];
+  trips: CarrierTripRow[];
+  bookings: BookingRow[];
+  realtimeConnected: boolean;
+  onBrowseLoads: () => void;
+  onMakeOffer: (shipmentId: string) => void;
+}) {
+  const { language } = useLanguage();
+  const [selectedId, setSelectedId] = useState<string | null>(loads[0]?.id ?? null);
+  const [roadRoute, setRoadRoute] = useState<FreightMapRoute | null>(null);
+  const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "error" | "unavailable" | "empty">("empty");
+  const selected = loads.find((shipment) => shipment.id === selectedId) ?? loads[0] ?? null;
+  const routeEstimate = useRouteEstimate(selected?.origin ?? "", selected?.destination ?? "", Boolean(selected));
+
+  useEffect(() => {
+    if (selectedId && loads.some((shipment) => shipment.id === selectedId)) return;
+    setSelectedId(loads[0]?.id ?? null);
+  }, [loads, selectedId]);
+
+  useEffect(() => {
+    if (!selected) {
+      setRoadRoute(null);
+      setMapStatus("empty");
+      return;
+    }
+    let active = true;
+    const controller = new AbortController();
+    setRoadRoute(null);
+    setMapStatus("loading");
+    void fetch("/api/road-routes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        routes: [{ origin: selected.origin, destination: selected.destination }],
+        shipmentId: selected.id,
+      }),
+      signal: controller.signal,
+    }).then(async (response) => {
+      const result = await response.json() as { configured?: boolean; routes?: { origin: string; destination: string; coordinates: FreightMapRoute["coordinates"] }[] };
+      if (!response.ok) throw new Error("Road route request failed.");
+      if (!active) return;
+      const route = result.routes?.find((item) => item.coordinates.length >= 2);
+      if (route) {
+        setRoadRoute({ id: selected.id, origin: route.origin, destination: route.destination, truckCount: 1, coordinates: route.coordinates });
+        setMapStatus("ready");
+      } else {
+        setMapStatus(result.configured === false ? "unavailable" : "error");
+      }
+    }).catch(() => {
+      if (active) setMapStatus("error");
+    });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [selected?.id, selected?.origin, selected?.destination]);
+
+  const selectedLane = selected
+    ? trips.flatMap((trip) => {
+      const lane = tripLaneForShipment(trip, trucks.find((truck) => truck.id === trip.truck_id), selected, bookings);
+      return lane ? [lane] : [];
+    })[0] ?? null
+    : null;
+  const selectedTruck = selectedLane?.truck ?? (selected ? trucks.find((truck) => {
+    if (!truck.is_available || !truckSupportsShipment(truck, selected) || cityKey(truck.home_city) !== cityKey(selected.origin)) return false;
+    if (truck.destination_cities.length && !truck.destination_cities.some((city) => cityKey(city) === cityKey(selected.destination))) return false;
+    return !bookings.some((booking) => booking.truck_id === truck.id
+      && activeCapacityBookingStatuses.has(booking.status)
+      && booking.shipment?.pickup_date === selected.pickup_date);
+  }) ?? null : null);
+  const mapRoutes = selected && roadRoute?.id === selected.id ? [roadRoute] : [];
+  const routeLabel = useCallback(() => selected ? `${t(selected.origin)} → ${t(selected.destination)}` : t("Selected road route"), [selected?.id, selected?.origin, selected?.destination, language]);
+  const estimatedDelivery = selected && routeEstimate.route
+    ? (() => {
+      const date = new Date(`${selected.pickup_date}T09:00:00`);
+      date.setTime(date.getTime() + routeEstimate.route.durationHours * 60 * 60 * 1000);
+      return date.toLocaleDateString(currentLocale(), { weekday: "short", day: "numeric", month: "short" });
+    })()
+    : null;
+
+  return <>
+    <div className="carrier-overview-grid">
+      <section className="panel carrier-live-requests" aria-label={t("Live shipment requests")}>
+        <header className="carrier-live-heading">
+          <div><span className="eyebrow">{t("LIVE LOAD BOARD")}</span><h2>{t("Live requests")}</h2><p>{t("Requests that match your fleet and route plans.")}</p></div>
+          <span className="carrier-live-count">{loads.length}</span>
+        </header>
+        <div className={`carrier-live-connection ${realtimeConnected ? "carrier-live-connection-on" : "carrier-live-connection-fallback"}`} role="status">
+          <i aria-hidden="true" /><span>{t(realtimeConnected ? "Connected live" : "Auto-refreshing")}</span>
+          {!realtimeConnected && <small>{t("Every 45 seconds")}</small>}
+        </div>
+        <div className="carrier-request-list" role="group" aria-label={t("Select a request to see its route")}>
+          {loads.map((shipment) => <button
+            key={shipment.id}
+            type="button"
+            aria-pressed={shipment.id === selected?.id}
+            className={`carrier-request-option${shipment.id === selected?.id ? " carrier-request-option-selected" : ""}`}
+            onClick={() => setSelectedId(shipment.id)}
+          >
+            <span className="carrier-request-ref">{shipmentReference(shipment.id)}</span>
+            <strong className="carrier-request-route">{t(shipment.origin)} <ArrowRight size={13} aria-hidden="true" /> {t(shipment.destination)}</strong>
+            <span className="carrier-request-meta">{t(shipment.cargo_type)} · {shipment.weight_tonnes.toLocaleString(currentLocale())} {t("tonnes")}</span>
+            <span className="carrier-request-footer"><span>{dateLabel(shipment.pickup_date)}</span><strong>{shipment.indicative_price_mad.toLocaleString(currentLocale())} <small>MAD</small></strong></span>
+            {shipment.groupage_allowed && <span className="carrier-request-groupage">{t("Groupage allowed")}</span>}
+          </button>)}
+          {!loads.length && <div className="carrier-requests-empty"><Package size={23} /><strong>{t("No matching requests right now")}</strong><p>{t("Matching open requests will appear here as soon as your fleet and availability fit.")}</p></div>}
+        </div>
+        <button className="carrier-live-browse" type="button" onClick={onBrowseLoads}>{t("Open all matching requests")} <ArrowRight size={14} /></button>
+      </section>
+
+      <section className="panel carrier-route-panel" aria-label={t("Selected shipment route")}>
+        <header className="carrier-route-heading">
+          <div>
+            <span className="eyebrow">{t("SHIPMENT ROUTE")}</span>
+            {selected ? <><h2>{t(selected.origin)} <ArrowRight size={20} aria-hidden="true" /> {t(selected.destination)}</h2><p>{routeEstimate.route ? `${routeEstimate.route.distanceKm.toLocaleString(currentLocale())} ${t("km")} · ${formatRouteDuration(routeEstimate.route.durationHours, currentLocale())}` : `${t("Pickup")}: ${dateLabel(selected.pickup_date)}`}</p></> : <><h2>{t("Morocco route map")}</h2><p>{t("Choose a request to display its road route on the map.")}</p></>}
+          </div>
+          {selected && <span className="carrier-route-date"><CalendarDays size={14} />{dateLabel(selected.pickup_date)}</span>}
+        </header>
+        <div className="carrier-route-content">
+          <div className="map-frame-wrap carrier-overview-map-frame">
+            <FreightMap routes={mapRoutes} routeLabel={routeLabel} label={t("Selected shipment road map", undefined, language)} zoomInLabel={t("Zoom in", undefined, language)} zoomOutLabel={t("Zoom out", undefined, language)} routeAttributionLabel={t("Route calculation by", undefined, language)} focusRoute />
+            {mapStatus !== "ready" && <div className="carrier-map-state" role={mapStatus === "error" ? "alert" : "status"}>
+              {mapStatus === "loading" && <><span className="carrier-map-spinner" />{t("Loading the road route…")}</>}
+              {mapStatus === "error" && <><Route size={17} />{t("Road route could not be loaded. Select the request again to retry.")}</>}
+              {mapStatus === "unavailable" && <><Route size={17} />{t("Road routing is not configured for this deployment.")}</>}
+              {mapStatus === "empty" && <><MapPin size={17} />{t("Select a request to see its road route.")}</>}
+            </div>}
+          </div>
+          <aside className="carrier-route-analysis">
+            <div className="carrier-route-analysis-title"><span className="carrier-route-analysis-icon"><Route size={17} /></span><div><span className="eyebrow">{t("ROUTE ANALYSIS")}</span><h3>{t("Selected request")}</h3></div></div>
+            {selected ? <>
+              <span className="carrier-route-request-id">{shipmentReference(selected.id)}</span>
+              <div className="carrier-route-facts">
+                <div><span>{t("Cargo")}</span><strong>{t(selected.cargo_type)}</strong></div>
+                <div><span>{t("Weight")}</span><strong>{selected.weight_tonnes.toLocaleString(currentLocale())} {t("tonnes")}</strong></div>
+                <div><span>{t("Pickup")}</span><strong>{dateLabel(selected.pickup_date)}</strong></div>
+                <div><span>{t("Distance")}</span><strong>{routeEstimate.route ? `${routeEstimate.route.distanceKm.toLocaleString(currentLocale())} ${t("km")}` : routeEstimate.loading ? t("Calculating…") : t("Unavailable")}</strong></div>
+                <div><span>{t("Estimated duration")}</span><strong>{routeEstimate.route ? formatRouteDuration(routeEstimate.route.durationHours, currentLocale()) : routeEstimate.loading ? t("Calculating…") : t("Unavailable")}</strong></div>
+                <div><span>{t("Compatible truck")}</span><strong>{selectedTruck ? selectedTruck.label : t("Match pending")}</strong></div>
+              </div>
+              {selectedLane && <p className="carrier-route-segment">{t("Planned route segment")}: {selectedLane.trip.stop_cities.slice(selectedLane.pickupStopIndex - 1, selectedLane.deliveryStopIndex).map((city) => t(city)).join(" → ")}</p>}
+              <div className="carrier-route-price"><span>{t("Shipper indicative price")}</span><strong>{selected.indicative_price_mad.toLocaleString(currentLocale())} <small>MAD</small></strong></div>
+              <Button className="carrier-route-offer" onClick={() => onMakeOffer(selected.id)}><FileText size={15} />{t("Make an offer")}</Button>
+            </> : <div className="carrier-route-analysis-empty"><p>{t("Select a compatible request to inspect its cargo, truck match, distance and duration.")}</p></div>}
+          </aside>
+        </div>
+        <footer className="carrier-route-note"><MapPin size={14} /><span>{t("The road line follows the mapped route. Delivery time is an estimate; trucks are not GPS-tracked live.")}</span></footer>
+      </section>
+    </div>
+
+    <section className="panel carrier-delivery-timeline">
+      <PanelHeader title="Delivery timeline" description="Estimated milestones for the selected request. Actual progress starts after a carrier offer is accepted." />
+      {selected ? <div className="carrier-timeline" aria-label={t("Estimated delivery timeline")}>
+        <article className="carrier-timeline-step carrier-timeline-step-complete"><span className="carrier-timeline-icon"><Package size={16} /></span><div><strong>{t("Request available")}</strong><small>{dateLabel(selected.created_at)}</small></div></article>
+        <span className="carrier-timeline-connector" aria-hidden="true" />
+        <article className="carrier-timeline-step"><span className="carrier-timeline-icon"><MapPin size={16} /></span><div><strong>{t("Pickup planned")}</strong><small>{dateLabel(selected.pickup_date)} · {t(selected.origin)}</small></div></article>
+        <span className="carrier-timeline-connector" aria-hidden="true" />
+        <article className="carrier-timeline-step"><span className="carrier-timeline-icon"><Truck size={16} /></span><div><strong>{t("On the road")}</strong><small>{routeEstimate.route ? formatRouteDuration(routeEstimate.route.durationHours, currentLocale()) : routeEstimate.loading ? t("Calculating route duration…") : t("Duration unavailable")}</small></div></article>
+        <span className="carrier-timeline-connector" aria-hidden="true" />
+        <article className="carrier-timeline-step"><span className="carrier-timeline-icon"><Check size={16} /></span><div><strong>{t("Delivery estimate")}</strong><small>{estimatedDelivery ?? t("Estimate pending")}{estimatedDelivery && ` · ${t(selected.destination)}`}</small></div></article>
+      </div> : <EmptyState title="Select a request" detail="Select a live shipment request to see its pickup, route duration and estimated delivery." />}
+      <div className="carrier-timeline-note"><CircleHelp size={14} /><span>{t("Estimates use the current route and traffic data. Conditions can change before the pickup date.")}</span></div>
+    </section>
+  </>;
+}
+
 function CarrierPages(props: {
-  activePage: string; profile: Profile; trucks: TruckRow[]; trips: CarrierTripRow[]; loads: ShipmentRow[]; offers: OfferRow[]; bookings: BookingRow[]; bookingReviews: BookingReviewRow[]; ratingSummaries: Record<string, RatingSummary>; onSubmitReview: (bookingId: string, rating: number, comment: string) => void; documents: CarrierDocument[]; pricing: PricingParameters; busy: boolean;
+  activePage: string; profile: Profile; trucks: TruckRow[]; trips: CarrierTripRow[]; loads: ShipmentRow[]; offers: OfferRow[]; bookings: BookingRow[]; bookingReviews: BookingReviewRow[]; ratingSummaries: Record<string, RatingSummary>; onSubmitReview: (bookingId: string, rating: number, comment: string) => void; documents: CarrierDocument[]; pricing: PricingParameters; busy: boolean; realtimeConnected: boolean;
   onNavigate: (page: WorkspacePage) => void;
   offerTarget: string | null; setOfferTarget: (value: string | null) => void; onSendOffer: (event: FormEvent<HTMLFormElement>, shipment: ShipmentRow, truck: TruckRow, lane: TripLane | null) => void;
   onRespondCounter: (offer: OfferRow, accept: boolean) => void; onUpdateTrip: (booking: BookingRow, status: "in_transit" | "delivered") => void;
@@ -1076,8 +1282,7 @@ function CarrierPages(props: {
     {activePage === "overview" && <>
       {(verification !== "approved" || missingDocuments.length > 0) && <div className={`verification-banner verification-${verification}`}><ShieldCheck size={17} /><span><strong>{t(verification === "approved" ? "Carrier documents need attention" : verification === "rejected" ? "Verification needs an update" : "Carrier verification pending")}</strong><small>{t(verification === "approved" ? "Approved carrier has incomplete required documents: {count} checks need approval." : "Upload company, insurance and transport documents. Siftli operations must approve your profile before trucks are listed and shipment offers can be sent.", { count: missingDocuments.length })}</small></span><button className="text-action" onClick={() => props.onNavigate("documents")}>{t("Upload documents")} <ArrowRight size={13} /></button></div>}
       <PageTitle kicker="CARRIER WORKSPACE" title="Your carrier workspace" description="Manage fleet availability, respond to matching requests and track confirmed trips." action={<Button onClick={() => { props.setNewTruckOpen(true); props.onNavigate("fleet"); }}><Plus size={16} />{t("Add truck")}</Button>} />
-      <div className="metrics-grid"><Metric label="Fleet vehicles" value={trucks.length} detail={`${trucks.filter((truck) => truck.is_available).length} ${t("marked available")}`} icon={Truck} /><Metric label="Matching shipments" value={actionableLoads.length} detail="Fits route, truck type and capacity" icon={Package} /><Metric label="Open offers" value={offers.filter((offer) => offer.status === "pending" || offer.status === "countered").length} detail="Waiting for a shipper response" icon={FileText} /><Metric label="Completed trips" value={`${completed.reduce((sum, booking) => sum + booking.accepted_price_mad, 0).toLocaleString(currentLocale())} MAD`} detail="Confirmed delivered freight value" icon={Wallet} /></div>
-      <section className="panel functional-panel"><PanelHeader title="Loads that fit your fleet" description="Real open shipper requests matched against your available trucks and planned routes." action={<button className="panel-link panel-link-button" onClick={() => props.onNavigate("loads")}>{t("Browse load board")} <ArrowRight size={13} /></button>} />{actionableLoads.length ? <div className="functional-list">{actionableLoads.slice(0, 4).map((shipment) => <LoadCard key={shipment.id} shipment={shipment} trucks={trucks} trips={trips} bookings={bookings} pricing={props.pricing} ratingSummaries={props.ratingSummaries} offerTarget={props.offerTarget} setOfferTarget={props.setOfferTarget} onSubmit={props.onSendOffer} busy={props.busy} />)}</div> : missingDocuments.length ? <EmptyState title="Carrier documents need attention" detail={t("Incomplete required document checks: {count}.", { count: missingDocuments.length })} /> : <EmptyState title="No matching requests right now" detail="Add an available truck with its current city and capacity. Matching shipper requests will appear here." />}</section>
+      <CarrierOverview loads={actionableLoads} trucks={trucks} trips={trips} bookings={bookings} realtimeConnected={props.realtimeConnected} onBrowseLoads={() => props.onNavigate("loads")} onMakeOffer={(shipmentId) => { props.setOfferTarget(shipmentId); props.onNavigate("loads"); }} />
     </>}
     {activePage === "loads" && <><PageTitle kicker="CARRIER WORKSPACE" title="Load board" description="Review real shipper requests and submit your price using a compatible truck or a free planned segment." /><div id="carrier-loads" className="panel functional-panel"><PanelHeader title="Matching shipments" description={`${loads.length} ${t("compatible requests")}`} action={<StatusTag value={verification} />} />{verification !== "approved" ? <EmptyState title="Verification required" detail="Your documents must be reviewed and your carrier profile approved before you can access shipper requests." /> : missingDocuments.length > 0 ? <EmptyState title="Carrier documents need attention" detail={t("Incomplete required document checks: {count}.", { count: missingDocuments.length })} /> : loads.length ? <div className="functional-list">{loads.map((shipment) => <LoadCard key={shipment.id} shipment={shipment} trucks={trucks} trips={trips} bookings={bookings} pricing={props.pricing} ratingSummaries={props.ratingSummaries} offerTarget={props.offerTarget} setOfferTarget={props.setOfferTarget} onSubmit={props.onSendOffer} busy={props.busy} />)}</div> : <EmptyState title="No open requests match your fleet" detail="Check your route, planned stops, truck type, cargo support, date and remaining segment capacity." />}</div></>}
     {activePage === "offers" && <><PageTitle kicker="CARRIER WORKSPACE" title="Offers and bookings" description="See shipper responses, answer counter offers and update trip progress." /><section className="panel functional-panel"><PanelHeader title="Your offers" description={`${offers.length} ${t("offers sent from this account")}`} />{offers.length ? <div className="functional-list">{offers.map((offer) => <article className="functional-card" key={offer.id}><div className="functional-card-main"><strong>{shipmentRouteLabel(offer.shipment)}</strong><span>{shipmentDetailsLabel(offer.shipment)} · {offer.truck?.label ?? t("Truck unavailable")} · {offer.shipment ? shipmentFrequencyLabel(offer.shipment.frequency, offer.shipment.frequency_days) : t("Schedule unavailable")}</span>{offer.trip_id && <small className="groupage-status">{t("Planned truck segment")}: {bookingSegmentLabel(offer.trip?.stop_cities, offer.pickup_stop_index, offer.delivery_stop_index)}</small>}<StatusTag value={props.bookings.some((booking) => booking.offer_id === offer.id && booking.status === "payment_pending") ? "payment_pending" : offer.status} /></div><div className="functional-card-price"><strong>{(offer.counter_price_mad ?? offer.offered_price_mad).toLocaleString(currentLocale())} <small>MAD</small></strong>{offer.status === "countered" && <div className="functional-actions"><Button disabled={props.busy} onClick={() => props.onRespondCounter(offer, true)}>{t("Accept counter")}</Button><Button variant="secondary" disabled={props.busy} onClick={() => props.onRespondCounter(offer, false)}>{t("Decline")}</Button></div>}</div></article>)}</div> : <EmptyState title="No offers sent" detail="Open the load board and send a price to a shipper." />}</section><section className="panel functional-panel"><PanelHeader title="Confirmed trips" description="Update a booking as you collect and deliver the cargo." />{props.bookings.length ? <div className="functional-list">{props.bookings.map((booking) => <BookingCard key={booking.id} booking={booking} onUpdate={props.onUpdateTrip} busy={props.busy} />)}</div> : <EmptyState title="No bookings yet" detail="A booking appears here when a shipper accepts your offer or your counter offer." />}</section></>}
