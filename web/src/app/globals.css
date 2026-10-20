@@ -847,6 +847,14 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .market-status-requested, .market-status-pending, .market-status-countered, .market-status-in-transit { background: #fff5e6; color: #a57430; }
 .market-status-rejected, .market-status-declined, .market-status-cancelled { background: #f9eded; color: #a95858; }
 .functional-list { display: grid; }
+.shipment-offer-groups { display: grid; gap: 12px; padding: 12px 16px 16px; }
+.shipment-offer-group { overflow: hidden; border: 1px solid #e8efec; border-radius: 10px; background: #fff; }
+.shipment-offer-group-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; border-bottom: 1px solid #edf2ef; background: #f8fbfa; }
+.shipment-offer-group-heading > div { display: grid; min-width: 0; gap: 4px; }
+.shipment-offer-group-heading strong { overflow: hidden; color: #244a4e; font-size: 11px; text-overflow: ellipsis; }
+.shipment-offer-group-heading small { overflow: hidden; color: #839490; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.shipment-offer-group .functional-card:first-child { border-top: 0; }
+.shipment-offer-group .functional-list { padding-inline: 2px; }
 .functional-card { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 20px; border-top: 1px solid #edf2ef; }
 .functional-card-main { display: grid; min-width: 0; flex: 1; align-content: start; gap: 6px; color: #67807e; font-size: 11px; }
 .functional-card-main > strong { display: flex; align-items: center; gap: 5px; color: #244a4e; font-size: 13px; }
