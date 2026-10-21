@@ -62,7 +62,7 @@ const pageCopy: Record<InfoPage, InfoPageCopy> = {
     cards: [
       { number: "01", title: "Show your available trucks", description: "Keep vehicle type, capacity and availability visible so shippers can look for a suitable match." },
       { number: "02", title: "Review fixed-price requests", description: "See the route, merchandise, loading date, requested weight and calculated recommended price." },
-      { number: "03", title: "Accept or decline", description: "Accept the calculated price to confirm the booking, or decline the request. Update trip progress after booking." },
+      { number: "03", title: "Respond and wait for selection", description: "Accept the fixed price to send your response. The shipper reviews your company, driver and truck documents, then chooses a carrier to book." },
     ],
     noteTitle: "A practical starting point for a carrier pilot.",
     noteDescription: "Register your fleet and upload company documents. Siftli operations reviews carrier accounts before listings become visible to shippers.",
@@ -84,7 +84,7 @@ const pageCopy: Record<InfoPage, InfoPageCopy> = {
       { number: "03", title: "For the market", description: "Explore how matching freight in both directions could help make truck journeys more useful." },
     ],
     noteTitle: "An MVP built around live marketplace records.",
-    noteDescription: "Requests are saved with a calculated fixed recommended price. The carrier accepts or declines it; the shipper pays the carrier directly in cash at delivery.",
+    noteDescription: "Requests are saved with a calculated fixed recommended price. Carriers can accept or decline. The shipper reviews documents and chooses a carrier before a booking is created, then pays that carrier directly in cash at delivery.",
     ctaTitle: "See how the marketplace works.",
     ctaDescription: "Search current carrier availability, then sign in when you are ready to send a request.",
     ctaLabel: "How it works",

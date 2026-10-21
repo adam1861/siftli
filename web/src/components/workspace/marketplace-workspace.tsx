@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import {
   ArrowRight, BadgeCheck, Building2, CalendarDays, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Menu,
   FileCheck2, FileText, Fuel, RefreshCw, LayoutDashboard, MapPin, Package, Plus, Route, ShieldCheck,
-  Star, Trash2, Truck, UserRound, Wallet, X,
+  Star, Trash2, Truck, UserRound, UsersRound, PackageCheck, Wallet, X,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/account-roles";
 import type { WorkspacePage } from "@/lib/workspace-routes";
@@ -267,6 +267,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   const [ratingSummaries, setRatingSummaries] = useState<Record<string, RatingSummary>>({});
   const [documents, setDocuments] = useState<CarrierDocument[]>([]);
   const [carrierProfiles, setCarrierProfiles] = useState<AdminProfile[]>([]);
+  const [shipperProfiles, setShipperProfiles] = useState<AdminProfile[]>([]);
   const [pricing, setPricing] = useState<PricingParameters>(defaultPricingParameters);
   const [loading, setLoading] = useState(true);
   const [carrierRealtimeConnected, setCarrierRealtimeConnected] = useState(false);
@@ -386,7 +387,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
         if (active) { setProfile(accountWithEmail); setPageError("This session does not have access to this workspace. Sign out and choose the matching account.", "workspace"); setLoading(false); }
         return;
       }
-      const [truckResult, shipmentResult, offerResult, bookingResult, documentResult, pricingResult, profileResult] = await Promise.all([
+      const [truckResult, shipmentResult, offerResult, bookingResult, documentResult, pricingResult, profileResult, shipperResult] = await Promise.all([
         role === "admin" ? supabase.from("trucks").select("*").order("created_at", { ascending: false }) : supabase.from("trucks").select("*").eq("carrier_id", auth.user.id).order("created_at", { ascending: false }),
         supabase.from("shipments").select("*,shipper:profiles!shipments_shipper_id_fkey(company_name)").order("created_at", { ascending: false }),
         supabase.from("carrier_offers").select("*,shipment:shipments!carrier_offers_shipment_id_fkey(origin,destination,cargo_type,pickup_date,frequency,frequency_days,weight_tonnes,indicative_price_mad),truck:trucks!carrier_offers_truck_id_fkey(label,vehicle_type),carrier:profiles!carrier_offers_carrier_id_fkey(company_name,verification_status)").order("created_at", { ascending: false }),
@@ -396,9 +397,10 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
         role === "admin" ? supabase.from("carrier_documents").select("*,carrier:profiles!carrier_documents_carrier_id_fkey(company_name,full_name)").order("created_at", { ascending: false }) : role === "shipper" ? supabase.from("carrier_documents").select("*").order("created_at", { ascending: false }) : supabase.from("carrier_documents").select("*").eq("carrier_id", auth.user.id).order("created_at", { ascending: false }),
         supabase.from("pricing_parameters").select("*").eq("id", 1).maybeSingle(),
         role === "admin" ? supabase.from("profiles").select("id,role,full_name,company_name,phone,verification_status").eq("role", "carrier").order("created_at", { ascending: false }) : Promise.resolve({ data: null, error: null }),
+        role === "admin" ? supabase.from("profiles").select("id,role,full_name,company_name,phone,verification_status").eq("role", "shipper").order("created_at", { ascending: false }) : Promise.resolve({ data: null, error: null }),
       ]);
       if (!active) return;
-      const firstError = [truckResult, shipmentResult, offerResult, bookingResult, documentResult, pricingResult, profileResult].find((item) => item.error)?.error;
+      const firstError = [truckResult, shipmentResult, offerResult, bookingResult, documentResult, pricingResult, profileResult, shipperResult].find((item) => item.error)?.error;
       if (firstError) setPageError(`Some workspace data could not be loaded: ${firstError.message}`, "workspace");
       const loadedShipments = (shipmentResult.data ?? []) as ShipmentRow[];
       const loadedOffers = (offerResult.data ?? []) as OfferRow[];
@@ -432,6 +434,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
         truck_label: loadedTrucks.find((truck) => truck.id === document.truck_id)?.label,
       })));
       setCarrierProfiles((profileResult.data ?? []) as AdminProfile[]);
+      setShipperProfiles((shipperResult.data ?? []) as AdminProfile[]);
       if (pricingResult.data) {
         const currentPricing = sanitizePricingParameters(pricingResult.data as PricingParameters);
         setPricing(currentPricing);
@@ -958,7 +961,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
           {!loading && profile && (!pageError || (pageErrorPage !== "workspace" && pageErrorPage !== activePage)) && <>
             {role === "shipper" && <ShipperPages activePage={activePage} onNavigate={navigateToPage} onViewOffersForShipment={navigateToShipmentOffers} onRemoveShipmentRequest={removeShipmentRequest} onSelectCarrierOffer={selectCarrierOffer} offerShipmentId={offerShipmentId} profile={profile} shipments={myShipments} offers={offers.filter((offer) => myShipments.some((shipment) => shipment.id === offer.shipment_id))} bookings={bookings.filter((booking) => booking.shipper_id === profile.id)} documents={documents} onOpenDocument={openDocument} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} pricing={pricing} filteredShipments={filteredShipments} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onCreateShipment={saveShipment} busy={busy} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
             {role === "carrier" && <CarrierPages activePage={activePage} profile={profile} trucks={trucks.filter((truck) => truck.carrier_id === profile.id)} loads={matchingShipments} offers={myOffers} bookings={bookings.filter((booking) => booking.carrier_id === profile.id)} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} documents={documents} pricing={pricing} busy={busy} realtimeConnected={carrierRealtimeConnected} onNavigate={navigateToPage} onRespondToShipment={respondToShipment} onUpdateTrip={updateTrip} onAddTruck={addTruck} onSetTruckAdmClass={updateTruckAdmClass} newTruckOpen={newTruckOpen} setNewTruckOpen={setNewTruckOpen} onToggleTruck={toggleTruck} onRemoveTruck={removeTruck} docFile={docFile} setDocFile={setDocFile} docType={docType} setDocType={setDocType} docDetail={docDetail} setDocDetail={setDocDetail} docTruckId={docTruckId} setDocTruckId={setDocTruckId} docDriverName={docDriverName} setDocDriverName={setDocDriverName} docIssueDate={docIssueDate} setDocIssueDate={setDocIssueDate} onUploadDocument={uploadDocument} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
-            {role === "admin" && <AdminPages activePage={activePage} pendingCarriers={pendingCarriers} carriers={carrierProfiles} trucks={trucks} documents={documents} shipments={shipments} offers={offers} bookings={bookings} pricing={pricing} pricingDraft={pricingDraft} setPricingDraft={setPricingDraft} busy={busy} onReviewCarrier={reviewCarrier} onOpenDocument={openDocument} onReviewDocument={reviewDocument} onUpdateShipment={updateAdminShipment} onSavePricing={savePricing} onSetCommissionReceived={setCommissionReceived} />}
+            {role === "admin" && <AdminPages activePage={activePage} pendingCarriers={pendingCarriers} carriers={carrierProfiles} shippers={shipperProfiles} trucks={trucks} documents={documents} shipments={shipments} offers={offers} bookings={bookings} pricing={pricing} pricingDraft={pricingDraft} setPricingDraft={setPricingDraft} busy={busy} onReviewCarrier={reviewCarrier} onOpenDocument={openDocument} onReviewDocument={reviewDocument} onUpdateShipment={updateAdminShipment} onSavePricing={savePricing} onSetCommissionReceived={setCommissionReceived} />}
           </>}
         </div>
       </main>
@@ -1182,7 +1185,7 @@ function CarrierOverview({ loads, trucks, bookings, realtimeConnected, onBrowseL
     </div>
 
     <section className="panel carrier-delivery-timeline">
-      <PanelHeader title="Delivery timeline" description="Estimated milestones for the selected request. Actual progress starts after you accept a request at the fixed price." />
+      <PanelHeader title="Delivery timeline" description="Estimated milestones for the selected request. Actual progress starts after the shipper reviews your documents and chooses you." />
       {selected ? <div className="carrier-timeline" aria-label={t("Estimated delivery timeline")}>
         <article className="carrier-timeline-step carrier-timeline-step-complete"><span className="carrier-timeline-icon"><Package size={16} /></span><div><strong>{t("Request available")}</strong><small>{dateLabel(selected.created_at)}</small></div></article>
         <span className="carrier-timeline-connector" aria-hidden="true" />
@@ -1363,12 +1366,12 @@ function CarrierPages(props: {
 }
 
 function AdminPages(props: {
-  activePage: string; pendingCarriers: AdminProfile[]; carriers: AdminProfile[]; trucks: TruckRow[]; documents: CarrierDocument[]; shipments: ShipmentRow[]; offers: OfferRow[]; bookings: BookingRow[];
+  activePage: string; pendingCarriers: AdminProfile[]; carriers: AdminProfile[]; shippers: AdminProfile[]; trucks: TruckRow[]; documents: CarrierDocument[]; shipments: ShipmentRow[]; offers: OfferRow[]; bookings: BookingRow[];
   pricing: PricingParameters; pricingDraft: Record<string, string>; setPricingDraft: (value: Record<string, string>) => void; busy: boolean;
   onReviewCarrier: (carrier: AdminProfile, status: "approved" | "rejected" | "pending") => void; onOpenDocument: (document: CarrierDocument) => void; onReviewDocument: (document: CarrierDocument, status: "approved" | "rejected") => void;
   onUpdateShipment: (shipment: ShipmentRow, status: string) => void; onSavePricing: (event: FormEvent<HTMLFormElement>) => void; onSetCommissionReceived: (booking: BookingRow, received: boolean) => void;
 }) {
-  const { activePage, carriers, trucks, documents, shipments, offers, bookings, pricing } = props;
+  const { activePage, carriers, shippers, trucks, documents, shipments, offers, bookings, pricing } = props;
   const commissionBookings = bookings.filter((booking) => booking.siftli_commission_status !== "legacy");
   const commissionDue = commissionBookings.filter((booking) => booking.siftli_commission_status === "due").reduce((sum, booking) => sum + Number(booking.siftli_commission_mad || 0), 0);
   const commissionReceived = commissionBookings.filter((booking) => booking.siftli_commission_status === "received").reduce((sum, booking) => sum + Number(booking.siftli_commission_mad || 0), 0);
@@ -1394,6 +1397,8 @@ function AdminPages(props: {
         <AdminOverviewMetric label="Carrier commission due" value={madMetric(commissionDue)} detail="Commission owed to Siftli by carriers" icon={Wallet} />
         <AdminOverviewMetric label="Shipment requests" value={shipments.length} detail="All request statuses" icon={Package} />
         <AdminOverviewMetric label="Approved carrier trucks" value={approvedCarrierTruckCount} detail="Trucks registered by verified carriers" icon={Truck} />
+        <AdminOverviewMetric label="Shippers" value={shippers.length} detail="Registered shipper accounts" icon={UsersRound} />
+        <AdminOverviewMetric label="Reserved loads" value={new Set(bookings.map((booking) => booking.shipment_id)).size} detail="Shipment requests accepted by a carrier" icon={PackageCheck} />
       </div>
       <AdminCommissionChart bookings={commissionBookings} />
       <section className="panel functional-panel admin-transactions-panel">
