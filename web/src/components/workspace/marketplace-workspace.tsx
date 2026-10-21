@@ -889,9 +889,10 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   const carrierMissingDocuments = role === "carrier" && profile
     ? missingCarrierDocumentRequirements(trucks.filter((truck) => truck.carrier_id === profile.id), documents)
     : [];
-  const carrierCanReceiveLoads = role !== "carrier"
+  const carrierCanBrowseLoads = role !== "carrier" || profile?.verification_status === "approved";
+  const carrierCanRespondToLoads = role !== "carrier"
     || (profile?.verification_status === "approved" && carrierMissingDocuments.length === 0);
-  const matchingShipments = carrierCanReceiveLoads
+  const matchingShipments = carrierCanBrowseLoads
     ? shipments.filter((shipment) => shipment.status === "requested"
       && directCompatibleTrucksFor(shipment).length > 0
       && !offers.some((offer) => offer.shipment_id === shipment.id && offer.carrier_id === profile?.id))
@@ -956,7 +957,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
           {!loading && pageError && (pageErrorPage === "workspace" || pageErrorPage === activePage) && <div className="functional-alert" role="alert"><CircleHelp size={16} />{t(pageError)}{pageError.includes("Sign in") && <Button variant="secondary" onClick={onBackToMarketplace}>{t("Back to Siftli")}</Button>}</div>}
           {!loading && profile && (!pageError || (pageErrorPage !== "workspace" && pageErrorPage !== activePage)) && <>
             {role === "shipper" && <ShipperPages activePage={activePage} onNavigate={navigateToPage} onViewOffersForShipment={navigateToShipmentOffers} onRemoveShipmentRequest={removeShipmentRequest} onSelectCarrierOffer={selectCarrierOffer} offerShipmentId={offerShipmentId} profile={profile} shipments={myShipments} offers={offers.filter((offer) => myShipments.some((shipment) => shipment.id === offer.shipment_id))} bookings={bookings.filter((booking) => booking.shipper_id === profile.id)} documents={documents} onOpenDocument={openDocument} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} pricing={pricing} filteredShipments={filteredShipments} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onCreateShipment={saveShipment} busy={busy} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
-            {role === "carrier" && <CarrierPages activePage={activePage} profile={profile} trucks={trucks.filter((truck) => truck.carrier_id === profile.id)} loads={matchingShipments} offers={myOffers} bookings={bookings.filter((booking) => booking.carrier_id === profile.id)} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} documents={documents} pricing={pricing} busy={busy} realtimeConnected={carrierRealtimeConnected} onNavigate={navigateToPage} onRespondToShipment={respondToShipment} onUpdateTrip={updateTrip} onAddTruck={addTruck} onSetTruckAdmClass={updateTruckAdmClass} newTruckOpen={newTruckOpen} setNewTruckOpen={setNewTruckOpen} onToggleTruck={toggleTruck} onRemoveTruck={removeTruck} docFile={docFile} setDocFile={setDocFile} docType={docType} setDocType={setDocType} docDetail={docDetail} setDocDetail={setDocDetail} docTruckId={docTruckId} setDocTruckId={setDocTruckId} docDriverName={docDriverName} setDocDriverName={setDocDriverName} docIssueDate={docIssueDate} setDocIssueDate={setDocIssueDate} onUploadDocument={uploadDocument} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
+            {role === "carrier" && <CarrierPages activePage={activePage} profile={profile} trucks={trucks.filter((truck) => truck.carrier_id === profile.id)} loads={matchingShipments} canRespondToLoads={carrierCanRespondToLoads} offers={myOffers} bookings={bookings.filter((booking) => booking.carrier_id === profile.id)} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} documents={documents} pricing={pricing} busy={busy} realtimeConnected={carrierRealtimeConnected} onNavigate={navigateToPage} onRespondToShipment={respondToShipment} onUpdateTrip={updateTrip} onAddTruck={addTruck} onSetTruckAdmClass={updateTruckAdmClass} newTruckOpen={newTruckOpen} setNewTruckOpen={setNewTruckOpen} onToggleTruck={toggleTruck} onRemoveTruck={removeTruck} docFile={docFile} setDocFile={setDocFile} docType={docType} setDocType={setDocType} docDetail={docDetail} setDocDetail={setDocDetail} docTruckId={docTruckId} setDocTruckId={setDocTruckId} docDriverName={docDriverName} setDocDriverName={setDocDriverName} docIssueDate={docIssueDate} setDocIssueDate={setDocIssueDate} onUploadDocument={uploadDocument} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
             {role === "admin" && <AdminPages activePage={activePage} pendingCarriers={pendingCarriers} carriers={carrierProfiles} shippers={shipperProfiles} trucks={trucks} documents={documents} shipments={shipments} offers={offers} bookings={bookings} pricing={pricing} pricingDraft={pricingDraft} setPricingDraft={setPricingDraft} busy={busy} onReviewCarrier={reviewCarrier} onOpenDocument={openDocument} onReviewDocument={reviewDocument} onUpdateShipment={updateAdminShipment} onSavePricing={savePricing} onSetCommissionReceived={setCommissionReceived} />}
           </>}
         </div>
@@ -1197,7 +1198,7 @@ function CarrierOverview({ loads, trucks, bookings, realtimeConnected, onBrowseL
 }
 
 function CarrierPages(props: {
-  activePage: string; profile: Profile; trucks: TruckRow[]; loads: ShipmentRow[]; offers: OfferRow[]; bookings: BookingRow[]; bookingReviews: BookingReviewRow[]; ratingSummaries: Record<string, RatingSummary>; onSubmitReview: (bookingId: string, rating: number, comment: string) => void; documents: CarrierDocument[]; pricing: PricingParameters; busy: boolean; realtimeConnected: boolean;
+  activePage: string; profile: Profile; trucks: TruckRow[]; loads: ShipmentRow[]; canRespondToLoads: boolean; offers: OfferRow[]; bookings: BookingRow[]; bookingReviews: BookingReviewRow[]; ratingSummaries: Record<string, RatingSummary>; onSubmitReview: (bookingId: string, rating: number, comment: string) => void; documents: CarrierDocument[]; pricing: PricingParameters; busy: boolean; realtimeConnected: boolean;
   onNavigate: (page: WorkspacePage) => void;
   onRespondToShipment: (shipment: ShipmentRow, truck: TruckRow, accept: boolean) => void;
   onUpdateTrip: (booking: BookingRow, status: "in_transit" | "delivered") => void;
@@ -1212,7 +1213,7 @@ function CarrierPages(props: {
   const completed = bookings.filter((booking) => booking.status === "delivered");
   const verification = profile.verification_status;
   const missingDocuments = missingCarrierDocumentRequirements(trucks, documents);
-  const actionableLoads = verification === "approved" && missingDocuments.length === 0 ? loads : [];
+  const canRespondToLoads = props.canRespondToLoads && verification === "approved" && missingDocuments.length === 0;
   const selectedDocumentTruck = trucks.find((truck) => truck.id === props.docTruckId);
   const documentDetails = getCarrierDocumentDetails(props.docType, selectedDocumentTruck?.vehicle_type);
   const needsTruck = carrierDocumentNeedsTruck(props.docType, props.docDetail);
@@ -1238,15 +1239,17 @@ function CarrierPages(props: {
     {activePage === "overview" && <>
       {(verification !== "approved" || missingDocuments.length > 0) && <div className={`verification-banner verification-${verification}`}><ShieldCheck size={17} /><span><strong>{t(verification === "approved" ? "Carrier documents need attention" : verification === "rejected" ? "Verification needs an update" : "Carrier verification pending")}</strong><small>{t(verification === "approved" ? "Approved carrier has incomplete required documents: {count} checks need approval." : "Upload company, insurance and transport documents. Siftli operations must approve your profile before trucks are listed and fixed-price requests can be accepted or declined.", { count: missingDocuments.length })}</small></span><button className="text-action" onClick={() => props.onNavigate("documents")}>{t("Upload documents")} <ArrowRight size={13} /></button></div>}
       <PageTitle kicker="CARRIER WORKSPACE" title="Your carrier workspace" description="Manage fleet availability, respond to matching requests and track confirmed trips." action={<Button onClick={() => { props.setNewTruckOpen(true); props.onNavigate("fleet"); }}><Plus size={16} />{t("Add truck")}</Button>} />
-      <CarrierOverview loads={actionableLoads} trucks={trucks} bookings={bookings} realtimeConnected={props.realtimeConnected} onBrowseLoads={() => props.onNavigate("loads")} onRespondToRequest={() => props.onNavigate("loads")} />
+      <CarrierOverview loads={loads} trucks={trucks} bookings={bookings} realtimeConnected={props.realtimeConnected} onBrowseLoads={() => props.onNavigate("loads")} onRespondToRequest={() => props.onNavigate("loads")} />
     </>}
     {activePage === "loads" && <>
       <PageTitle kicker="CARRIER WORKSPACE" title="Load board" description="Review matching shipment requests and accept or decline Siftli’s recommended fixed price." />
       <div id="carrier-loads" className="panel functional-panel">
         <PanelHeader title="Matching shipments" description={`${loads.length} ${t("compatible requests")}`} action={<StatusTag value={verification} label={verification === "pending" ? "Carrier verification pending" : undefined} />} />
         {verification !== "approved" ? <EmptyState title="Verification required" detail="Your documents must be reviewed and your carrier profile approved before you can access shipper requests." />
-          : missingDocuments.length > 0 ? <EmptyState title="Carrier documents need attention" detail={t("Incomplete required document checks: {count}.", { count: missingDocuments.length })} />
-            : loads.length ? <div className="functional-list">{loads.map((shipment) => <LoadCard key={shipment.id} shipment={shipment} trucks={trucks} bookings={bookings} pricing={props.pricing} ratingSummaries={props.ratingSummaries} onRespond={props.onRespondToShipment} busy={props.busy} />)}</div>
+          : loads.length ? <>
+            {missingDocuments.length > 0 && <div className="verification-banner verification-approved" role="status"><ShieldCheck size={17} /><span><strong>{t("Carrier documents need attention")}</strong><small>{t("Approved carrier has incomplete required documents: {count} checks need approval.", { count: missingDocuments.length })}</small></span><button className="text-action" onClick={() => props.onNavigate("documents")}>{t("Upload documents")} <ArrowRight size={13} /></button></div>}
+            <div className="functional-list">{loads.map((shipment) => <LoadCard key={shipment.id} shipment={shipment} trucks={trucks} bookings={bookings} pricing={props.pricing} ratingSummaries={props.ratingSummaries} onRespond={props.onRespondToShipment} canRespond={canRespondToLoads} busy={props.busy} />)}</div>
+          </>
               : <EmptyState title="No open requests match your fleet" detail="Check the truck's current city, destination, type, cargo support, date and availability." />}
       </div>
     </>}
@@ -1712,7 +1715,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
 
 function LoadCard(props: {
   shipment: ShipmentRow; trucks: TruckRow[]; bookings: BookingRow[]; pricing: PricingParameters; ratingSummaries: Record<string, RatingSummary>;
-  onRespond: (shipment: ShipmentRow, truck: TruckRow, accept: boolean) => void; busy: boolean;
+  onRespond: (shipment: ShipmentRow, truck: TruckRow, accept: boolean) => void; canRespond: boolean; busy: boolean;
 }) {
   const { shipment } = props;
   const matchingTruck = props.trucks.find((truck) => {
@@ -1739,8 +1742,8 @@ function LoadCard(props: {
       <span>{t("Recommended shipper price per trip")}</span>
       <small>{t("Siftli commission")}: {commission.toLocaleString(currentLocale())} {t("MAD")} {"\u00b7"} {t("Paid separately by the carrier; not added to the shipper's cash price.")}</small>
       <div className="functional-actions">
-        <Button disabled={props.busy} onClick={() => props.onRespond(shipment, matchingTruck, true)}>{t("Accept at this price")}</Button>
-        <button className="text-action text-action-danger" disabled={props.busy} onClick={() => props.onRespond(shipment, matchingTruck, false)}>{t("Decline")}</button>
+        <Button disabled={props.busy || !props.canRespond} title={!props.canRespond ? t("Carrier documents need attention") : undefined} onClick={() => props.onRespond(shipment, matchingTruck, true)}>{t("Accept at this price")}</Button>
+        <button className="text-action text-action-danger" disabled={props.busy || !props.canRespond} title={!props.canRespond ? t("Carrier documents need attention") : undefined} onClick={() => props.onRespond(shipment, matchingTruck, false)}>{t("Decline")}</button>
       </div>
     </div>
   </article>;
