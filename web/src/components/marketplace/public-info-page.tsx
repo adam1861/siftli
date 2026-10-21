@@ -46,7 +46,7 @@ const pageCopy: Record<InfoPage, InfoPageCopy> = {
       { number: "03", title: "Send a booking request", description: "Sign in or create a shipper account to send your selected carrier a real shipment request." },
     ],
     noteTitle: "Search freely. The price is clear before booking.",
-    noteDescription: "Requests are saved with a calculated fixed recommended price. The carrier accepts or declines it; the shipper pays the carrier directly in cash at delivery.",
+    noteDescription: "Requests are saved with a calculated fixed recommended price. Carriers can accept or decline. The shipper reviews documents and chooses a carrier before a booking is created, then pays that carrier directly in cash at delivery.",
     ctaTitle: "Ready to describe your load?",
     ctaDescription: "The search form is open to everyone, with no account required.",
     ctaLabel: "Find a truck",

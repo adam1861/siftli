@@ -6,7 +6,7 @@
 
 Pour une expédition, Siftli calcule un **prix recommandé fixe, par trajet, en MAD**. L’expéditeur voit ce prix avant d’envoyer sa demande. Chaque transporteur compatible peut accepter exactement ce montant ou refuser la demande. Il n’y a ni prix libre, ni contre-offre, ni sélection ou paiement en ligne.
 
-La première acceptation valide crée la réservation dans la même transaction Supabase. La demande n’est alors plus disponible aux autres transporteurs. Un refus laisse la demande ouverte. L’expéditeur peut supprimer sa demande tant qu’aucune réservation n’existe ; après réservation, la suppression n’est plus permise.
+Une acceptation du transporteur enregistre une réponse au prix fixe, sans réserver la demande. Plusieurs transporteurs peuvent répondre tant que la demande reste ouverte. L’expéditeur consulte les documents de l’entreprise, du chauffeur et du camion, puis choisit un transporteur ; cette sélection crée la réservation dans la même transaction Supabase et ferme les autres réponses en attente. Un refus laisse la demande ouverte. L’expéditeur peut supprimer sa demande tant qu’aucune réservation n’existe ; après réservation, la suppression n’est plus permise.
 
 Chaque demande correspond à une expédition et à un camion. Il n’y a pas de chargement partagé entre plusieurs expéditions. La fréquence quotidienne, hebdomadaire ou personnalisée planifie des trajets répétés ; le prix affiché reste le prix d’un trajet.
 
@@ -63,7 +63,7 @@ Si aucune correspondance tarifaire plausible n’est disponible, le péage n’e
 
 ## Réservation et règlement
 
-Quand un transporteur accepte le prix fixe, Siftli crée immédiatement une réservation et enregistre :
+Quand un transporteur accepte le prix fixe, Siftli enregistre sa réponse pour examen par l’expéditeur. La réservation est créée uniquement lorsque l’expéditeur choisit ce transporteur après avoir vérifié ses documents. Siftli enregistre alors :
 
 - le montant en espèces que l’expéditeur doit payer directement au transporteur ;
 - le pourcentage et le montant de commission dus séparément par le transporteur à Siftli ;
@@ -76,11 +76,11 @@ Le paiement de l’expéditeur est donc hors plateforme, en espèces au transpor
 - Les paramètres de coût sont stockés dans public.pricing_parameters.
 - Le prix figé de chaque demande est enregistré dans public.shipments.indicative_price_mad.
 - La distance routière est enregistrée avec la demande ; l’estimation de durée est calculée à partir de TomTom.
-- La décision du transporteur est enregistrée dans public.carrier_offers au prix fixe calculé.
-- Une acceptation crée une ligne dans public.bookings, qui conserve le prix payé en espèces, la commission Siftli et son état de règlement.
+- La réponse du transporteur est enregistrée dans public.carrier_offers au prix fixe calculé ; une acceptation reste en attente du choix de l’expéditeur.
+- Le choix du transporteur par l’expéditeur crée une ligne dans public.bookings, qui conserve la date de confirmation de vérification des documents, le prix payé en espèces, la commission Siftli et son état de règlement.
 - Les demandes sans réservation peuvent être supprimées via remove_unbooked_shipment ; elles ne prennent pas un statut « annulé ».
 
-La fonction public.admin_update_pricing_parameters(jsonb) réserve la modification des hypothèses aux Admins. La fonction public.carrier_respond_to_shipment(uuid, uuid, boolean) vérifie l’état de la demande et la compatibilité du camion, puis accepte ou refuse le prix fixe. Le verrouillage de la demande empêche deux transporteurs de la réserver simultanément.
+La fonction public.admin_update_pricing_parameters(jsonb) réserve la modification des hypothèses aux Admins. La fonction public.carrier_respond_to_shipment(uuid, uuid, boolean) vérifie l’état de la demande et la compatibilité du camion, puis enregistre une acceptation ou un refus au prix fixe sans créer de réservation. La fonction public.shipper_select_carrier_offer(uuid, boolean) crée la réservation après la confirmation de vérification des documents ; le verrouillage de la demande empêche deux choix simultanés.
 
 ## Limites du modèle
 
