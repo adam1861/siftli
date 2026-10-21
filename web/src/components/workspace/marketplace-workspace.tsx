@@ -1230,7 +1230,7 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
                 <div><span>{t("Compatible truck")}</span><strong>{selectedTruck ? selectedTruck.label : t("Match pending")}</strong></div>
               </div>
               <div className="carrier-route-price"><span>{t("Fixed recommended price per trip")}</span><strong>{selected.indicative_price_mad.toLocaleString(currentLocale())} <small>MAD</small></strong></div>
-              {estimatedCarrierMargin !== null && <div className={`carrier-margin-estimate${estimatedCarrierMargin < 0 ? " carrier-margin-estimate-negative" : ""}`}><span>{t("Estimated carrier margin")}</span><strong>{estimatedCarrierMargin.toLocaleString(currentLocale())} <small>MAD</small></strong></div>}
+              {estimatedCarrierMargin !== null && <div className={`carrier-margin-estimate${estimatedCarrierMargin < 0 ? " carrier-margin-estimate-negative" : ""}`}><span>{t("Profit")}</span><strong>{estimatedCarrierMargin.toLocaleString(currentLocale())} <small>MAD</small></strong></div>}
               <Button className="carrier-route-offer" onClick={onRespondToRequest}><FileText size={15} />{t("Review fixed price")}</Button>
             </> : <div className="carrier-route-analysis-empty"><p>{t("Select a compatible request to inspect its cargo, truck match, distance and duration.")}</p></div>}
           </aside>
