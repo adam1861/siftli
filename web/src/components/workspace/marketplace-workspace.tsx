@@ -25,8 +25,8 @@ type Profile = { id: string; role: AccountRole; full_name: string; company_name:
 type TruckRow = { id: string; carrier_id: string; label: string; vehicle_type: string; adm_class: number | null; capacity_tonnes: number; home_city: string; destination_cities: string[]; cargo_types: string[]; available_from: string; is_available: boolean };
 type ShipmentFrequency = "once" | "daily" | "weekly" | "custom";
 type ShipmentStatus = "requested" | "accepted" | "in_transit" | "delivered";
-type BookingStatus = "confirmed" | "in_transit" | "delivered" | "cancelled";
-type ShipmentRow = { id: string; shipper_id: string; request_batch_id: string | null; origin: string; destination: string; cargo_type: string; pickup_date: string; frequency: ShipmentFrequency; frequency_days: number[]; weight_tonnes: number; vehicle_type: string; indicative_price_mad: number; selected_truck_id: string | null; selected_carrier_name: string | null; selected_truck_label: string | null; target_carrier_id: string | null; target_truck_id: string | null; distance_km: number | null; status: ShipmentStatus; created_at: string; shipper?: { company_name?: string } | null };
+type BookingStatus = "confirmed" | "in_transit" | "delivered";
+type ShipmentRow = { id: string; shipper_id: string; origin: string; destination: string; cargo_type: string; pickup_date: string; frequency: ShipmentFrequency; frequency_days: number[]; weight_tonnes: number; vehicle_type: string; indicative_price_mad: number; selected_truck_id: string | null; selected_carrier_name: string | null; selected_truck_label: string | null; target_carrier_id: string | null; target_truck_id: string | null; distance_km: number | null; status: ShipmentStatus; created_at: string; shipper?: { company_name?: string } | null };
 type OfferRow = { id: string; shipment_id: string; carrier_id: string; truck_id: string; offered_price_mad: number; note?: string | null; status: "accepted" | "declined" | string; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "frequency" | "frequency_days" | "weight_tonnes" | "indicative_price_mad"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: { company_name?: string; verification_status?: string } | null };
 type BookingContact = { full_name?: string; company_name?: string; phone?: string };
 type BookingRow = { id: string; shipment_id: string; offer_id: string; shipper_id: string; carrier_id: string; truck_id: string; accepted_price_mad: number; siftli_commission_percent: number; siftli_commission_mad: number; siftli_commission_status: "legacy" | "due" | "received"; cash_due_from_shipper: boolean; status: BookingStatus; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "frequency" | "frequency_days" | "weight_tonnes"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: BookingContact | null; shipper?: BookingContact | null };
@@ -182,7 +182,7 @@ function localTodayString() {
 function statusLabel(value: string) {
   const labels: Record<string, string> = {
     requested: "Matching", accepted: "Booked", confirmed: "Booked", in_transit: "In transit",
-    delivered: "Delivered", cancelled: "Cancelled", pending: "Awaiting carrier decision",
+    delivered: "Delivered", pending: "Awaiting carrier decision",
     declined: "Declined", approved: "Approved", rejected: "Rejected", not_required: "Not required",
     available: "Available", paused: "Paused", legacy: "Legacy settlement", due: "Commission due", received: "Commission received",
   };
@@ -213,7 +213,6 @@ function AdminCommissionChart({ bookings }: { bookings: BookingRow[] }) {
   const year = new Date().getFullYear();
   const monthlyTotals = Array.from({ length: 12 }, () => 0);
   for (const booking of bookings) {
-    if (booking.status === "cancelled") continue;
     const createdAt = new Date(booking.created_at);
     if (Number.isNaN(createdAt.getTime()) || createdAt.getFullYear() !== year) continue;
     monthlyTotals[createdAt.getMonth()] += Number(booking.siftli_commission_mad) || 0;
@@ -550,24 +549,15 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     const origin = String(values.get("origin") ?? "").trim();
     const destination = String(values.get("destination") ?? "").trim();
     const pickupDate = String(values.get("pickupDate") ?? "");
-    const vehicleTypes = values.getAll("vehicleType").map(String);
-    const quantities = values.getAll("quantity").map((value) => Number(value));
-    const cargos = values.getAll("cargo").map(String);
-    const weights = values.getAll("weight").map((value) => Number(value));
-    if (!pickupDate || !vehicleTypes.length || vehicleTypes.length > 100
-      || quantities.length !== vehicleTypes.length || cargos.length !== vehicleTypes.length || weights.length !== vehicleTypes.length) {
-      setPageError(t("Add at least one valid truck group and a pickup date."));
+    const vehicleType = String(values.get("vehicleType") ?? "");
+    const cargo = String(values.get("cargo") ?? "");
+    const weight = Number(values.get("weight"));
+    if (!pickupDate || !truckTypes.includes(vehicleType as (typeof truckTypes)[number])
+      || !cargoTypes.includes(cargo as (typeof cargoTypes)[number])
+      || !Number.isFinite(weight) || weight < 0.1 || weight > 100) {
+      setPageError(t("Enter a valid truck type, cargo type, weight and pickup date."));
       return;
     }
-    if (vehicleTypes.some((type) => !truckTypes.includes(type as (typeof truckTypes)[number]))
-      || cargos.some((cargo) => !cargoTypes.includes(cargo as (typeof cargoTypes)[number]))
-      || quantities.some((quantity) => !Number.isInteger(quantity) || quantity < 1 || quantity > 100)
-      || weights.some((weight) => !Number.isFinite(weight) || weight < 0.1 || weight > 100)) {
-      setPageError(t("Enter a valid truck type, quantity, cargo type and weight for every group."));
-      return;
-    }
-    const totalTrucks = quantities.reduce((total, quantity) => total + quantity, 0);
-    if (totalTrucks > 100) { setPageError(t("A grouped request can include up to 100 trucks.")); return; }
     const submittedFrequency = String(values.get("frequency") ?? "once");
     const frequencyDays = [...new Set(values.getAll("frequencyDays").map(Number))].sort((first, second) => first - second);
     if (!isShipmentFrequency(submittedFrequency)) { setPageError(t("Choose a valid shipment frequency.")); return; }
@@ -584,31 +574,24 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     }
     const distanceKm = routeEstimate.distanceKm;
     const defaultAdmToll = await fetchAdmTollQuote(origin, destination, 3, distanceKm).catch(() => null);
-    const requestBatchId = crypto.randomUUID();
-    const shipmentRows = vehicleTypes.flatMap((vehicleType, index) => {
-      const weight = weights[index];
-      const estimate = calculateTransportPrice(distanceKm, vehicleType as (typeof truckTypes)[number], pricing, weight, defaultAdmToll, routeEstimate.durationHours);
-      return Array.from({ length: quantities[index] }, () => ({
-        request_batch_id: requestBatchId,
-        origin, destination, cargo_type: cargos[index], pickup_date: pickupDate, weight_tonnes: weight,
-        frequency: submittedFrequency, frequency_days: frequencyDays,
-        vehicle_type: vehicleType,
-        indicative_price_mad: estimate.recommendedPriceMad, distance_km: distanceKm,
-        selected_truck_id: null, selected_carrier_name: null, selected_truck_label: null,
-      }));
-    });
-    if (shipmentRows.some((row) => !Number.isSafeInteger(row.indicative_price_mad) || row.indicative_price_mad <= 0)) {
+    const estimate = calculateTransportPrice(distanceKm, vehicleType as (typeof truckTypes)[number], pricing, weight, defaultAdmToll, routeEstimate.durationHours);
+    if (!Number.isSafeInteger(estimate.recommendedPriceMad) || estimate.recommendedPriceMad <= 0) {
       setBusy(false);
       setPageError("The route estimate is unavailable. Check the pricing settings and try again.");
       return;
     }
-    const { error } = await createClient().from("shipments").insert(shipmentRows);
+    const { error } = await createClient().from("shipments").insert({
+      origin, destination, cargo_type: cargo, pickup_date: pickupDate, weight_tonnes: weight,
+      frequency: submittedFrequency, frequency_days: frequencyDays, vehicle_type: vehicleType,
+      indicative_price_mad: estimate.recommendedPriceMad, distance_km: distanceKm,
+      selected_truck_id: null, selected_carrier_name: null, selected_truck_label: null,
+    });
     setBusy(false);
     if (error) { setPageError(`Shipment request was not saved: ${error.message}`); return; }
     form.reset();
     setReloadKey((key) => key + 1);
     navigateToPage("shipments");
-    ping("Truck requests created at their calculated fixed prices. Carriers can accept or decline each one.");
+    ping("Shipment request created at its calculated fixed price. Carriers can accept or decline it.");
   }
 
   async function removeShipmentRequest(shipment: ShipmentRow) {
@@ -1363,7 +1346,7 @@ function AdminPages(props: {
   onUpdateShipment: (shipment: ShipmentRow, status: string) => void; onSavePricing: (event: FormEvent<HTMLFormElement>) => void; onSetCommissionReceived: (booking: BookingRow, received: boolean) => void;
 }) {
   const { activePage, carriers, trucks, documents, shipments, offers, bookings, pricing } = props;
-  const commissionBookings = bookings.filter((booking) => booking.siftli_commission_status !== "legacy" && booking.status !== "cancelled");
+  const commissionBookings = bookings.filter((booking) => booking.siftli_commission_status !== "legacy");
   const commissionDue = commissionBookings.filter((booking) => booking.siftli_commission_status === "due").reduce((sum, booking) => sum + Number(booking.siftli_commission_mad || 0), 0);
   const commissionReceived = commissionBookings.filter((booking) => booking.siftli_commission_status === "received").reduce((sum, booking) => sum + Number(booking.siftli_commission_mad || 0), 0);
   const madMetric = (amount: number) => <>{Math.round(amount).toLocaleString(currentLocale())}<small>{t("MAD")}</small></>;
@@ -1376,7 +1359,6 @@ function AdminPages(props: {
   const adminStatusesFor = (shipment: ShipmentRow) => {
     const booking = bookings.find((item) => item.shipment_id === shipment.id);
     if (!booking) return ["requested"];
-    if (booking.status === "cancelled") return ["cancelled"];
     if (booking.status === "confirmed") return ["accepted", "in_transit"];
     if (booking.status === "in_transit") return ["in_transit", "delivered"];
     return ["delivered"];
@@ -1434,23 +1416,16 @@ function ShipmentToolbar({ query, setQuery, status, setStatus }: { query: string
 
 function ShipmentTable({ shipments, showCompany, offerCountByShipment, bookedShipmentIds, busy, onViewOffers, onRemoveRequest }: { shipments: ShipmentRow[]; showCompany: boolean; offerCountByShipment: Record<string, number>; bookedShipmentIds: Set<string>; busy: boolean; onViewOffers: (shipmentId: string) => void; onRemoveRequest: (shipment: ShipmentRow) => void }) {
   const emptyColSpan = showCompany ? 8 : 7;
-  const groupedShipments = new Map<string, ShipmentRow[]>();
-  shipments.forEach((shipment) => {
-    const key = shipment.request_batch_id ?? `shipment:${shipment.id}`;
-    groupedShipments.set(key, [...(groupedShipments.get(key) ?? []), shipment]);
-  });
-  return <div className="shipment-table-wrap"><table className="shipment-table"><thead><tr><th>{t("SHIPMENT")}</th><th>{t("ROUTE")}</th><th>{t("PICKUP")}</th><th>{t("STATUS")}</th>{showCompany && <th>{t("COMPANY")}</th>}<th>{t("RESPONSES")}</th><th>{t("PRICE")}</th><th><span className="sr-only">{t("Actions")}</span></th></tr></thead>{groupedShipments.size ? Array.from(groupedShipments.entries()).map(([batchId, batchShipments]) => <tbody key={batchId}>
-    {batchShipments.length > 1 && <tr className="shipment-batch-heading"><td colSpan={emptyColSpan}><strong>{t("Grouped transport request")}</strong><span>{t("{count} truck requests", { count: batchShipments.length })} · {dateLabel(batchShipments[0].pickup_date)}</span></td></tr>}
-    {batchShipments.map((shipment) => <tr key={shipment.id}><td><strong className="shipment-id">{shipmentReference(shipment.id)}</strong><span className="shipment-cargo">{t(shipment.vehicle_type)} · {t(shipment.cargo_type)} · {shipment.weight_tonnes} {t("t")}</span></td><td><span className="table-route">{t(shipment.origin)}<ArrowRight size={12} />{t(shipment.destination)}</span></td><td><span>{dateLabel(shipment.pickup_date)}</span><small className="shipment-cadence">{shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</small></td><td><StatusTag value={shipment.status} /></td>{showCompany && <td>{shipment.shipper?.company_name ?? t("Shipper")}</td>}<td><span className="count-badge">{offerCountByShipment[shipment.id] ?? 0}</span></td><td>{shipment.indicative_price_mad.toLocaleString(currentLocale())} {t("MAD")}</td><td><div className="shipment-table-actions"><button className="text-action" type="button" onClick={() => onViewOffers(shipment.id)}>{t("View responses")}</button>{!bookedShipmentIds.has(shipment.id) && shipment.status === "requested" && <button className="text-action text-action-danger" type="button" disabled={busy} onClick={() => onRemoveRequest(shipment)}><Trash2 size={12} />{t("Remove request")}</button>}</div></td></tr>)}
-  </tbody>) : <tbody><tr><td className="empty-state" colSpan={emptyColSpan}>{t("No shipment requests match this view.")}</td></tr></tbody>}</table></div>;
+  return <div className="shipment-table-wrap"><table className="shipment-table"><thead><tr><th>{t("SHIPMENT")}</th><th>{t("ROUTE")}</th><th>{t("PICKUP")}</th><th>{t("STATUS")}</th>{showCompany && <th>{t("COMPANY")}</th>}<th>{t("RESPONSES")}</th><th>{t("PRICE")}</th><th><span className="sr-only">{t("Actions")}</span></th></tr></thead><tbody>{shipments.length ? shipments.map((shipment) => <tr key={shipment.id}><td><strong className="shipment-id">{shipmentReference(shipment.id)}</strong><span className="shipment-cargo">{t(shipment.vehicle_type)} · {t(shipment.cargo_type)} · {shipment.weight_tonnes} {t("t")}</span></td><td><span className="table-route">{t(shipment.origin)}<ArrowRight size={12} />{t(shipment.destination)}</span></td><td><span>{dateLabel(shipment.pickup_date)}</span><small className="shipment-cadence">{shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</small></td><td><StatusTag value={shipment.status} /></td>{showCompany && <td>{shipment.shipper?.company_name ?? t("Shipper")}</td>}<td><span className="count-badge">{offerCountByShipment[shipment.id] ?? 0}</span></td><td>{shipment.indicative_price_mad.toLocaleString(currentLocale())} {t("MAD")}</td><td><div className="shipment-table-actions"><button className="text-action" type="button" onClick={() => onViewOffers(shipment.id)}>{t("View responses")}</button>{!bookedShipmentIds.has(shipment.id) && shipment.status === "requested" && <button className="text-action text-action-danger" type="button" disabled={busy} onClick={() => onRemoveRequest(shipment)}><Trash2 size={12} />{t("Remove request")}</button>}</div></td></tr>) : <tr><td className="empty-state" colSpan={emptyColSpan}>{t("No shipment requests match this view.")}</td></tr>}</tbody></table></div>;
 }
+
 function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent<HTMLFormElement>) => void; busy: boolean; pricing: PricingParameters }) {
-  type TruckGroup = { id: number; vehicleType: (typeof truckTypes)[number]; quantity: string; cargo: (typeof cargoTypes)[number]; weight: string };
   const [origin, setOrigin] = useState("Casablanca");
   const [destination, setDestination] = useState("Marrakech");
   const [pickupDate, setPickupDate] = useState("");
-  const [truckGroups, setTruckGroups] = useState<TruckGroup[]>([{ id: 1, vehicleType: "Container truck", quantity: "1", cargo: "General cargo", weight: "10" }]);
-  const [nextTruckGroupId, setNextTruckGroupId] = useState(2);
+  const [vehicleType, setVehicleType] = useState<(typeof truckTypes)[number]>("Container truck");
+  const [cargo, setCargo] = useState<(typeof cargoTypes)[number]>("General cargo");
+  const [weight, setWeight] = useState("10");
   const [frequency, setFrequency] = useState<ShipmentFrequency>("once");
   const [frequencyDays, setFrequencyDays] = useState<number[]>([]);
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -1467,23 +1442,12 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
       .catch(() => { if (active) setAdmTollQuote(null); });
     return () => { active = false; };
   }, [origin, destination, routeDistanceKm]);
-  const totalTruckCount = truckGroups.reduce((total, group) => total + (Number(group.quantity) || 0), 0);
-  const truckGroupsValid = truckGroups.length > 0 && truckGroups.length <= 100
-    && truckGroups.every((group) => Number.isInteger(Number(group.quantity)) && Number(group.quantity) >= 1 && Number(group.quantity) <= 100
-      && Number.isFinite(Number(group.weight)) && Number(group.weight) >= 0.1 && Number(group.weight) <= 100)
-    && totalTruckCount <= 100;
-  const lineEstimates = routeState.route && truckGroupsValid
-    ? truckGroups.map((group) => calculateTransportPrice(routeState.route!.distanceKm, group.vehicleType, pricing, Number(group.weight), admTollQuote, routeState.route!.durationHours))
-    : [];
-  const estimate = lineEstimates.length ? {
-    carrierPriceMad: lineEstimates.reduce((sum, item, index) => sum + item.carrierPriceMad * Number(truckGroups[index].quantity), 0),
-    recommendedPriceMad: lineEstimates.reduce((sum, item, index) => sum + item.recommendedPriceMad * Number(truckGroups[index].quantity), 0),
-    fuelMad: lineEstimates.reduce((sum, item, index) => sum + item.fuelMad * Number(truckGroups[index].quantity), 0),
-    driverMad: lineEstimates.reduce((sum, item, index) => sum + item.driverMad * Number(truckGroups[index].quantity), 0),
-    vehicleMad: lineEstimates.reduce((sum, item, index) => sum + item.vehicleMad * Number(truckGroups[index].quantity), 0),
-    tollMad: lineEstimates.reduce((sum, item, index) => sum + item.tollMad * Number(truckGroups[index].quantity), 0),
-    tollKnown: lineEstimates.every((item) => item.tollKnown),
-  } : null;
+  const numericWeight = Number(weight);
+  const shipmentIsValid = truckTypes.includes(vehicleType) && cargoTypes.includes(cargo)
+    && Number.isFinite(numericWeight) && numericWeight >= 0.1 && numericWeight <= 100;
+  const estimate = routeState.route && shipmentIsValid
+    ? calculateTransportPrice(routeState.route.distanceKm, vehicleType, pricing, numericWeight, admTollQuote, routeState.route.durationHours)
+    : null;
   const frequencyError = shipmentFrequencyError(frequency, frequencyDays);
   const usesWeekdays = frequency === "weekly" || frequency === "custom";
   const fuelPrice = Number(pricing.diesel_price_mad).toLocaleString(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -1494,19 +1458,12 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
     setOrigin("Casablanca");
     setDestination("Marrakech");
     setPickupDate(localTodayString());
-    setTruckGroups([{ id: 1, vehicleType: "Container truck", quantity: "1", cargo: "General cargo", weight: "10" }]);
-    setNextTruckGroupId(2);
+    setVehicleType("Container truck");
+    setCargo("General cargo");
+    setWeight("10");
     setFrequency("once");
     setFrequencyDays([]);
     setScheduleOpen(false);
-  }
-  function updateTruckGroup(id: number, patch: Partial<Omit<TruckGroup, "id">>) {
-    setTruckGroups((groups) => groups.map((group) => group.id === id ? { ...group, ...patch } : group));
-  }
-  function addTruckGroup() {
-    if (truckGroups.length >= 100 || totalTruckCount >= 100) return;
-    setTruckGroups((groups) => [...groups, { id: nextTruckGroupId, vehicleType: "Container truck", quantity: "1", cargo: "General cargo", weight: "10" }]);
-    setNextTruckGroupId((id) => id + 1);
   }
   return <form className="shipper-request-layout" onSubmit={onSubmit} onReset={resetForm}>
     <section className="shipper-request-main">
@@ -1521,21 +1478,12 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
         <label>{t("Pickup date")}<input type="date" name="pickupDate" min={localTodayString()} value={pickupDate} onChange={(event) => setPickupDate(event.target.value)} required /></label>
       </div>
       <fieldset className="shipper-truck-picker">
-        <legend>{t("Truck groups")}</legend>
-        <div className="shipper-truck-groups">
-          {truckGroups.map((group, index) => <div className="shipper-truck-group" key={group.id}>
-            <div className="shipper-truck-group-heading"><strong>{t("Truck group {number}", { number: index + 1 })}</strong>{truckGroups.length > 1 && <button className="shipper-remove-truck-group" type="button" aria-label={t("Remove truck group") } onClick={() => setTruckGroups((groups) => groups.filter((item) => item.id !== group.id))}><Trash2 size={14} />{t("Remove")}</button>}</div>
-            <div className="shipper-truck-group-fields">
-              <label>{t("Truck type")}<select name="vehicleType" value={group.vehicleType} onChange={(event) => updateTruckGroup(group.id, { vehicleType: event.target.value as (typeof truckTypes)[number] })}>{truckTypes.map((type) => <option key={type} value={type}>{t(type)}</option>)}</select></label>
-              <label>{t("Quantity")}<input name="quantity" type="number" min="1" max="100" step="1" required value={group.quantity} onChange={(event) => updateTruckGroup(group.id, { quantity: event.target.value })} /></label>
-              <label>{t("Cargo type")}<select name="cargo" value={group.cargo} onChange={(event) => updateTruckGroup(group.id, { cargo: event.target.value as (typeof cargoTypes)[number] })}>{cargoTypes.map((item) => <option key={item} value={item}>{t(item)}</option>)}</select></label>
-              <label>{t("Weight per truck (tonnes)")}<input name="weight" type="number" min="0.1" max="100" step="0.1" required value={group.weight} onChange={(event) => updateTruckGroup(group.id, { weight: event.target.value })} /></label>
-            </div>
-          </div>)}
+        <legend>{t("Truck and cargo")}</legend>
+        <div className="shipper-truck-group-fields shipper-truck-fields-single">
+          <label>{t("Truck type")}<select name="vehicleType" value={vehicleType} onChange={(event) => setVehicleType(event.target.value as (typeof truckTypes)[number])}>{truckTypes.map((type) => <option key={type} value={type}>{t(type)}</option>)}</select></label>
+          <label>{t("Cargo type")}<select name="cargo" value={cargo} onChange={(event) => setCargo(event.target.value as (typeof cargoTypes)[number])}>{cargoTypes.map((item) => <option key={item} value={item}>{t(item)}</option>)}</select></label>
+          <label>{t("Weight (tonnes)")}<input name="weight" type="number" min="0.1" max="100" step="0.1" required value={weight} onChange={(event) => setWeight(event.target.value)} /></label>
         </div>
-        <button className="shipper-add-truck-group" type="button" disabled={truckGroups.length >= 100 || totalTruckCount >= 100} onClick={addTruckGroup}><Plus size={15} />{t("Add another truck group")}</button>
-        <p className="shipper-truck-groups-note">{t("All groups share this route, pickup date and schedule.")} {t("Each truck will be sent as a separate fixed-price request. Carriers can accept or decline each one.")}</p>
-        {!truckGroupsValid && <span className="shipper-frequency-error" role="alert">{t("A grouped request can include up to 100 trucks; check each quantity and weight.")}</span>}
       </fieldset>
       {scheduleOpen && <section id="shipper-schedule-options" className="shipper-schedule-options">
         <label>{t("Frequency")}<select name="frequency" value={frequency} onChange={(event) => {
@@ -1572,13 +1520,11 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
       <div className="shipper-request-summary-header">
         <span>{t("Itinerary")}</span>
         <strong>{t(origin)} <ArrowRight size={19} aria-hidden="true" /> {t(destination)}</strong>
-        <small>{routeState.route ? `${routeState.route.distanceKm} ${t("km")} · ${t("Estimated duration: {duration}", { duration: formatRouteDuration(routeState.route.durationHours, currentLocale()) })} · ` : ""}{dateLabel(pickupDate)}</small>
+        <small>{routeState.route ? routeState.route.distanceKm + " " + t("km") + " · " + t("Estimated duration: {duration}", { duration: formatRouteDuration(routeState.route.durationHours, currentLocale()) }) + " · " : ""}{dateLabel(pickupDate)}</small>
       </div>
       <div className="shipper-request-summary-content">
         {estimate ? <>
-          <div className="shipper-estimate-groups">
-            {truckGroups.map((group, index) => <div key={group.id}><span><strong>{group.quantity} × {t(group.vehicleType)}</strong><small>{t(group.cargo)} · {group.weight} {t("t")}</small></span><b>{(lineEstimates[index].recommendedPriceMad * Number(group.quantity)).toLocaleString(currentLocale())} {t("MAD")}</b></div>)}
-          </div>
+          <div className="shipper-estimate-item"><span><strong>{t(vehicleType)}</strong><small>{t(cargo)} · {weight} {t("t")}</small></span><b>{estimate.recommendedPriceMad.toLocaleString(currentLocale())} {t("MAD")}</b></div>
           <section className="shipper-carrier-breakdown" aria-label={t("Carrier charge")}>
             <div className="shipper-carrier-breakdown-total"><span><Wallet size={17} aria-hidden="true" />{t("Carrier charge")}</span><strong>{estimate.carrierPriceMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
             <p className="shipper-carrier-breakdown-note">{t(estimate.tollKnown ? "Cost details are included in the carrier amount and are not added again." : "Toll is excluded until confirmed; the other costs are included in the carrier amount.")}</p>
@@ -1586,7 +1532,7 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
               <div><span><Fuel size={17} aria-hidden="true" />{t("Fuel")} ({fuelPrice} MAD/L)</span><strong>{estimate.fuelMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
               <div><span><UserRound size={17} aria-hidden="true" />{t("Driver cost")}</span><strong>{estimate.driverMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
               <div><span><Truck size={17} aria-hidden="true" />{t("Vehicle cost")}</span><strong>{estimate.vehicleMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
-              <div><span><Route size={17} aria-hidden="true" />{t("ADM toll")} · {t("ADM class {class}", { class: 3 })}</span><strong>{estimate.tollKnown ? `${estimate.tollMad.toLocaleString(currentLocale())} ${t("MAD")}` : t("To confirm")}</strong></div>
+              <div><span><Route size={17} aria-hidden="true" />{t("ADM toll")} · {t("ADM class {class}", { class: 3 })}</span><strong>{estimate.tollKnown ? estimate.tollMad.toLocaleString(currentLocale()) + " " + t("MAD") : t("To confirm")}</strong></div>
             </div>
           </section>
           <div className="shipper-estimate-total">
@@ -1595,7 +1541,7 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
           </div>
           <p className="shipper-request-disclaimer">{t("Pay the agreed transport price in cash directly to the carrier at delivery. Siftli collects its commission separately from the carrier.")} {t(estimate.tollKnown ? "Toll estimated with default ADM class 3; confirm the truck's actual class before booking." : "The price estimate excludes ADM toll because no tariff is available for this route.")}</p>
         </> : <div className="shipper-route-status" role="status">{routeState.loading ? <><span className="shipper-route-spinner" />{t("Calculating truck route and current traffic…")}</> : routeState.error ? t("TomTom could not calculate this truck route. Try again in a moment.") : t("Choose two different supported Moroccan cities to get a route estimate.")}</div>}
-        <Button className="shipper-request-submit" type="submit" disabled={busy || !estimate || !truckGroupsValid || Boolean(frequencyError)}><Plus size={18} aria-hidden="true" />{busy ? t("Saving…") : t("Create shipment request")}<ArrowRight size={18} aria-hidden="true" /></Button>
+        <Button className="shipper-request-submit" type="submit" disabled={busy || !estimate || !shipmentIsValid || Boolean(frequencyError)}><Plus size={18} aria-hidden="true" />{busy ? t("Saving…") : t("Create shipment request")}<ArrowRight size={18} aria-hidden="true" /></Button>
         <Button className="shipper-request-schedule" variant="secondary" type="button" aria-expanded={scheduleOpen} aria-controls="shipper-schedule-options" onClick={() => {
           const opening = !scheduleOpen;
           setScheduleOpen(opening);
@@ -1609,7 +1555,6 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
 function CitySelect({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return <label>{t(label)}<select value={value} onChange={(event) => onChange(event.target.value)}>{cityNames.map((city) => <option key={city} value={city}>{t(city)}</option>)}</select></label>;
 }
-
 
 function ProfileForm({ profile }: { profile: Profile }) {
   return <div className="functional-form-grid"><label>{t("Contact name")}<input name="fullName" defaultValue={profile.full_name} required /></label><label>{t("Company name")}<input name="companyName" defaultValue={profile.company_name} required /></label><label>{t("Phone")}<input name="phone" defaultValue={profile.phone} /></label><label>{t("Account email")}<input value={profile.email ?? ""} disabled /></label></div>;
@@ -1740,11 +1685,11 @@ function BookingCashCard({ booking, documents, onOpenDocument }: { booking: Book
       <small>{shipmentDetailsLabel(booking.shipment)}</small>
       <StatusTag value={booking.status} />
       <CarrierOfferDocumentsDisclosure carrierId={booking.carrier_id} carrierName={booking.carrier?.company_name ?? t("Carrier")} truckId={booking.truck_id} truckLabel={booking.truck?.label ?? t("Truck unavailable")} truckType={booking.truck?.vehicle_type ?? ""} documents={documents} onOpenDocument={onOpenDocument} />
-      <small>{cashDue ? t("Pay the carrier directly in cash at delivery. Siftli collects its commission separately from the carrier.") : t("This booking predates direct cash settlement. Check with Siftli about its settlement status.")}</small>
+      <small>{cashDue ? t("Pay the carrier directly in cash at delivery. Siftli collects its commission separately from the carrier.") : t("Settlement for this booking is not recorded in Siftli.")}</small>
     </div>
     <div className="functional-card-price">
       <strong>{booking.accepted_price_mad.toLocaleString(currentLocale())} <small>MAD</small></strong>
-      <small>{cashDue ? t("Cash payable to carrier") : t("Previous settlement flow")}</small>
+      <small>{cashDue ? t("Cash payable to carrier") : t("Settlement not tracked")}</small>
     </div>
   </article>;
 }
@@ -1762,7 +1707,7 @@ function BookingCard({ booking, onUpdate, busy }: { booking: BookingRow; onUpdat
     </div>
     <div className="functional-card-price">
       <strong>{booking.accepted_price_mad.toLocaleString(currentLocale())} <small>MAD</small></strong>
-      <small>{booking.cash_due_from_shipper ? t("Payable to you in cash by the shipper") : t("Previous settlement flow")}</small>
+      <small>{booking.cash_due_from_shipper ? t("Payable to you in cash by the shipper") : t("Settlement not tracked")}</small>
       {booking.status === "confirmed" && <Button disabled={busy} onClick={() => onUpdate(booking, "in_transit")}>{t("Start trip")}</Button>}
       {booking.status === "in_transit" && <Button disabled={busy} onClick={() => onUpdate(booking, "delivered")}>{t("Mark delivered")}</Button>}
     </div>
