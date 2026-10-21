@@ -2992,6 +2992,64 @@ const carrierDocumentsArabic: Record<string, string> = {
 };
 
 const simpleFrench: Record<string, string> = {
+  "Price": "Prix",
+  "Fixed recommended price per trip": "Prix",
+  "Fixed recommended price": "Prix",
+  "Recommended fixed price": "Prix",
+  "Recommended fixed price per trip": "Prix",
+  "Recommended shipper price per trip": "Prix",
+  "Shipper indicative price": "Prix",
+  "Calculated fixed price": "Prix",
+  "Fixed price (ADM toll excluded)": "Prix (péage ADM exclu)",
+  "Fixed recommended price (ADM toll excluded)": "Prix (péage ADM exclu)",
+  "fixed price": "prix",
+  "fixed price per trip": "prix",
+  "MAD · fixed price": "MAD",
+  "Accept fixed price": "Accepter",
+  "Review fixed price": "Voir le prix",
+  "Offer recommended price": "Faire une offre",
+  "Carrier responses at the fixed recommended price.": "Réponses des transporteurs",
+  "Casablanca → Marrakech · fixed recommended price": "Casablanca → Marrakech",
+  "Review fixed-price requests": "Consulter les demandes",
+  "Keep availability and fixed-price decisions easy to understand.": "Suivez les disponibilités et les réponses aux demandes.",
+  "The carrier workspace connects fleet availability, fixed-price requests, carrier decisions and trip status in one place.": "L’espace transporteur regroupe les camions, les demandes, les réponses et le suivi des trajets.",
+  "Review the documents of carriers who accepted your fixed price, then choose one to book.": "Consultez les documents des transporteurs qui ont accepté, puis choisissez-en un.",
+  "Carriers who accept your fixed price will appear here.": "Les transporteurs qui acceptent apparaîtront ici.",
+  "A booking is created after the shipper chooses your fixed-price response.": "La réservation est créée après le choix du transporteur par l’expéditeur.",
+  "Each truck will be sent as a separate fixed-price request. Carriers can accept or decline each one.": "Chaque camion fera l’objet d’une demande. Les transporteurs peuvent accepter ou refuser.",
+  "Carrier decisions will appear here as they accept or decline your fixed-price requests.": "Les réponses des transporteurs apparaîtront ici.",
+  "Carriers can accept or decline the fixed price. Review the accepted carriers’ documents, then choose one to book.": "Les transporteurs peuvent accepter ou refuser. Consultez leurs documents, puis choisissez-en un.",
+  "Accept the fixed price to send your response. The shipper reviews your company, driver and truck documents, then chooses a carrier to book.": "Acceptez pour envoyer votre réponse. L’expéditeur vérifie vos documents avant de choisir un transporteur.",
+  "Requests are saved with a fixed calculated price. Carriers can accept or decline. After reviewing the documents, the shipper pays the full total to the carrier in cash; the carrier remits Siftli's included commission periodically.": "Les demandes sont enregistrées avec un prix. Le transporteur peut accepter ou refuser. Après avoir vérifié les documents, l’expéditeur paie le transporteur en espèces à la livraison.",
+  "Requests are saved with a calculated fixed recommended price. Carriers can accept or decline. The shipper reviews documents and chooses a carrier before a booking is created, then pays that carrier directly in cash at delivery.": "Les demandes sont enregistrées avec un prix. Le transporteur peut accepter ou refuser. L’expéditeur vérifie les documents et choisit un transporteur avant de payer en espèces à la livraison.",
+  "The calculated recommended price is fixed. Compatible carriers can accept it or decline the request.": "Les transporteurs compatibles peuvent accepter ou refuser le prix.",
+  "The calculated recommended price is fixed. The carrier can accept it or decline the request.": "Le transporteur peut accepter ou refuser le prix.",
+  "The recommended price is calculated from Siftli's cost model and stays fixed. Carriers can accept or decline it; you review their documents and choose one before booking. Prices cannot be negotiated.": "Le prix est calculé selon le trajet et ses coûts. Les transporteurs peuvent accepter ou refuser. Consultez leurs documents avant de choisir.",
+  "The recommended price is calculated from Siftli's cost model and stays fixed. The carrier can accept or decline the request; prices cannot be negotiated.": "Le prix est calculé selon le trajet et ses coûts. Le transporteur peut accepter ou refuser.",
+  "The price is fixed. The carrier can accept or decline; if you book, pay the full total in cash to the carrier.": "Le transporteur peut accepter ou refuser. Si vous réservez, payez le total en espèces à la livraison.",
+  "Review suitable requests and accept or decline the calculated fixed price.": "Consultez les demandes compatibles, puis acceptez ou refusez le prix.",
+  "Browse matching requests and accept the fixed price or decline it.": "Consultez les demandes compatibles, puis acceptez ou refusez.",
+  "Accept or decline the fixed price": "Accepter ou refuser",
+  "Carriers can accept the calculated fixed price or decline the request.": "Les transporteurs peuvent accepter ou refuser le prix.",
+  "Carriers can accept or decline the fixed price": "Les transporteurs peuvent accepter ou refuser.",
+  "Carriers accept or decline the calculated fixed price. Acceptance confirms the booking.": "Le transporteur peut accepter ou refuser. La réservation est confirmée après votre choix.",
+  "Commissions appear here when a carrier accepts the calculated fixed price.": "Les commissions apparaîtront ici après une réponse du transporteur.",
+  "Review carrier offers alongside each shipment request, its status, pickup date and fixed price.": "Consultez les offres avec chaque demande, son statut et sa date de chargement.",
+  "This sends a request at the calculated fixed price. The carrier can accept it or decline it; there is no price negotiation.": "La demande est envoyée au prix indiqué. Le transporteur peut accepter ou refuser.",
+  "This sends a request at the calculated fixed price. The carrier can accept or decline. You review the documents and choose a carrier before booking; prices cannot be negotiated.": "La demande est envoyée au prix indiqué. Le transporteur peut accepter ou refuser. Consultez les documents avant de choisir.",
+  "Send {carrier} a request at this calculated fixed price. If they accept, review the documents and choose a carrier before booking.": "Envoyez une demande à {carrier}. S’il accepte, consultez ses documents avant de choisir.",
+  "Send {carrier} a request at this calculated fixed price. They can accept or decline it.": "Envoyez une demande à {carrier}. Le transporteur peut accepter ou refuser.",
+  "Requests create a shipment at the calculated fixed price. The carrier accepts or declines it.": "La demande est envoyée au prix indiqué. Le transporteur peut accepter ou refuser.",
+  "Your request was sent at the calculated fixed price. The carrier can accept or decline it.": "Votre demande est envoyée. Le transporteur peut accepter ou refuser.",
+  "Truck requests created at their calculated fixed prices. Carriers can accept or decline each one.": "Les demandes sont créées. Les transporteurs peuvent accepter ou refuser chacune d’elles.",
+  "Carrier selected. The shipment is now booked at the fixed recommended price.": "Transporteur choisi. L’expédition est réservée.",
+  "Your fixed-price response was sent. The shipper will review your documents and choose a carrier.": "Votre réponse est envoyée. L’expéditeur examinera vos documents avant de choisir.",
+  "Review the fixed-price requests you have accepted or declined.": "Consultez les demandes auxquelles vous avez répondu.",
+  "Example loads and calculated fixed prices": "Exemples de demandes et de prix",
+  "Carrier decisions at the calculated fixed price": "Réponses des transporteurs aux demandes",
+  "Review verified carrier capacity and the calculated fixed price.": "Consultez les camions disponibles et le prix.",
+  "Review matching shipment requests and accept or decline Siftli’s recommended fixed price.": "Consultez les demandes compatibles, puis acceptez ou refusez le prix.",
+  "The calculated price is shown. Carriers can accept or decline the price.": "Le prix est affiché. Les transporteurs peuvent l’accepter ou le refuser.",
   "Admin overview": "Résumé de l’activité",
   "A clear snapshot of marketplace activity and carrier commissions.": "Les chiffres principaux de Siftli.",
   "Shipment requests": "Demandes de camion",
@@ -3089,7 +3147,6 @@ const simpleFrench: Record<string, string> = {
   "Estimated duration": "Durée estimée",
   "Compatible truck": "Camion adapté",
   "Match pending": "Recherche de camion en cours",
-  "Shipper indicative price": "Prix estimé pour le client",
   "Request available": "Demande publiée",
   "On the road": "En route",
   "Delivery estimate": "Heure d’arrivée estimée",
@@ -3112,6 +3169,63 @@ const simpleFrench: Record<string, string> = {
 };
 
 const simpleEnglish: Record<string, string> = {
+  "Price": "Price",
+  "Fixed recommended price per trip": "Price",
+  "Fixed recommended price": "Price",
+  "Recommended fixed price": "Price",
+  "Recommended fixed price per trip": "Price",
+  "Recommended shipper price per trip": "Price",
+  "Shipper indicative price": "Price",
+  "Calculated fixed price": "Price",
+  "Fixed price (ADM toll excluded)": "Price (ADM toll excluded)",
+  "Fixed recommended price (ADM toll excluded)": "Price (ADM toll excluded)",
+  "fixed price": "price",
+  "fixed price per trip": "price",
+  "MAD · fixed price": "MAD",
+  "Accept fixed price": "Accept",
+  "Review fixed price": "See price",
+  "Offer recommended price": "Send offer",
+  "Carrier responses at the fixed recommended price.": "Carrier responses",
+  "Casablanca → Marrakech · fixed recommended price": "Casablanca → Marrakech",
+  "Review fixed-price requests": "Review requests",
+  "Keep availability and fixed-price decisions easy to understand.": "Track truck availability and request responses.",
+  "The carrier workspace connects fleet availability, fixed-price requests, carrier decisions and trip status in one place.": "Manage trucks, requests, responses and trips in one place.",
+  "Review the documents of carriers who accepted your fixed price, then choose one to book.": "Review carrier documents, then choose one to book.",
+  "Carriers who accept your fixed price will appear here.": "Carriers who accept will appear here.",
+  "A booking is created after the shipper chooses your fixed-price response.": "A booking is created after the shipper chooses you.",
+  "Each truck will be sent as a separate fixed-price request. Carriers can accept or decline each one.": "Each truck gets its own request. Carriers can accept or decline.",
+  "Carrier decisions will appear here as they accept or decline your fixed-price requests.": "Carrier responses will appear here.",
+  "Carriers can accept or decline the fixed price. Review the accepted carriers’ documents, then choose one to book.": "Carriers can accept or decline. Review their documents, then choose one to book.",
+  "Accept the fixed price to send your response. The shipper reviews your company, driver and truck documents, then chooses a carrier to book.": "Accept to reply. The shipper checks your documents before choosing a carrier.",
+  "Requests are saved with a fixed calculated price. Carriers can accept or decline. After reviewing the documents, the shipper pays the full total to the carrier in cash; the carrier remits Siftli's included commission periodically.": "Requests are saved with a price. Carriers can accept or decline. After checking documents, the shipper pays the carrier in cash at delivery.",
+  "Requests are saved with a calculated fixed recommended price. Carriers can accept or decline. The shipper reviews documents and chooses a carrier before a booking is created, then pays that carrier directly in cash at delivery.": "Requests are saved with a price. Carriers can accept or decline. The shipper checks documents and chooses a carrier before paying in cash at delivery.",
+  "The calculated recommended price is fixed. Compatible carriers can accept it or decline the request.": "Matching carriers can accept or decline the price.",
+  "The calculated recommended price is fixed. The carrier can accept it or decline the request.": "The carrier can accept or decline the price.",
+  "The recommended price is calculated from Siftli's cost model and stays fixed. Carriers can accept or decline it; you review their documents and choose one before booking. Prices cannot be negotiated.": "The price is based on the route and its costs. Carriers can accept or decline. Review their documents before choosing.",
+  "The recommended price is calculated from Siftli's cost model and stays fixed. The carrier can accept or decline the request; prices cannot be negotiated.": "The price is based on the route and its costs. The carrier can accept or decline.",
+  "The price is fixed. The carrier can accept or decline; if you book, pay the full total in cash to the carrier.": "The carrier can accept or decline. If you book, pay the full amount in cash at delivery.",
+  "Review suitable requests and accept or decline the calculated fixed price.": "Review matching requests, then accept or decline the price.",
+  "Browse matching requests and accept the fixed price or decline it.": "Browse matching requests, then accept or decline.",
+  "Accept or decline the fixed price": "Accept or decline",
+  "Carriers can accept the calculated fixed price or decline the request.": "Carriers can accept or decline the price.",
+  "Carriers can accept or decline the fixed price": "Carriers can accept or decline.",
+  "Carriers accept or decline the calculated fixed price. Acceptance confirms the booking.": "Carriers can accept or decline. The booking is confirmed after the shipper chooses.",
+  "Commissions appear here when a carrier accepts the calculated fixed price.": "Commissions appear here after a carrier responds.",
+  "Review carrier offers alongside each shipment request, its status, pickup date and fixed price.": "Review offers with each request, its status and pickup date.",
+  "This sends a request at the calculated fixed price. The carrier can accept it or decline it; there is no price negotiation.": "This sends your request. The carrier can accept or decline.",
+  "This sends a request at the calculated fixed price. The carrier can accept or decline. You review the documents and choose a carrier before booking; prices cannot be negotiated.": "This sends your request. The carrier can accept or decline. Review documents before choosing.",
+  "Send {carrier} a request at this calculated fixed price. If they accept, review the documents and choose a carrier before booking.": "Send {carrier} a request. If they accept, review their documents before choosing.",
+  "Send {carrier} a request at this calculated fixed price. They can accept or decline it.": "Send {carrier} a request. They can accept or decline.",
+  "Requests create a shipment at the calculated fixed price. The carrier accepts or declines it.": "This sends a request. The carrier can accept or decline.",
+  "Your request was sent at the calculated fixed price. The carrier can accept or decline it.": "Your request was sent. The carrier can accept or decline.",
+  "Truck requests created at their calculated fixed prices. Carriers can accept or decline each one.": "Truck requests created. Carriers can accept or decline each one.",
+  "Carrier selected. The shipment is now booked at the fixed recommended price.": "Carrier selected. The shipment is booked.",
+  "Your fixed-price response was sent. The shipper will review your documents and choose a carrier.": "Your response was sent. The shipper will review your documents before choosing.",
+  "Review the fixed-price requests you have accepted or declined.": "Review the requests you replied to.",
+  "Example loads and calculated fixed prices": "Example requests and prices",
+  "Carrier decisions at the calculated fixed price": "Carrier responses to requests",
+  "Review verified carrier capacity and the calculated fixed price.": "Review available trucks and the price.",
+  "Review matching shipment requests and accept or decline Siftli’s recommended fixed price.": "Review matching requests, then accept or decline the price.",
   "Admin overview": "Platform summary",
   "Shipment requests": "Truck requests",
   "Shipment requests accepted by a carrier": "Requests accepted by a transport company",
@@ -3196,6 +3310,63 @@ const simpleEnglish: Record<string, string> = {
 };
 
 const simpleArabic: Record<string, string> = {
+  "Price": "السعر",
+  "Fixed recommended price per trip": "السعر",
+  "Fixed recommended price": "السعر",
+  "Recommended fixed price": "السعر",
+  "Recommended fixed price per trip": "السعر",
+  "Recommended shipper price per trip": "السعر",
+  "Shipper indicative price": "السعر",
+  "Calculated fixed price": "السعر",
+  "Fixed price (ADM toll excluded)": "السعر (بدون رسوم الطريق السريع)",
+  "Fixed recommended price (ADM toll excluded)": "السعر (بدون رسوم الطريق السريع)",
+  "fixed price": "السعر",
+  "fixed price per trip": "السعر",
+  "MAD · fixed price": "MAD",
+  "Accept fixed price": "قبول",
+  "Review fixed price": "رؤية السعر",
+  "Offer recommended price": "إرسال عرض",
+  "Carrier responses at the fixed recommended price.": "ردود الناقلين",
+  "Casablanca → Marrakech · fixed recommended price": "الدار البيضاء → مراكش",
+  "Review fixed-price requests": "راجع الطلبات",
+  "Keep availability and fixed-price decisions easy to understand.": "تابع توافر الشاحنات والردود على الطلبات.",
+  "The carrier workspace connects fleet availability, fixed-price requests, carrier decisions and trip status in one place.": "أدر الشاحنات والطلبات والرحلات من مكان واحد.",
+  "Review the documents of carriers who accepted your fixed price, then choose one to book.": "راجع وثائق الناقلين الذين وافقوا، ثم اختر واحدًا.",
+  "Carriers who accept your fixed price will appear here.": "سيظهر هنا الناقلون الذين وافقوا.",
+  "A booking is created after the shipper chooses your fixed-price response.": "يتم الحجز بعد اختيار صاحب الشحنة للناقل.",
+  "Each truck will be sent as a separate fixed-price request. Carriers can accept or decline each one.": "يُرسل طلب منفصل لكل شاحنة. يمكن للناقل القبول أو الرفض.",
+  "Carrier decisions will appear here as they accept or decline your fixed-price requests.": "ستظهر هنا ردود الناقلين.",
+  "Carriers can accept or decline the fixed price. Review the accepted carriers’ documents, then choose one to book.": "يمكن للناقل القبول أو الرفض. راجع الوثائق ثم اختر ناقلًا.",
+  "Accept the fixed price to send your response. The shipper reviews your company, driver and truck documents, then chooses a carrier to book.": "اقبل لإرسال ردك. يراجع صاحب الشحنة وثائقك قبل اختيار ناقل.",
+  "Requests are saved with a fixed calculated price. Carriers can accept or decline. After reviewing the documents, the shipper pays the full total to the carrier in cash; the carrier remits Siftli's included commission periodically.": "تُحفظ الطلبات مع سعر. يقبل الناقل أو يرفض. يدفع صاحب الشحنة نقدًا عند التسليم.",
+  "Requests are saved with a calculated fixed recommended price. Carriers can accept or decline. The shipper reviews documents and chooses a carrier before a booking is created, then pays that carrier directly in cash at delivery.": "تُحفظ الطلبات مع سعر. يقبل الناقل أو يرفض. يراجع صاحب الشحنة الوثائق ويختار ناقلًا قبل الحجز.",
+  "The calculated recommended price is fixed. Compatible carriers can accept it or decline the request.": "يمكن للناقلين المناسبين قبول السعر أو رفضه.",
+  "The calculated recommended price is fixed. The carrier can accept it or decline the request.": "يمكن للناقل قبول السعر أو رفضه.",
+  "The recommended price is calculated from Siftli's cost model and stays fixed. Carriers can accept or decline it; you review their documents and choose one before booking. Prices cannot be negotiated.": "يُحسب السعر حسب المسار وتكاليفه. يقبل الناقل أو يرفض. راجع وثائقه قبل الاختيار.",
+  "The recommended price is calculated from Siftli's cost model and stays fixed. The carrier can accept or decline the request; prices cannot be negotiated.": "يُحسب السعر حسب المسار وتكاليفه. يمكن للناقل القبول أو الرفض.",
+  "The price is fixed. The carrier can accept or decline; if you book, pay the full total in cash to the carrier.": "يمكن للناقل القبول أو الرفض. ادفع المبلغ نقدًا عند التسليم إذا حجزت.",
+  "Review suitable requests and accept or decline the calculated fixed price.": "راجع الطلبات المناسبة واقبل السعر أو ارفضه.",
+  "Browse matching requests and accept the fixed price or decline it.": "راجع الطلبات المناسبة واقبل السعر أو ارفضه.",
+  "Accept or decline the fixed price": "اقبل أو ارفض",
+  "Carriers can accept the calculated fixed price or decline the request.": "يمكن للناقل قبول السعر أو رفضه.",
+  "Carriers can accept or decline the fixed price": "يمكن للناقل القبول أو الرفض.",
+  "Carriers accept or decline the calculated fixed price. Acceptance confirms the booking.": "يقبل الناقل أو يرفض. يتم تأكيد الحجز بعد اختيار صاحب الشحنة.",
+  "Commissions appear here when a carrier accepts the calculated fixed price.": "ستظهر العمولات هنا بعد رد الناقل.",
+  "Review carrier offers alongside each shipment request, its status, pickup date and fixed price.": "راجع عروض الناقلين مع الطلبات وحالتها وموعد التحميل.",
+  "This sends a request at the calculated fixed price. The carrier can accept it or decline it; there is no price negotiation.": "يُرسل الطلب. يمكن للناقل القبول أو الرفض.",
+  "This sends a request at the calculated fixed price. The carrier can accept or decline. You review the documents and choose a carrier before booking; prices cannot be negotiated.": "يُرسل الطلب. يمكن للناقل القبول أو الرفض. راجع الوثائق قبل الاختيار.",
+  "Send {carrier} a request at this calculated fixed price. If they accept, review the documents and choose a carrier before booking.": "أرسل طلبًا إلى {carrier}. إذا وافق، راجع وثائقه قبل الاختيار.",
+  "Send {carrier} a request at this calculated fixed price. They can accept or decline it.": "أرسل طلبًا إلى {carrier}. يمكنه القبول أو الرفض.",
+  "Requests create a shipment at the calculated fixed price. The carrier accepts or declines it.": "يُرسل الطلب. يمكن للناقل القبول أو الرفض.",
+  "Your request was sent at the calculated fixed price. The carrier can accept or decline it.": "تم إرسال طلبك. يمكن للناقل القبول أو الرفض.",
+  "Truck requests created at their calculated fixed prices. Carriers can accept or decline each one.": "تم إنشاء الطلبات. يمكن للناقلين قبول كل طلب أو رفضه.",
+  "Carrier selected. The shipment is now booked at the fixed recommended price.": "تم اختيار ناقل. تم حجز الشحنة.",
+  "Your fixed-price response was sent. The shipper will review your documents and choose a carrier.": "تم إرسال ردك. سيراجع صاحب الشحنة وثائقك قبل الاختيار.",
+  "Review the fixed-price requests you have accepted or declined.": "راجع الطلبات التي رددت عليها.",
+  "Example loads and calculated fixed prices": "أمثلة للطلبات والأسعار",
+  "Carrier decisions at the calculated fixed price": "ردود الناقلين على الطلبات",
+  "Review verified carrier capacity and the calculated fixed price.": "راجع الشاحنات المتاحة والسعر.",
+  "Review matching shipment requests and accept or decline Siftli’s recommended fixed price.": "راجع الطلبات المناسبة، ثم اقبل السعر أو ارفضه.",
   "Admin overview": "ملخص المنصة",
   "Shipment requests": "طلبات الشاحنات",
   "Shippers": "العملاء",
@@ -3268,6 +3439,26 @@ const simpleArabic: Record<string, string> = {
 const frenchInterpolatedTranslations = makeInterpolatedTranslations({ ...french, ...workspaceFrench, ...reviewFrench, ...carrierOverviewFrench, ...carrierDocumentsFrench, ...simpleFrench });
 const arabicInterpolatedTranslations = makeInterpolatedTranslations({ ...arabic, ...reviewArabic, ...workspaceArabic, ...carrierOverviewArabic, ...carrierDocumentsArabic });
 
+function simplifyPriceWording(value: string, language: Language) {
+  if (language === "fr") {
+    return value
+      .replace(/(?:prix|tarif)\s+(?:(?:recommand[ée]e?s?|fixe|calcul[ée]e?s?|indicatif|indicative|estim[ée]e?s?)\s*)+/giu, "prix ")
+      .replace(/\s*;?\s*(?:les prix ne peuvent pas \u00eatre n\u00e9goci\u00e9s|le prix ne se n\u00e9gocie pas|le prix ne peut pas \u00eatre modifi\u00e9)\.?/giu, "")
+      .trim();
+  }
+  if (language === "ar") {
+    return value
+      .replace(/(?:ال)?سعر\s+(?:(?:الثابت|ثابت|الموصى به|الموصى|المحسوب|المحتسب|التقديري)\s*)+/gu, "السعر ")
+      .replace(/(?:السعر|سعر)\s+(?:الموصى به|المحسوب|الثابت|ثابت)/gu, "السعر");
+  }
+  return value
+    .replace(/\b(?:(?:fixed|recommended|calculated|indicative|estimated)[ -]+)+price\b/gi, "price")
+    .replace(/\bfixed[- ]price\b/gi, "price")
+    .replace(/\bprice\s+(?:is|remains)\s+fixed\b/gi, "price")
+    .replace(/\s*;?\s*(?:prices? cannot be negotiated|there is no price negotiation)\.?/gi, "")
+    .trim();
+}
+
 export function t(source: string, values?: Record<string, string | number>, languageOverride?: Language) {
   const language = languageOverride ?? activeLanguage();
   let translated = language === "fr"
@@ -3297,6 +3488,7 @@ export function t(source: string, values?: Record<string, string | number>, lang
       break;
     }
   }
+  translated = simplifyPriceWording(translated, language);
   return values ? translated.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? "")) : translated;
 }
 
