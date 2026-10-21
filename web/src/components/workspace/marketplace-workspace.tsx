@@ -1508,12 +1508,17 @@ function CarrierPages(props: {
   </>;
 }
 
-function CarrierDetailDialog({ selection, onClose, onRespond, canRespond, busy }: {
+function CarrierDetailDialog({ selection, onClose, onRespond, canRespond, busy, adminMode = false, adminCarrier, adminShipper, documents = [], onOpenDocument }: {
   selection: CarrierDetailSelection;
   onClose: () => void;
   onRespond: (shipment: ShipmentRow, truck: TruckRow, accept: boolean) => void;
   canRespond: boolean;
   busy: boolean;
+  adminMode?: boolean;
+  adminCarrier?: AdminProfile;
+  adminShipper?: AdminProfile;
+  documents?: CarrierDocument[];
+  onOpenDocument?: (document: CarrierDocument) => void;
 }) {
   const { language } = useLanguage();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -1539,6 +1544,7 @@ function CarrierDetailDialog({ selection, onClose, onRespond, canRespond, busy }
   const assignedTruck = selection.truck;
   const booking = isRequest ? undefined : selection.booking;
   const offer = isRequest ? undefined : selection.offer;
+  const responseOffer = isRequest ? null : selection.offer;
   const responseLabel = booking
     ? "Selected and booked"
     : offer?.status === "declined"
@@ -1603,7 +1609,7 @@ function CarrierDetailDialog({ selection, onClose, onRespond, canRespond, busy }
     <section ref={dialogRef} className="carrier-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="carrier-detail-title">
       <header className="carrier-detail-header">
         <div className="carrier-detail-heading">
-          <span className="carrier-detail-kicker">{t(isRequest ? "Request details" : "Response details")} <i aria-hidden="true">·</i> {reference}</span>
+          <span className="carrier-detail-kicker">{t(isRequest ? "Request details" : adminMode ? "Offer details" : "Response details")} <i aria-hidden="true">·</i> {reference}</span>
           <h2 id="carrier-detail-title">{t(origin)} <ArrowRight size={21} aria-hidden="true" /> {t(destination)}</h2>
           <p>{cargoType ? t(cargoType) : t("Cargo")} · {weight != null ? `${Number(weight).toLocaleString(currentLocale())} ${t("tonnes")}` : t("Weight unavailable")}</p>
         </div>
@@ -1645,16 +1651,37 @@ function CarrierDetailDialog({ selection, onClose, onRespond, canRespond, busy }
               <div><span>{t("Driver")}</span><strong>{assignedTruck.driver_name || t("Name not provided")}</strong></div>
               <div><span>{t("Phone")}</span><strong>{assignedTruck.driver_phone || t("Phone not provided")}</strong></div>
               <div><span>{t("ADM vehicle class")}</span><strong>{t("ADM class {class}", { class: assignedTruck.adm_class ?? 3 })}</strong></div>
+              {adminMode && <>
+                <div><span>{t("Available from")}</span><strong>{dateLabel(assignedTruck.available_from)}</strong></div>
+                <div><span>{t("Destinations")}</span><strong>{assignedTruck.destination_cities.length ? assignedTruck.destination_cities.map((city) => t(city)).join(", ") : t("Any city")}</strong></div>
+                <div><span>{t("Cargo types")}</span><strong>{assignedTruck.cargo_types.length ? assignedTruck.cargo_types.map((cargo) => t(cargo)).join(", ") : t("Any cargo")}</strong></div>
+              </>}
             </div> : <p className="carrier-detail-empty">{t("Truck information is not available for this response.")}</p>}
           </section>
-          <section className="carrier-detail-customer-card">
+          {adminMode ? <section className="carrier-detail-customer-card carrier-detail-admin-carrier-card">
+            <div className="carrier-detail-section-title"><span className="carrier-detail-icon"><Building2 size={17} /></span><div><small>{t("Carrier")}</small><h3>{adminCarrier?.company_name ?? responseOffer?.carrier?.company_name ?? t("Company not provided")}</h3></div></div>
+            <div className="carrier-detail-facts">
+              <div><span>{t("Contact name")}</span><strong>{adminCarrier?.full_name || t("Name not provided")}</strong></div>
+              <div><span>{t("Phone")}</span><strong>{adminCarrier?.phone || t("Phone not provided")}</strong></div>
+              <div><span>{t("Verification")}</span><StatusTag value={adminCarrier?.verification_status ?? responseOffer?.carrier?.verification_status ?? "pending"} /></div>
+              <div><span>{t("Availability")}</span><strong>{t(assignedTruck?.is_available ? "Available" : "Paused")}</strong></div>
+            </div>
+            {responseOffer && assignedTruck && onOpenDocument && <CarrierOfferDocumentsDisclosure carrierId={responseOffer.carrier_id} carrierName={adminCarrier?.company_name ?? responseOffer.carrier?.company_name ?? t("Carrier")} truckId={responseOffer.truck_id} truckLabel={assignedTruck.label} truckType={assignedTruck.vehicle_type} documents={documents} onOpenDocument={onOpenDocument} />}
+          </section> : <section className="carrier-detail-customer-card">
             <div className="carrier-detail-section-title"><span className="carrier-detail-icon"><UserRound size={17} /></span><div><small>{t("Shipper")}</small><h3>{shipment?.shipper?.company_name ?? booking?.shipper?.company_name ?? t("Company not provided")}</h3></div></div>
             {booking?.shipper && <div className="carrier-detail-facts">
               <div><span>{t("Contact name")}</span><strong>{booking.shipper.full_name || t("Name not provided")}</strong></div>
               <div><span>{t("Phone")}</span><strong>{booking.shipper.phone || t("Phone not provided")}</strong></div>
             </div>}
             {!booking && <p className="carrier-detail-empty">{t("The shipper's contact details appear after they choose your response.")}</p>}
-          </section>
+          </section>}
+          {adminMode && <section className="carrier-detail-customer-card">
+            <div className="carrier-detail-section-title"><span className="carrier-detail-icon"><UserRound size={17} /></span><div><small>{t("Shipper")}</small><h3>{adminShipper?.company_name ?? shipment?.shipper?.company_name ?? t("Company not provided")}</h3></div></div>
+            <div className="carrier-detail-facts">
+              <div><span>{t("Contact name")}</span><strong>{adminShipper?.full_name || t("Name not provided")}</strong></div>
+              <div><span>{t("Phone")}</span><strong>{adminShipper?.phone || t("Phone not provided")}</strong></div>
+            </div>
+          </section>}
         </div>
       </div>
       {isRequest && <footer className="carrier-detail-footer">
@@ -1713,7 +1740,7 @@ function AdminPages(props: {
       </section>
     </>}
     {activePage === "carriers" && <><PageTitle kicker="SIFTLI OPERATIONS" title="Carrier verification" description="Review private documents and approve or reject carrier profiles." /><section className="panel functional-panel"><PanelHeader title="All carrier accounts" description={`${carriers.length} ${t("registered carrier profiles")}`} />{carriers.length ? <CarrierReviewList carriers={carriers} trucks={trucks} documents={documents} onReview={props.onReviewCarrier} onOpenDocument={props.onOpenDocument} onReviewDocument={props.onReviewDocument} busy={props.busy} /> : <EmptyState title="No carriers registered" detail="Carrier signups create a pending profile here." />}</section></>}
-    {activePage === "operations" && <AdminOperationsView shipments={shipments} offers={offers} bookings={bookings} busy={props.busy} onUpdateShipment={props.onUpdateShipment} adminStatusesFor={adminStatusesFor} />}
+    {activePage === "operations" && <AdminOperationsView shipments={shipments} offers={offers} bookings={bookings} trucks={trucks} carriers={carriers} shippers={shippers} documents={documents} onOpenDocument={props.onOpenDocument} busy={props.busy} onUpdateShipment={props.onUpdateShipment} adminStatusesFor={adminStatusesFor} />}
     {activePage === "pricing" && <><PageTitle kicker="SIFTLI OPERATIONS" title="Pricing model" description="Edit the assumptions used by public search and calculated shipment prices." /><form className="panel functional-panel" onSubmit={props.onSavePricing}><PanelHeader title="Cost inputs" description="Changes apply to future estimates and shipment requests." /><div className="functional-pricing-grid">{[
       ["diesel_price_mad", "Diesel price (MAD/L)"], ["flatbed_consumption_l_per_100km", "Container truck fuel (L/100 km)"], ["curtainsider_consumption_l_per_100km", "Curtainsider fuel (L/100 km)"], ["box_truck_consumption_l_per_100km", "Tanker truck fuel (L/100 km)"], ["refrigerated_consumption_l_per_100km", "Refrigerated fuel (L/100 km)"], ["driver_cost_per_hour_mad", "Driver cost (MAD/hour)"], ["vehicle_cost_per_km_mad", "Vehicle cost (MAD/km)"], ["carrier_margin_percent", "Carrier margin (%)"], ["platform_fee_percent", "Siftli commission (%)"],
     ].map(([key, label]) => <label key={key}>{t(label)}<input type="number" step="0.01" min="0" required value={props.pricingDraft[key] ?? String(pricing[key as keyof PricingParameters] ?? "")} onChange={(event) => props.setPricingDraft({ ...props.pricingDraft, [key]: event.target.value })} /></label>)}</div><div className="functional-note"><ShieldCheck size={15} />{t("Toll costs now come from the ADM gate tariff grid by vehicle class. The old per-kilometre reserve is no longer used.")}</div><div className="functional-note"><Fuel size={15} /><div><strong>{t("Daily fuel price check")}</strong><br />{t("Siftli checks the source daily; the publication date shows when its price was last updated.")}<br />{t(pricing.diesel_price_sync_status === "error" ? "Fuel source check failed; the last saved price is kept." : pricing.diesel_price_sync_status === "manual" ? "The diesel price was entered manually; daily source checks continue." : pricing.diesel_price_sync_status === "fresh" ? "Source check succeeded." : "Waiting for the first source check")}<br />{t("Last check")}: {pricing.diesel_price_last_checked_at ? new Date(pricing.diesel_price_last_checked_at).toLocaleString(currentLocale()) : "—"}{pricing.diesel_price_data_as_of && <> · {t("Data as of")} {new Date(pricing.diesel_price_data_as_of).toLocaleDateString(currentLocale())}</>}{pricing.diesel_price_source && <> · {pricing.diesel_price_source_url ? <a href={pricing.diesel_price_source_url} target="_blank" rel="noreferrer">{pricing.diesel_price_source}</a> : pricing.diesel_price_source}</>}</div></div><div className="functional-note"><CircleHelp size={15} />{t("TomTom calculates commercial truck routes using road restrictions and current traffic. Route details may differ when a carrier vehicle has other dimensions.")}</div><Button disabled={props.busy}>{t("Save pricing parameters")}</Button><p className="functional-updated">{pricing.updated_at ? `${t("Last updated")} ${new Date(pricing.updated_at).toLocaleString(currentLocale())}` : ""}</p></form></>}
@@ -1743,17 +1770,23 @@ function AdminCommissionTransactionsTable({ bookings, busy, onSetCommissionRecei
 }
 
 function AdminOperationsView({
-  shipments, offers, bookings, busy, onUpdateShipment, adminStatusesFor,
+  shipments, offers, bookings, trucks, carriers, shippers, documents, onOpenDocument, busy, onUpdateShipment, adminStatusesFor,
 }: {
   shipments: ShipmentRow[];
   offers: OfferRow[];
   bookings: BookingRow[];
+  trucks: TruckRow[];
+  carriers: AdminProfile[];
+  shippers: AdminProfile[];
+  documents: CarrierDocument[];
+  onOpenDocument: (document: CarrierDocument) => void;
   busy: boolean;
   onUpdateShipment: (shipment: ShipmentRow, status: string) => void;
   adminStatusesFor: (shipment: ShipmentRow) => string[];
 }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [selectedOffer, setSelectedOffer] = useState<{ offer: OfferRow; shipment: ShipmentRow | undefined; truck: TruckRow | undefined; booking: BookingRow | undefined; carrier: AdminProfile | undefined; shipper: AdminProfile | undefined } | null>(null);
   const offersByShipment = useMemo(() => {
     const grouped = new Map<string, OfferRow[]>();
     for (const offer of offers) grouped.set(offer.shipment_id, [...(grouped.get(offer.shipment_id) ?? []), offer]);
@@ -1800,20 +1833,40 @@ function AdminOperationsView({
                 <span><small>{t("PICKUP")}</small><strong>{shipmentPickupLabel(shipment)} · {shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</strong></span>
                 <label><span>{t("Update shipment status")}</span><select aria-label={t("Update shipment status")} disabled={busy} value={shipment.status} onChange={(event) => onUpdateShipment(shipment, event.target.value)}>{adminStatusesFor(shipment).map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>
               </div>
-              {shipmentOffers.length ? <div className="admin-carrier-offers">{shipmentOffers.map((offer) => <article className="admin-carrier-offer" key={offer.id}>
+              {shipmentOffers.length ? <div className="admin-carrier-offers">{shipmentOffers.map((offer) => <button className="admin-carrier-offer admin-carrier-offer-button" type="button" key={offer.id} onClick={() => setSelectedOffer({
+                offer,
+                shipment,
+                truck: trucks.find((item) => item.id === offer.truck_id),
+                booking: bookings.find((item) => item.offer_id === offer.id),
+                carrier: carriers.find((item) => item.id === offer.carrier_id),
+                shipper: shippers.find((item) => item.id === shipment.shipper_id),
+              })} aria-label={`${t("View details")}: ${offer.carrier?.company_name ?? t("Carrier")} · ${shipmentRouteLabel(shipment)}`}>
                 <div className="admin-carrier-offer-main">
                   <strong>{offer.carrier?.company_name ?? t("Carrier")} <StatusTag value={offer.status} label={offer.status === "pending" ? "Awaiting shipper choice" : undefined} /></strong>
                   <span><Truck size={14} />{offer.truck?.label ?? t("Truck unavailable")} · {offer.truck?.vehicle_type ?? ""}</span>
                   <small>{t("Response received")}: {dateLabel(offer.created_at)}</small>
                   {offer.note && <p>{offer.note}</p>}
+                  <span className="admin-carrier-offer-open-hint"><ChevronRight size={14} />{t("View details")}</span>
                 </div>
                 <strong className="admin-carrier-offer-price">{Math.round(Number(offer.offered_price_mad || shipment.indicative_price_mad)).toLocaleString(currentLocale())} <small>{t("MAD")}</small></strong>
-              </article>)}</div> : <p className="admin-no-carrier-offers">{t("No carrier offers for this shipment yet.")}</p>}
+              </button>)}</div> : <p className="admin-no-carrier-offers">{t("No carrier offers for this shipment yet.")}</p>}
             </div>
           </details>;
         }) : <EmptyState title={query || statusFilter !== "all" ? "No shipment requests match this view." : "No shipment requests yet"} detail={query || statusFilter !== "all" ? "Try a different search or status." : "New requests appear when a shipper submits one."} />}
       </div>
     </section>
+    {selectedOffer && <CarrierDetailDialog
+      selection={{ kind: "response", offer: selectedOffer.offer, shipment: selectedOffer.shipment, truck: selectedOffer.truck, booking: selectedOffer.booking }}
+      onClose={() => setSelectedOffer(null)}
+      onRespond={() => undefined}
+      canRespond={false}
+      busy={busy}
+      adminMode
+      adminCarrier={selectedOffer.carrier}
+      adminShipper={selectedOffer.shipper}
+      documents={documents}
+      onOpenDocument={onOpenDocument}
+    />}
   </>;
 }
 
@@ -2202,7 +2255,7 @@ function CarrierOfferDocumentsDisclosure({ carrierId, carrierName, truckId, truc
   const carrierDocuments = documents.filter((document) => document.carrier_id === carrierId);
   const sections = [
     { title: "Company documents", files: carrierDocuments.filter((document) => !document.truck_id && document.document_type !== "driver_documents") },
-    { title: "Documents for this truck", files: carrierDocuments.filter((document) => document.truck_id === truckId) },
+    { title: "Documents for this truck", files: carrierDocuments.filter((document) => document.truck_id === truckId && document.document_type !== "driver_documents") },
     { title: "Driver documents", files: carrierDocuments.filter((document) => document.document_type === "driver_documents" && document.truck_id === truckId) },
   ];
 

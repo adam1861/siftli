@@ -3006,7 +3006,12 @@ const simpleFrench: Record<string, string> = {
   "Transactions are sorted from newest to oldest.": "Les transactions sont classées de la plus récente à la plus ancienne.",
   "Review every booking transaction and its Siftli commission.": "Consultez chaque réservation et la commission Siftli associée.",
   "Request details": "Détails de la demande",
+  "Offer details": "Détails de l’offre",
   "Response details": "Détails de votre réponse",
+  "Cargo types": "Types de marchandises",
+  "Any cargo": "Toutes les marchandises",
+  "Verification": "Vérification",
+  "Availability": "Disponibilité",
   "Route and timing": "Trajet et horaires",
   "Request information": "Informations de la demande",
   "Load details": "Détails de la marchandise",
@@ -3196,6 +3201,7 @@ const simpleFrench: Record<string, string> = {
 };
 
 const simpleEnglish: Record<string, string> = {
+  "Offer details": "Offer details",
   "Request details": "Request details",
   "Response details": "Your response details",
   "Route and timing": "Route and timing",
@@ -3351,6 +3357,11 @@ const simpleEnglish: Record<string, string> = {
 };
 
 const simpleArabic: Record<string, string> = {
+  "Offer details": "تفاصيل العرض",
+  "Cargo types": "أنواع البضائع",
+  "Any cargo": "جميع أنواع البضائع",
+  "Verification": "التحقق",
+  "Availability": "التوفر",
   "Transactions": "المعاملات",
   "All transactions": "جميع المعاملات",
   "See more": "عرض المزيد",
