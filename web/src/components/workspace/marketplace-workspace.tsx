@@ -1271,7 +1271,6 @@ function CarrierPages(props: {
     </>}
     {activePage === "overview" && <>
       {(verification !== "approved" || missingCompanyDocuments.length > 0) && <div className={`verification-banner verification-${verification}`}><ShieldCheck size={17} /><span><strong>{t(verification === "approved" ? "Company documents need attention" : verification === "rejected" ? "Verification needs an update" : "Carrier verification pending")}</strong><small>{t(verification === "approved" ? "Approved carrier has incomplete company document checks: {count}." : "Upload company documents. Siftli operations must approve them before you can add trucks.", { count: missingCompanyDocuments.length })}</small></span><button className="text-action" onClick={() => props.onNavigate("documents")}>{t("Upload company documents")} <ArrowRight size={13} /></button></div>}
-      <PageTitle kicker="CARRIER WORKSPACE" title="Your carrier workspace" description="Manage fleet availability, respond to matching requests and track confirmed trips." action={<Button onClick={() => { props.setNewTruckOpen(true); props.onNavigate("fleet"); }}><Plus size={16} />{t("Add truck")}</Button>} />
       <CarrierOverview loads={loads} trucks={eligibleTrucks} bookings={bookings} realtimeConnected={props.realtimeConnected} onBrowseLoads={() => props.onNavigate("loads")} onRespondToRequest={() => props.onNavigate("loads")} />
     </>}
     {activePage === "loads" && <>
