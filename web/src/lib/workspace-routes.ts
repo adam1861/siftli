@@ -14,6 +14,7 @@ export type WorkspacePage =
   | "earnings"
   | "carriers"
   | "operations"
+  | "transactions"
   | "pricing";
 
 export type PublicInfoPageId = "how" | "carriers" | "about" | "contact";
@@ -49,6 +50,7 @@ const routePages: Record<AccountRole, Record<string, WorkspacePage>> = {
     "": "overview",
     carriers: "carriers",
     operations: "operations",
+    transactions: "transactions",
     pricing: "pricing",
   },
 };
