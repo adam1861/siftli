@@ -544,7 +544,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     if (error) { setPageError(`Carrier response failed: ${error.message}`); return; }
     if (accept && typeof bookingId !== "string") { setPageError("The accepted shipment could not be loaded. Refresh the page."); return; }
     setReloadKey((key) => key + 1);
-    ping(accept ? "Fixed recommended price accepted. The booking is confirmed; the shipper pays the carrier directly in cash." : "Shipment declined at the fixed recommended price.");
+    ping(accept ? "Your recommended-price offer was sent to the shipper. They can choose it after reviewing the other offers." : "Shipment declined.");
   }
 
   async function updateTrip(booking: BookingRow, status: "in_transit" | "delivered") {
@@ -839,8 +839,6 @@ function ShipperPages(props: {
   activePage: string; onNavigate: (page: WorkspacePage) => void; onViewOffersForShipment: (shipmentId: string) => void; onRemoveShipmentRequest: (shipment: ShipmentRow) => void; offerShipmentId: string | null; profile: Profile; shipments: ShipmentRow[]; offers: OfferRow[]; bookings: BookingRow[]; documents: CarrierDocument[]; onOpenDocument: (document: CarrierDocument) => void; bookingReviews: BookingReviewRow[]; ratingSummaries: Record<string, RatingSummary>; onSubmitReview: (bookingId: string, rating: number, comment: string) => void; pricing: PricingParameters; filteredShipments: ShipmentRow[];
   query: string; setQuery: (value: string) => void; statusFilter: string; setStatusFilter: (value: string) => void;
   onCreateShipment: (event: FormEvent<HTMLFormElement>) => void; busy: boolean;
-  onRespondToOffer: (offer: OfferRow, action: "accept" | "decline" | "counter") => void;
-  counterTarget: string | null; setCounterTarget: (value: string | null) => void; counterPrice: string; setCounterPrice: (value: string) => void;
   onSaveProfile: (event: FormEvent<HTMLFormElement>) => void; profileSaved: boolean;
 }) {
   const { activePage, shipments, offers, bookings, profile } = props;
@@ -862,7 +860,7 @@ function ShipperPages(props: {
     counts[offer.shipment_id] = (counts[offer.shipment_id] ?? 0) + 1;
     return counts;
   }, {});
-  const pendingOfferCount = openOffers.filter((offer) => offer.status === "pending" || offer.status === "countered").length;
+  const pendingOfferCount = openOffers.filter((offer) => offer.status === "pending").length;
   const confirmed = bookings.filter((booking) => booking.status === "confirmed" || booking.status === "in_transit");
   return <>
     {activePage === "reviews" && <>
@@ -879,10 +877,10 @@ function ShipperPages(props: {
       <section className="panel functional-panel"><PanelHeader title="Your shipments" description="Search your requests, check carrier responses and follow each trip." /><ShipmentToolbar query={props.query} setQuery={props.setQuery} status={props.statusFilter} setStatus={props.setStatusFilter} /><ShipmentTable shipments={props.filteredShipments} showCompany={false} offerCountByShipment={offerCountByShipment} bookedShipmentIds={new Set(bookings.map((booking) => booking.shipment_id))} busy={props.busy} onViewOffers={props.onViewOffersForShipment} onRemoveRequest={props.onRemoveShipmentRequest} /><div className="functional-panel-foot"><span>{props.filteredShipments.length} {t("shipments shown")}</span><button type="button" onClick={() => props.onNavigate("overview")}>{t("Create shipment")} <ArrowRight size={13} /></button></div></section>
     </>}
     {activePage === "offers" && <>
-      <PageTitle kicker="SHIPPER WORKSPACE" title="Carrier responses" description="Compare offers for each shipment, choose one or send a counter-offer." />
+      <PageTitle kicker="SHIPPER WORKSPACE" title="Carrier responses" description="Review carrier decisions on each shipment’s fixed recommended price." />
       <section className="panel functional-panel" id="selected-offers">
         <PanelHeader title="Confirmed bookings" description="The shipper pays the carrier directly in cash at delivery. Siftli collects its commission separately from the carrier." />
-        {groupedBookings.size ? <div className="shipment-offer-groups">{[...groupedBookings].map(([shipmentId, shipmentBookings]) => { const shipment = shipments.find((item) => item.id === shipmentId); return <section className="shipment-offer-group" key={shipmentId}><div className="shipment-offer-group-heading"><div><strong>{shipment ? `${shipmentReference(shipment.id)} · ${shipmentRouteLabel(shipment)}` : t("Shipment unavailable")}</strong>{shipment && <small>{shipmentDetailsLabel(shipment)}</small>}</div><span className="count-badge">{shipmentBookings.length}</span></div><div className="functional-list">{shipmentBookings.map((booking) => <BookingCashCard key={booking.id} booking={booking} documents={props.documents} onOpenDocument={props.onOpenDocument} />)}</div></section>; })}</div> : <EmptyState title="No confirmed bookings" detail="Accepted carrier offers will appear here. The agreed freight price is paid directly to the carrier in cash." />}
+        {groupedBookings.size ? <div className="shipment-offer-groups">{[...groupedBookings].map(([shipmentId, shipmentBookings]) => { const shipment = shipments.find((item) => item.id === shipmentId); return <section className="shipment-offer-group" key={shipmentId}><div className="shipment-offer-group-heading"><div><strong>{shipment ? `${shipmentReference(shipment.id)} · ${shipmentRouteLabel(shipment)}` : t("Shipment unavailable")}</strong>{shipment && <small>{shipmentDetailsLabel(shipment)}</small>}</div><span className="count-badge">{shipmentBookings.length}</span></div><div className="functional-list">{shipmentBookings.map((booking) => <BookingCashCard key={booking.id} booking={booking} documents={props.documents} onOpenDocument={props.onOpenDocument} />)}</div></section>; })}</div> : <EmptyState title="No confirmed bookings" detail="Accepted carrier responses will appear here. The agreed freight price is paid directly to the carrier in cash." />}
       </section>
       <section className="panel functional-panel">
         <PanelHeader title={focusedShipment ? "Responses for this shipment" : "Responses for your shipments"} description={focusedShipment ? `${shipmentReference(focusedShipment.id)} · ${shipmentRouteLabel(focusedShipment)}` : "Carrier decisions are grouped by shipment request."} action={focusedShipment ? <Button variant="secondary" onClick={() => props.onNavigate("offers")}>{t("View all responses")}</Button> : <span className="count-badge">{pendingOfferCount}</span>} />
@@ -893,19 +891,9 @@ function ShipperPages(props: {
             <small>{shipmentDetailsLabel(offer.shipment)} · {offer.truck?.label ?? t("Truck unavailable")} · {offer.shipment ? shipmentFrequencyLabel(offer.shipment.frequency, offer.shipment.frequency_days) : t("Schedule unavailable")}</small>
             <StatusTag value={offer.status} />
             <CarrierOfferDocumentsDisclosure carrierId={offer.carrier_id} carrierName={offer.carrier?.company_name ?? t("Carrier")} truckId={offer.truck_id} truckLabel={offer.truck?.label ?? t("Truck unavailable")} truckType={offer.truck?.vehicle_type ?? ""} documents={props.documents} onOpenDocument={props.onOpenDocument} />
-            {offer.status === "countered" && <small className="offer-awaiting-response">{t("Your counter offer: {price} MAD · waiting for the carrier", { price: (offer.counter_price_mad ?? 0).toLocaleString(currentLocale()) })}</small>}
-            {offer.status === "pending" && <div className="functional-actions offer-response-actions">
-              <Button disabled={props.busy} onClick={() => props.onRespondToOffer(offer, "accept")}>{t("Choose this offer")}</Button>
-              <Button variant="secondary" disabled={props.busy} onClick={() => { props.setCounterTarget(props.counterTarget === offer.id ? null : offer.id); props.setCounterPrice(String(offer.offered_price_mad)); }}>{t("Counter")}</Button>
-              <button className="text-action text-action-danger" disabled={props.busy} onClick={() => props.onRespondToOffer(offer, "decline")}>{t("Decline offer")}</button>
-            </div>}
-            {offer.status === "pending" && props.counterTarget === offer.id && <form className="offer-counter-form" onSubmit={(event) => { event.preventDefault(); props.onRespondToOffer(offer, "counter"); }}>
-              <label>{t("Your counter price (MAD)")}<input type="number" min="1" step="1" value={props.counterPrice} onChange={(event) => props.setCounterPrice(event.target.value)} required /></label>
-              <div className="functional-actions"><Button disabled={props.busy}>{t("Send counter")}</Button><Button variant="secondary" type="button" onClick={() => props.setCounterTarget(null)}>{t("Cancel")}</Button></div>
-            </form>}
           </div>
           <div className="functional-card-price">
-            <strong>{(shipment?.indicative_price_mad ?? offer.offered_price_mad).toLocaleString(currentLocale())} <small>MAD · {t("fixed price")}</small></strong>
+            <strong>{(offer.status === "countered" ? offer.counter_price_mad ?? offer.offered_price_mad : offer.offered_price_mad).toLocaleString(currentLocale())} <small>MAD</small></strong>
           </div>
         </article>)}</div></section>; })}</div> : <EmptyState title={props.offerShipmentId ? "No carrier responses for this shipment" : "No carrier responses on active requests"} detail={props.offerShipmentId ? "Carrier decisions will appear here." : "Carrier decisions will appear here as they accept or decline your fixed-price requests."} />}
       </section>
@@ -1076,7 +1064,8 @@ function CarrierOverview({ loads, trucks, bookings, realtimeConnected, onBrowseL
 function CarrierPages(props: {
   activePage: string; profile: Profile; trucks: TruckRow[]; loads: ShipmentRow[]; offers: OfferRow[]; bookings: BookingRow[]; bookingReviews: BookingReviewRow[]; ratingSummaries: Record<string, RatingSummary>; onSubmitReview: (bookingId: string, rating: number, comment: string) => void; documents: CarrierDocument[]; pricing: PricingParameters; busy: boolean; realtimeConnected: boolean;
   onNavigate: (page: WorkspacePage) => void;
-  onRespondToShipment: (shipment: ShipmentRow, truck: TruckRow, accept: boolean) => void; onUpdateTrip: (booking: BookingRow, status: "in_transit" | "delivered") => void;
+  onRespondToShipment: (shipment: ShipmentRow, truck: TruckRow, accept: boolean) => void;
+  onUpdateTrip: (booking: BookingRow, status: "in_transit" | "delivered") => void;
   onAddTruck: (event: FormEvent<HTMLFormElement>) => void; onSetTruckAdmClass: (truck: TruckRow, value: string) => void; newTruckOpen: boolean; setNewTruckOpen: (value: boolean) => void; onToggleTruck: (truck: TruckRow) => void; onRemoveTruck: (truck: TruckRow) => void;
   docFile: File | null; setDocFile: (file: File | null) => void; docType: CarrierDocumentType; setDocType: (value: CarrierDocumentType) => void;
   docDetail: string; setDocDetail: (value: string) => void; docTruckId: string; setDocTruckId: (value: string) => void;
@@ -1116,8 +1105,31 @@ function CarrierPages(props: {
       <PageTitle kicker="CARRIER WORKSPACE" title="Your carrier workspace" description="Manage fleet availability, respond to matching requests and track confirmed trips." action={<Button onClick={() => { props.setNewTruckOpen(true); props.onNavigate("fleet"); }}><Plus size={16} />{t("Add truck")}</Button>} />
       <CarrierOverview loads={actionableLoads} trucks={trucks} bookings={bookings} realtimeConnected={props.realtimeConnected} onBrowseLoads={() => props.onNavigate("loads")} onRespondToRequest={() => props.onNavigate("loads")} />
     </>}
-    {activePage === "loads" && <><PageTitle kicker="CARRIER WORKSPACE" title="Load board" description="Accept the calculated recommended price or decline the request." /><div id="carrier-loads" className="panel functional-panel"><PanelHeader title="Matching shipments" description={`${loads.length} ${t("compatible requests")}`} action={<StatusTag value={verification} />} />{verification !== "approved" ? <EmptyState title="Verification required" detail="Your documents must be reviewed and your carrier profile approved before you can access shipper requests." /> : missingDocuments.length > 0 ? <EmptyState title="Carrier documents need attention" detail={t("Incomplete required document checks: {count}.", { count: missingDocuments.length })} /> : loads.length ? <div className="functional-list">{loads.map((shipment) => <LoadCard key={shipment.id} shipment={shipment} trucks={trucks} bookings={bookings} pricing={props.pricing} ratingSummaries={props.ratingSummaries} onRespond={props.onRespondToShipment} busy={props.busy} />)}</div> : <EmptyState title="No open requests match your fleet" detail="Check the truck's current city, destination, type, cargo support, date and availability." />}</div></>}
-    {activePage === "offers" && <><PageTitle kicker="CARRIER WORKSPACE" title="Responses and bookings" description="See your fixed-price decisions and update delivery progress." /><section className="panel functional-panel"><PanelHeader title="Your responses" description={`${offers.length} ${t("fixed-price responses from this account")}`} />{offers.length ? <div className="functional-list">{offers.map((offer) => <article className="functional-card" key={offer.id}><div className="functional-card-main"><strong>{shipmentRouteLabel(offer.shipment)}</strong><span>{shipmentDetailsLabel(offer.shipment)} · {offer.truck?.label ?? t("Truck unavailable")} · {offer.shipment ? shipmentFrequencyLabel(offer.shipment.frequency, offer.shipment.frequency_days) : t("Schedule unavailable")}</span><StatusTag value={offer.status} /></div><div className="functional-card-price"><strong>{(offer.shipment?.indicative_price_mad ?? offer.offered_price_mad).toLocaleString(currentLocale())} <small>MAD</small></strong></div></article>)}</div> : <EmptyState title="No responses yet" detail="Open a matching shipment to accept its fixed price or decline it." />}</section><section className="panel functional-panel"><PanelHeader title="Confirmed shipments" description="Update a booking as you collect and deliver the cargo." />{props.bookings.length ? <div className="functional-list">{props.bookings.map((booking) => <BookingCard key={booking.id} booking={booking} onUpdate={props.onUpdateTrip} busy={props.busy} />)}</div> : <EmptyState title="No bookings yet" detail="A booking appears here when you accept a shipment at its fixed recommended price." />}</section></>}
+    {activePage === "loads" && <>
+      <PageTitle kicker="CARRIER WORKSPACE" title="Load board" description="Accept the calculated recommended price or decline the shipment request." />
+      <div id="carrier-loads" className="panel functional-panel">
+        <PanelHeader title="Matching shipments" description={`${loads.length} ${t("compatible requests")}`} action={<StatusTag value={verification} />} />
+        {verification !== "approved" ? <EmptyState title="Verification required" detail="Your documents must be reviewed and your carrier profile approved before you can access shipper requests." />
+          : missingDocuments.length > 0 ? <EmptyState title="Carrier documents need attention" detail={t("Incomplete required document checks: {count}.", { count: missingDocuments.length })} />
+            : loads.length ? <div className="functional-list">{loads.map((shipment) => <LoadCard key={shipment.id} shipment={shipment} trucks={trucks} bookings={bookings} pricing={props.pricing} ratingSummaries={props.ratingSummaries} onRespond={props.onRespondToShipment} busy={props.busy} />)}</div>
+              : <EmptyState title="No open requests match your fleet" detail="Check the truck's current city, destination, type, cargo support, date and availability." />}
+      </div>
+    </>}
+    {activePage === "offers" && <>
+      <PageTitle kicker="CARRIER WORKSPACE" title="Responses and bookings" description="See your fixed-price decisions and update delivery progress." />
+      <section className="panel functional-panel">
+        <PanelHeader title="Your responses" description={`${offers.length} ${t("fixed-price responses from this account")}`} />
+        {offers.length ? <div className="functional-list">{offers.map((offer) => <article className="functional-card" key={offer.id}>
+          <div className="functional-card-main">
+            <strong>{shipmentRouteLabel(offer.shipment)}</strong>
+            <span>{shipmentDetailsLabel(offer.shipment)} · {offer.truck?.label ?? t("Truck unavailable")} · {offer.shipment ? shipmentFrequencyLabel(offer.shipment.frequency, offer.shipment.frequency_days) : t("Schedule unavailable")}</span>
+            <StatusTag value={offer.status} />
+          </div>
+          <div className="functional-card-price"><strong>{(offer.shipment?.indicative_price_mad ?? offer.offered_price_mad).toLocaleString(currentLocale())} <small>MAD · {t("fixed price")}</small></strong></div>
+        </article>)}</div> : <EmptyState title="No responses yet" detail="Open a matching shipment to accept its fixed price or decline it." />}
+      </section>
+      <section className="panel functional-panel"><PanelHeader title="Confirmed shipments" description="Update a booking as you collect and deliver the cargo." />{props.bookings.length ? <div className="functional-list">{props.bookings.map((booking) => <BookingCard key={booking.id} booking={booking} onUpdate={props.onUpdateTrip} busy={props.busy} />)}</div> : <EmptyState title="No bookings yet" detail="A booking appears here when you accept a shipment at its fixed recommended price." />}</section>
+    </>}
     {activePage === "fleet" && <>
       <PageTitle kicker="CARRIER WORKSPACE" title="Fleet and availability" description="Register trucks with their capacity, current city, destinations and availability." action={<Button onClick={() => props.setNewTruckOpen(!props.newTruckOpen)}><Plus size={16} />{t("Add truck")}</Button>} />
       {props.newTruckOpen && <section className="panel functional-panel"><PanelHeader title="Register a truck" description="Choose its current city, load limits and availability." /><TruckForm onSubmit={props.onAddTruck} busy={props.busy} /></section>}
