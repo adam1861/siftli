@@ -64,6 +64,7 @@ type TruckMatch = {
   distanceKm: number;
   routeCalculatedAt: string;
   trafficDelayMinutes: number | null;
+  durationHours: number;
   badge: string;
 };
 type SearchRequest = {
@@ -71,6 +72,7 @@ type SearchRequest = {
   destination: string;
   pickupCoordinates: Coordinates | null;
   pickupDate: string;
+  pickupTime: string;
   cargoType: CargoType;
   weight: number;
   vehicleType: string;
@@ -138,6 +140,23 @@ function formatPickupDate(value: string) {
   return new Date(`${value}T12:00:00`).toLocaleDateString(currentLocale(), { day: "numeric", month: "short", year: "numeric" });
 }
 
+function formatPickupTime(value: string) {
+  const match = /^(\d{2}):(\d{2})/.exec(value);
+  if (!match) return value;
+  return new Intl.DateTimeFormat(currentLocale(), { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" })
+    .format(new Date(Date.UTC(2020, 0, 1, Number(match[1]), Number(match[2]))));
+}
+
+function nextPickupSchedule() {
+  const date = new Date();
+  date.setSeconds(0, 0);
+  date.setMinutes(Math.ceil(date.getMinutes() / 15) * 15);
+  return {
+    date: localDateString(date),
+    time: `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`,
+  };
+}
+
 function closestCity(coords: Coordinates) {
   return Object.entries(cityCoordinates).reduce((closest, [name, point]) => {
     const distance = Math.hypot(coords.lat - point.lat, (coords.lon - point.lon) * Math.cos((coords.lat * Math.PI) / 180));
@@ -158,6 +177,7 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
   const [origin, setOrigin] = useState("Casablanca");
   const [destination, setDestination] = useState("Marrakech");
   const [pickupDate, setPickupDate] = useState("");
+  const [pickupTime, setPickupTime] = useState("08:00");
   const [minimumDate, setMinimumDate] = useState("");
   const [cargoType, setCargoType] = useState<CargoType>("Steel & metal");
   const [weight, setWeight] = useState("18.5");
@@ -357,8 +377,10 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
 
   useEffect(() => {
     const today = localDateString(new Date());
+    const schedule = nextPickupSchedule();
     setMinimumDate(today);
-    setPickupDate(today);
+    setPickupDate(schedule.date);
+    setPickupTime(schedule.time);
   }, []);
 
   useEffect(() => {
@@ -407,10 +429,26 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
       setSearchLoading(false);
       return;
     }
-    const { data, error } = await createSupabaseClient()
+    const supabase = createSupabaseClient();
+    const { data: availableTruckIds, error: availabilityError } = await supabase.rpc("get_truck_ids_available_at", {
+      p_pickup_date: request.pickupDate,
+      p_pickup_time: request.pickupTime,
+      p_estimated_duration_hours: routeEstimate.durationHours,
+    });
+    if (availabilityError) {
+      setSearchError("We couldn't check truck availability. Please try the search again.");
+      setSearchLoading(false);
+      return;
+    }
+    if (!availableTruckIds?.length) {
+      setSearchLoading(false);
+      return;
+    }
+    const { data, error } = await supabase
       .from("trucks")
       .select("id,carrier_id,label,vehicle_type,adm_class,capacity_tonnes,home_city,destination_cities,cargo_types,available_from,profiles!trucks_carrier_id_fkey(company_name)")
       .eq("is_available", true)
+      .in("id", availableTruckIds)
       .lte("available_from", request.pickupDate)
       .gte("capacity_tonnes", request.weight)
       .order("capacity_tonnes", { ascending: true });
@@ -452,6 +490,7 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
         distanceKm,
         routeCalculatedAt: routeEstimate.calculatedAt,
         trafficDelayMinutes: routeEstimate.trafficDelayMinutes,
+        durationHours: routeEstimate.durationHours,
         badge: row.destination_cities.length ? "Route preference match" : "Capacity match",
       } satisfies TruckMatch];
     });
@@ -518,7 +557,15 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
       setSearchError("Enter a cargo weight between 0.1 and 100 tonnes.");
       return;
     }
-    const request = { origin: origin.trim(), destination: destination.trim(), pickupCoordinates: gpsCoordinates, pickupDate, cargoType, weight: numericWeight, vehicleType };
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(pickupTime)) {
+      setSearchError("Choose a valid pickup time.");
+      return;
+    }
+    if (new Date(`${pickupDate}T${pickupTime}:00`).getTime() <= Date.now()) {
+      setSearchError("Choose a pickup time in the future.");
+      return;
+    }
+    const request = { origin: origin.trim(), destination: destination.trim(), pickupCoordinates: gpsCoordinates, pickupDate, pickupTime, cargoType, weight: numericWeight, vehicleType };
     setSearchRequest(request);
     await searchTrucks(request);
   }
@@ -638,6 +685,8 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
         pickup_longitude: searchRequest.pickupCoordinates?.lon ?? null,
         cargo_type: searchRequest.cargoType,
         pickup_date: searchRequest.pickupDate,
+        pickup_time: searchRequest.pickupTime,
+        estimated_duration_hours: truck.durationHours,
         weight_tonnes: searchRequest.weight,
         vehicle_type: searchRequest.vehicleType,
         selected_truck_id: truck.id,
@@ -734,6 +783,7 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
             <div className="public-shipment-fields">
               <label className="market-field"><span>{t("Type of merchandise")}</span><span className="market-select-wrap"><Package size={16} /><select value={cargoType} onChange={(event) => setCargoType(event.target.value as CargoType)}>{cargoOptions.map((option) => <option key={option} value={option}>{t(option)}</option>)}</select></span></label>
               <label className="market-field"><span>{t("Pickup date")}</span><span className="market-input-wrap"><CalendarDays size={16} /><input type="date" value={pickupDate} min={minimumDate} onChange={(event) => setPickupDate(event.target.value)} required aria-label={t("Pickup date")} /></span></label>
+              <label className="market-field"><span>{t("Pickup time")}</span><span className="market-input-wrap"><Clock3 size={16} /><input type="time" value={pickupTime} onChange={(event) => setPickupTime(event.target.value)} required aria-label={t("Pickup time")} /></span></label>
               <label className="market-field"><span>{t("Cargo weight")} <small>{t("(tonnes)")}</small></span><span className="market-input-wrap"><Package size={16} /><input type="number" value={weight} min="0.1" max="100" step="0.1" onChange={(event) => setWeight(event.target.value)} required aria-label={t("Cargo weight in tonnes")} /></span></label>
               <label className="market-field"><span>{t("Truck type")}</span><span className="market-select-wrap"><Truck size={16} /><select value={vehicleType} onChange={(event) => setVehicleType(event.target.value)}><option value="Any compatible truck">{t("Any compatible truck")}</option>{truckOptions.map((option) => <option key={option} value={option}>{t(option)}</option>)}</select></span></label>
             </div>
@@ -757,7 +807,7 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
         </section>
 
         {searchRequest && <section className="public-results" id="truck-results" aria-live="polite">
-          <div className="public-results-heading"><div><span className="public-section-kicker">{t("AVAILABLE CARRIERS")}</span><h2>{searchLoading ? t("Searching for compatible trucks…") : `${searchResults.length} ${t(searchResults.length === 1 ? "compatible truck" : "compatible trucks")}`}</h2><p>{t(searchRequest.origin)} <ArrowRight size={14} /> {t(searchRequest.destination)} <span>·</span> {t(searchRequest.cargoType)} <span>·</span> {searchRequest.weight.toLocaleString(currentLocale())} {t("tonnes")} <span>·</span> {formatPickupDate(searchRequest.pickupDate)}</p></div><span className="results-note"><ShieldCheck size={15} />{t("Verified live fleet · capacity, cargo and availability checked")}</span></div>
+          <div className="public-results-heading"><div><span className="public-section-kicker">{t("AVAILABLE CARRIERS")}</span><h2>{searchLoading ? t("Searching for compatible trucks…") : `${searchResults.length} ${t(searchResults.length === 1 ? "compatible truck" : "compatible trucks")}`}</h2><p>{t(searchRequest.origin)} <ArrowRight size={14} /> {t(searchRequest.destination)} <span>·</span> {t(searchRequest.cargoType)} <span>·</span> {searchRequest.weight.toLocaleString(currentLocale())} {t("tonnes")} <span>·</span> {formatPickupDate(searchRequest.pickupDate)} · {formatPickupTime(searchRequest.pickupTime)}</p></div><span className="results-note"><ShieldCheck size={15} />{t("Verified live fleet · capacity, cargo and availability checked")}</span></div>
           {searchResults.length > 0 ? <div className="truck-results-list">{searchResults.map((truck) => {
             const requested = requestedTrucks.includes(truck.id);
             return <article className="truck-result-card" key={truck.id}>
@@ -803,7 +853,7 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
             </form>
           </> : <>
             <span className="auth-icon"><Truck size={19} /></span><span className="public-section-kicker">{t("SHIPMENT REQUEST")}</span><h2 id="auth-title">{t("Request {carrier}", { carrier: pendingBooking?.carrier ?? "carrier" })}</h2><p className="auth-description">{pendingBooking && searchRequest ? `${t(searchRequest.origin)} → ${t(searchRequest.destination)} · ${searchRequest.weight} ${t("tonnes")} · ${pendingBooking.price.toLocaleString(currentLocale())} ${t("MAD")}` : ""}</p>
-            <div className="auth-booking-summary"><span><Package size={15} />{t(searchRequest?.cargoType ?? "General cargo")}</span><span><CalendarDays size={15} />{formatPickupDate(searchRequest?.pickupDate ?? "")}</span><span><MapPin size={15} />{t("Estimated route")} · {pendingBooking?.distanceKm ?? 0} km</span></div>
+            <div className="auth-booking-summary"><span><Package size={15} />{t(searchRequest?.cargoType ?? "General cargo")}</span><span><CalendarDays size={15} />{formatPickupDate(searchRequest?.pickupDate ?? "")} · {searchRequest ? formatPickupTime(searchRequest.pickupTime) : ""}</span><span><MapPin size={15} />{t("Estimated route")} · {pendingBooking?.distanceKm ?? 0} km</span></div>
             <div className="auth-account-note"><CircleHelp size={14} /><span>{t("This sends a request at the calculated fixed price. The carrier can accept or decline. You review the documents and choose a carrier before booking; prices cannot be negotiated.")}</span></div>
             {authError && <p className="auth-message auth-message-error" role="alert">{t(authError)}</p>}
             <div className="dialog-actions"><Button variant="secondary" onClick={() => { setAuthStep("credentials"); setAuthError(""); }}>{t("Back")}</Button><Button onClick={() => pendingBooking && confirmBooking(pendingBooking)} disabled={!pendingBooking || bookingBusy}>{bookingBusy ? t("Please wait…") : t("Send shipment request")}<ArrowRight size={15} /></Button></div>

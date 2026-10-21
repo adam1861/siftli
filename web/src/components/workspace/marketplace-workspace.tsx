@@ -27,10 +27,10 @@ type TruckRow = { id: string; carrier_id: string; label: string; vehicle_type: s
 type ShipmentFrequency = "once" | "daily" | "weekly" | "custom";
 type ShipmentStatus = "requested" | "accepted" | "in_transit" | "delivered";
 type BookingStatus = "confirmed" | "in_transit" | "delivered";
-type ShipmentRow = { id: string; shipper_id: string; origin: string; destination: string; cargo_type: string; pickup_date: string; frequency: ShipmentFrequency; frequency_days: number[]; weight_tonnes: number; vehicle_type: string; indicative_price_mad: number; siftli_commission_included_in_price?: boolean; siftli_commission_percent?: number | null; siftli_commission_mad?: number | null; selected_truck_id: string | null; selected_carrier_name: string | null; selected_truck_label: string | null; target_carrier_id: string | null; target_truck_id: string | null; distance_km: number | null; status: ShipmentStatus; created_at: string; shipper?: { company_name?: string } | null };
-type OfferRow = { id: string; shipment_id: string; carrier_id: string; truck_id: string; offered_price_mad: number; note?: string | null; status: "pending" | "accepted" | "declined" | string; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "frequency" | "frequency_days" | "weight_tonnes" | "indicative_price_mad"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: { company_name?: string; verification_status?: string } | null };
+type ShipmentRow = { id: string; shipper_id: string; origin: string; destination: string; cargo_type: string; pickup_date: string; pickup_time?: string | null; estimated_duration_hours?: number | null; frequency: ShipmentFrequency; frequency_days: number[]; weight_tonnes: number; vehicle_type: string; indicative_price_mad: number; siftli_commission_included_in_price?: boolean; siftli_commission_percent?: number | null; siftli_commission_mad?: number | null; selected_truck_id: string | null; selected_carrier_name: string | null; selected_truck_label: string | null; target_carrier_id: string | null; target_truck_id: string | null; distance_km: number | null; status: ShipmentStatus; created_at: string; shipper?: { company_name?: string } | null };
+type OfferRow = { id: string; shipment_id: string; carrier_id: string; truck_id: string; offered_price_mad: number; note?: string | null; status: "pending" | "accepted" | "declined" | string; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "pickup_time" | "estimated_duration_hours" | "frequency" | "frequency_days" | "weight_tonnes" | "indicative_price_mad"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: { company_name?: string; verification_status?: string } | null };
 type BookingContact = { full_name?: string; company_name?: string; phone?: string };
-type BookingRow = { id: string; shipment_id: string; offer_id: string; shipper_id: string; carrier_id: string; truck_id: string; accepted_price_mad: number; siftli_commission_percent: number; siftli_commission_mad: number; siftli_commission_included_in_total?: boolean; siftli_commission_status: "legacy" | "due" | "received"; cash_due_from_shipper: boolean; status: BookingStatus; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "frequency" | "frequency_days" | "weight_tonnes"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: BookingContact | null; shipper?: BookingContact | null };
+type BookingRow = { id: string; shipment_id: string; offer_id: string; shipper_id: string; carrier_id: string; truck_id: string; accepted_price_mad: number; siftli_commission_percent: number; siftli_commission_mad: number; siftli_commission_included_in_total?: boolean; siftli_commission_status: "legacy" | "due" | "received"; cash_due_from_shipper: boolean; status: BookingStatus; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "pickup_time" | "estimated_duration_hours" | "frequency" | "frequency_days" | "weight_tonnes"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: BookingContact | null; shipper?: BookingContact | null };
 type BookingReviewRow = { id: string; booking_id: string; reviewer_id: string; reviewee_id: string; rating: number; comment: string; is_demo: boolean; created_at: string };
 type RatingSummary = { average: number; count: number };
 
@@ -87,11 +87,11 @@ function shipmentRouteLabel(shipment?: Pick<ShipmentRow, "origin" | "destination
     : t("Route details unavailable");
 }
 
-function shipmentDetailsLabel(shipment?: Pick<ShipmentRow, "cargo_type" | "weight_tonnes" | "pickup_date"> | null) {
+function shipmentDetailsLabel(shipment?: Pick<ShipmentRow, "cargo_type" | "weight_tonnes" | "pickup_date" | "pickup_time"> | null) {
   if (!shipment) return t("Shipment details unavailable");
   const weight = Number(shipment.weight_tonnes);
   const weightLabel = Number.isFinite(weight) ? `${weight.toLocaleString(currentLocale())} ${t("t")}` : t("Weight unavailable");
-  const pickup = shipment.pickup_date ? dateLabel(shipment.pickup_date) : t("Pickup date unavailable");
+  const pickup = shipment.pickup_date ? shipmentPickupLabel(shipment) : t("Pickup date unavailable");
   return `${t(shipment.cargo_type || "General cargo")} · ${weightLabel} · ${pickup}`;
 }
 
@@ -166,6 +166,57 @@ function dateLabel(value: string) {
   return new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString(currentLocale(), { day: "numeric", month: "short", year: "numeric" });
 }
 
+function pickupTimeLabel(value?: string | null) {
+  const match = /^(\d{2}):(\d{2})/.exec(value ?? "08:00");
+  if (!match) return "08:00";
+  return new Intl.DateTimeFormat(currentLocale(), { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" })
+    .format(new Date(Date.UTC(2020, 0, 1, Number(match[1]), Number(match[2]))));
+}
+
+function shipmentStartTimestamp(shipment: Pick<ShipmentRow, "pickup_date" | "pickup_time">) {
+  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(shipment.pickup_date ?? "");
+  const time = /^(\d{2}):(\d{2})/.exec(shipment.pickup_time ?? "08:00");
+  if (!date || !time) return null;
+  return Date.UTC(Number(date[1]), Number(date[2]) - 1, Number(date[3]), Number(time[1]), Number(time[2]));
+}
+
+function shipmentDurationHours(shipment: Pick<ShipmentRow, "estimated_duration_hours">) {
+  const duration = Number(shipment.estimated_duration_hours ?? 1);
+  return Number.isFinite(duration) && duration > 0 ? duration : 1;
+}
+
+function shipmentPickupLabel(shipment: Pick<ShipmentRow, "pickup_date" | "pickup_time">) {
+  return `${dateLabel(shipment.pickup_date)} · ${pickupTimeLabel(shipment.pickup_time)}`;
+}
+
+function shipmentSchedulesOverlap(first: Pick<ShipmentRow, "pickup_date" | "pickup_time" | "estimated_duration_hours">, second: Pick<ShipmentRow, "pickup_date" | "pickup_time" | "estimated_duration_hours">) {
+  const firstStart = shipmentStartTimestamp(first);
+  const secondStart = shipmentStartTimestamp(second);
+  if (firstStart === null || secondStart === null) return false;
+  const firstEnd = firstStart + shipmentDurationHours(first) * 60 * 60 * 1000;
+  const secondEnd = secondStart + shipmentDurationHours(second) * 60 * 60 * 1000;
+  return firstStart < secondEnd && secondStart < firstEnd;
+}
+
+function truckHasBookingConflict(truckId: string, shipment: ShipmentRow, bookings: BookingRow[]) {
+  return bookings.some((booking) => booking.truck_id === truckId
+    && activeCapacityBookingStatuses.has(booking.status)
+    && booking.shipment
+    && shipmentSchedulesOverlap(booking.shipment, shipment));
+}
+
+function truckHasActiveBooking(truckId: string, bookings: BookingRow[]) {
+  return bookings.some((booking) => booking.truck_id === truckId && activeCapacityBookingStatuses.has(booking.status));
+}
+
+function defaultPickupSchedule() {
+  const start = new Date();
+  start.setSeconds(0, 0);
+  start.setMinutes(Math.ceil(start.getMinutes() / 15) * 15);
+  const date = new Date(start.getTime() - start.getTimezoneOffset() * 60_000).toISOString();
+  return { date: date.slice(0, 10), time: `${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")}` };
+}
+
 function localTodayString() {
   const date = new Date();
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
@@ -176,7 +227,7 @@ function statusLabel(value: string) {
     requested: "Matching", accepted: "Booked", confirmed: "Booked", in_transit: "In transit",
     delivered: "Delivered", pending: "Pending review",
     declined: "Declined", approved: "Approved", rejected: "Rejected", not_required: "Not required",
-    available: "Available", paused: "Paused", legacy: "Legacy settlement", due: "Commission due", received: "Commission received",
+    available: "Available", reserved: "Reserved", paused: "Paused", legacy: "Legacy settlement", due: "Commission due", received: "Commission received",
   };
   return t(labels[value] ?? value);
 }
@@ -381,10 +432,10 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
       const [truckResult, shipmentResult, offerResult, bookingResult, documentResult, pricingResult, profileResult, shipperResult] = await Promise.all([
         role === "admin" ? supabase.from("trucks").select("*").order("created_at", { ascending: false }) : supabase.from("trucks").select("*").eq("carrier_id", auth.user.id).order("created_at", { ascending: false }),
         supabase.from("shipments").select("*,shipper:profiles!shipments_shipper_id_fkey(company_name)").order("created_at", { ascending: false }),
-        supabase.from("carrier_offers").select("*,shipment:shipments!carrier_offers_shipment_id_fkey(origin,destination,cargo_type,pickup_date,frequency,frequency_days,weight_tonnes,indicative_price_mad),truck:trucks!carrier_offers_truck_id_fkey(label,vehicle_type),carrier:profiles!carrier_offers_carrier_id_fkey(company_name,verification_status)").order("created_at", { ascending: false }),
+        supabase.from("carrier_offers").select("*,shipment:shipments!carrier_offers_shipment_id_fkey(origin,destination,cargo_type,pickup_date,pickup_time,estimated_duration_hours,frequency,frequency_days,weight_tonnes,indicative_price_mad),truck:trucks!carrier_offers_truck_id_fkey(label,vehicle_type),carrier:profiles!carrier_offers_carrier_id_fkey(company_name,verification_status)").order("created_at", { ascending: false }),
         role === "admin"
-          ? supabase.from("bookings").select("*,shipment:shipments!bookings_shipment_id_fkey(origin,destination,cargo_type,pickup_date,frequency,frequency_days,weight_tonnes),truck:trucks!bookings_truck_id_fkey(label,vehicle_type),carrier:profiles!bookings_carrier_id_fkey(company_name),shipper:profiles!bookings_shipper_id_fkey(company_name,full_name,phone)").order("created_at", { ascending: false })
-          : supabase.from("bookings").select("*,shipment:shipments!bookings_shipment_id_fkey(origin,destination,cargo_type,pickup_date,frequency,frequency_days,weight_tonnes),truck:trucks!bookings_truck_id_fkey(label,vehicle_type),carrier:profiles!bookings_carrier_id_fkey(company_name)").order("created_at", { ascending: false }),
+          ? supabase.from("bookings").select("*,shipment:shipments!bookings_shipment_id_fkey(origin,destination,cargo_type,pickup_date,pickup_time,estimated_duration_hours,frequency,frequency_days,weight_tonnes),truck:trucks!bookings_truck_id_fkey(label,vehicle_type),carrier:profiles!bookings_carrier_id_fkey(company_name),shipper:profiles!bookings_shipper_id_fkey(company_name,full_name,phone)").order("created_at", { ascending: false })
+          : supabase.from("bookings").select("*,shipment:shipments!bookings_shipment_id_fkey(origin,destination,cargo_type,pickup_date,pickup_time,estimated_duration_hours,frequency,frequency_days,weight_tonnes),truck:trucks!bookings_truck_id_fkey(label,vehicle_type),carrier:profiles!bookings_carrier_id_fkey(company_name)").order("created_at", { ascending: false }),
         role === "admin" ? supabase.from("carrier_documents").select("*,carrier:profiles!carrier_documents_carrier_id_fkey(company_name,full_name)").order("created_at", { ascending: false }) : role === "shipper" ? supabase.from("carrier_documents").select("*").order("created_at", { ascending: false }) : supabase.from("carrier_documents").select("*").eq("carrier_id", auth.user.id).order("created_at", { ascending: false }),
         supabase.from("pricing_parameters").select("*").eq("id", 1).maybeSingle(),
         role === "admin" ? supabase.from("profiles").select("id,role,full_name,company_name,phone,verification_status").eq("role", "carrier").order("created_at", { ascending: false }) : Promise.resolve({ data: null, error: null }),
@@ -449,8 +500,8 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     const refreshCarrierMarketplace = async () => {
       const [shipmentResult, offerResult, bookingResult] = await Promise.all([
         supabase.from("shipments").select("*,shipper:profiles!shipments_shipper_id_fkey(company_name)").order("created_at", { ascending: false }),
-        supabase.from("carrier_offers").select("*,shipment:shipments!carrier_offers_shipment_id_fkey(origin,destination,cargo_type,pickup_date,frequency,frequency_days,weight_tonnes,indicative_price_mad),truck:trucks!carrier_offers_truck_id_fkey(label,vehicle_type),carrier:profiles!carrier_offers_carrier_id_fkey(company_name,verification_status)").eq("carrier_id", profile.id).order("created_at", { ascending: false }),
-        supabase.from("bookings").select("*,shipment:shipments!bookings_shipment_id_fkey(origin,destination,cargo_type,pickup_date,frequency,frequency_days,weight_tonnes),truck:trucks!bookings_truck_id_fkey(label,vehicle_type),carrier:profiles!bookings_carrier_id_fkey(company_name)").eq("carrier_id", profile.id).order("created_at", { ascending: false }),
+        supabase.from("carrier_offers").select("*,shipment:shipments!carrier_offers_shipment_id_fkey(origin,destination,cargo_type,pickup_date,pickup_time,estimated_duration_hours,frequency,frequency_days,weight_tonnes,indicative_price_mad),truck:trucks!carrier_offers_truck_id_fkey(label,vehicle_type),carrier:profiles!carrier_offers_carrier_id_fkey(company_name,verification_status)").eq("carrier_id", profile.id).order("created_at", { ascending: false }),
+        supabase.from("bookings").select("*,shipment:shipments!bookings_shipment_id_fkey(origin,destination,cargo_type,pickup_date,pickup_time,estimated_duration_hours,frequency,frequency_days,weight_tonnes),truck:trucks!bookings_truck_id_fkey(label,vehicle_type),carrier:profiles!bookings_carrier_id_fkey(company_name)").eq("carrier_id", profile.id).order("created_at", { ascending: false }),
       ]);
       if (active && !shipmentResult.error) setShipments((shipmentResult.data ?? []) as ShipmentRow[]);
       if (active && !offerResult.error) setOffers((offerResult.data ?? []) as OfferRow[]);
@@ -543,13 +594,18 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     const origin = String(values.get("origin") ?? "").trim();
     const destination = String(values.get("destination") ?? "").trim();
     const pickupDate = String(values.get("pickupDate") ?? "");
+    const pickupTime = String(values.get("pickupTime") ?? "");
     const vehicleTypes = values.getAll("vehicleType").map(String);
     const quantities = values.getAll("quantity").map(Number);
     const cargos = values.getAll("cargo").map(String);
     const weights = values.getAll("weight").map(Number);
-    if (!pickupDate || !vehicleTypes.length || vehicleTypes.length > 100
+    if (!pickupDate || !/^([01]\d|2[0-3]):[0-5]\d$/.test(pickupTime) || !vehicleTypes.length || vehicleTypes.length > 100
       || quantities.length !== vehicleTypes.length || cargos.length !== vehicleTypes.length || weights.length !== vehicleTypes.length) {
       setPageError(t("Add at least one valid truck group and a pickup date."));
+      return;
+    }
+    if (new Date(`${pickupDate}T${pickupTime}:00`).getTime() <= Date.now()) {
+      setPageError(t("Choose a pickup time in the future."));
       return;
     }
     if (vehicleTypes.some((type) => !truckTypes.includes(type as (typeof truckTypes)[number]))
@@ -583,7 +639,8 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     const shipmentRows = vehicleTypes.flatMap((vehicleType, index) => {
       const estimate = calculateTransportPrice(distanceKm, vehicleType as (typeof truckTypes)[number], pricing, weights[index], defaultAdmToll, routeEstimate.durationHours);
       return Array.from({ length: quantities[index] }, () => ({
-        origin, destination, cargo_type: cargos[index], pickup_date: pickupDate, weight_tonnes: weights[index],
+        origin, destination, cargo_type: cargos[index], pickup_date: pickupDate, pickup_time: pickupTime,
+        estimated_duration_hours: routeEstimate.durationHours, weight_tonnes: weights[index],
         frequency: submittedFrequency, frequency_days: frequencyDays, vehicle_type: vehicleType,
         indicative_price_mad: estimate.recommendedPriceMad, siftli_commission_included_in_price: true,
         siftli_commission_percent: pricing.platform_fee_percent, siftli_commission_mad: estimate.carrierCommissionMad, distance_km: distanceKm,
@@ -890,9 +947,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     if (!isTruckDocumentEligible(truck, documents)) return false;
     if (cityKey(truck.home_city) !== cityKey(shipment.origin)) return false;
     if (truck.destination_cities.length && !truck.destination_cities.some((city) => cityKey(city) === cityKey(shipment.destination))) return false;
-    return !bookings.some((booking) => booking.truck_id === truck.id
-      && activeCapacityBookingStatuses.has(booking.status)
-      && booking.shipment?.pickup_date === shipment.pickup_date);
+    return !truckHasBookingConflict(truck.id, shipment, bookings);
   });
   const carrierMissingCompanyDocuments = role === "carrier" && profile
     ? missingCompanyDocumentRequirements(documents)
@@ -1134,17 +1189,16 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
   const selectedTruck = selected ? trucks.find((truck) => {
     if (!truck.is_available || !truckSupportsShipment(truck, selected) || cityKey(truck.home_city) !== cityKey(selected.origin)) return false;
     if (truck.destination_cities.length && !truck.destination_cities.some((city) => cityKey(city) === cityKey(selected.destination))) return false;
-    return !bookings.some((booking) => booking.truck_id === truck.id
-      && activeCapacityBookingStatuses.has(booking.status)
-      && booking.shipment?.pickup_date === selected.pickup_date);
+    return !truckHasBookingConflict(truck.id, selected, bookings);
   }) ?? null : null;
   const mapRoutes = selected && roadRoute?.id === selected.id ? [roadRoute] : [];
   const routeLabel = useCallback(() => selected ? `${t(selected.origin)} → ${t(selected.destination)}` : t("Selected road route"), [selected?.id, selected?.origin, selected?.destination, language]);
   const estimatedDelivery = selected && routeEstimate.route
     ? (() => {
-      const date = new Date(`${selected.pickup_date}T09:00:00`);
-      date.setTime(date.getTime() + routeEstimate.route.durationHours * 60 * 60 * 1000);
-      return date.toLocaleDateString(currentLocale(), { weekday: "short", day: "numeric", month: "short" });
+      const start = shipmentStartTimestamp(selected);
+      if (start === null) return null;
+      const date = new Date(start + routeEstimate.route.durationHours * 60 * 60 * 1000);
+      return date.toLocaleDateString(currentLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
     })()
     : null;
   const estimatedCarrierMargin = selected && routeEstimate.route && admTollLoaded
@@ -1192,7 +1246,7 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
             <span className="carrier-request-ref">{shipmentReference(shipment.id)}</span>
             <strong className="carrier-request-route">{t(shipment.origin)} <ArrowRight size={13} aria-hidden="true" /> {t(shipment.destination)}</strong>
             <span className="carrier-request-meta">{t(shipment.cargo_type)} · {shipment.weight_tonnes.toLocaleString(currentLocale())} {t("tonnes")}</span>
-            <span className="carrier-request-footer"><span>{dateLabel(shipment.pickup_date)}</span><strong>{shipment.indicative_price_mad.toLocaleString(currentLocale())} <small>MAD</small></strong></span>
+            <span className="carrier-request-footer"><span>{shipmentPickupLabel(shipment)}</span><strong>{shipment.indicative_price_mad.toLocaleString(currentLocale())} <small>MAD</small></strong></span>
           </button>)}
           {!loads.length && <div className="carrier-requests-empty"><Package size={23} /><strong>{t("No matching requests right now")}</strong><p>{t("Matching open requests will appear here as soon as your fleet and availability fit.")}</p></div>}
         </div>
@@ -1203,9 +1257,9 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
         <header className="carrier-route-heading">
           <div>
             <span className="eyebrow">{t("SHIPMENT ROUTE")}</span>
-            {selected ? <><h2>{t(selected.origin)} <ArrowRight size={20} aria-hidden="true" /> {t(selected.destination)}</h2><p>{routeEstimate.route ? `${routeEstimate.route.distanceKm.toLocaleString(currentLocale())} ${t("km")} · ${formatRouteDuration(routeEstimate.route.durationHours, currentLocale())}` : `${t("Pickup")}: ${dateLabel(selected.pickup_date)}`}</p></> : <><h2>{t("Morocco route map")}</h2><p>{t("Choose a request to display its road route on the map.")}</p></>}
+            {selected ? <><h2>{t(selected.origin)} <ArrowRight size={20} aria-hidden="true" /> {t(selected.destination)}</h2><p>{routeEstimate.route ? `${routeEstimate.route.distanceKm.toLocaleString(currentLocale())} ${t("km")} · ${formatRouteDuration(routeEstimate.route.durationHours, currentLocale())}` : `${t("Pickup")}: ${shipmentPickupLabel(selected)}`}</p></> : <><h2>{t("Morocco route map")}</h2><p>{t("Choose a request to display its road route on the map.")}</p></>}
           </div>
-          {selected && <span className="carrier-route-date"><CalendarDays size={14} />{dateLabel(selected.pickup_date)}</span>}
+          {selected && <span className="carrier-route-date"><CalendarDays size={14} />{shipmentPickupLabel(selected)}</span>}
         </header>
         <div className="carrier-route-content">
           <div className="map-frame-wrap carrier-overview-map-frame">
@@ -1224,7 +1278,7 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
               <div className="carrier-route-facts">
                 <div><span>{t("Cargo")}</span><strong>{t(selected.cargo_type)}</strong></div>
                 <div><span>{t("Weight")}</span><strong>{selected.weight_tonnes.toLocaleString(currentLocale())} {t("tonnes")}</strong></div>
-                <div><span>{t("Pickup")}</span><strong>{dateLabel(selected.pickup_date)}</strong></div>
+                <div><span>{t("Pickup")}</span><strong>{shipmentPickupLabel(selected)}</strong></div>
                 <div><span>{t("Distance")}</span><strong>{routeEstimate.route ? `${routeEstimate.route.distanceKm.toLocaleString(currentLocale())} ${t("km")}` : routeEstimate.loading ? t("Calculating…") : t("Unavailable")}</strong></div>
                 <div><span>{t("Estimated duration")}</span><strong>{routeEstimate.route ? formatRouteDuration(routeEstimate.route.durationHours, currentLocale()) : routeEstimate.loading ? t("Calculating…") : t("Unavailable")}</strong></div>
                 <div><span>{t("Compatible truck")}</span><strong>{selectedTruck ? selectedTruck.label : t("Match pending")}</strong></div>
@@ -1240,7 +1294,7 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
           {selected ? <div className="carrier-timeline" aria-label={t("Estimated delivery timeline")}>
             <article className="carrier-timeline-step carrier-timeline-step-complete"><span className="carrier-timeline-icon"><Package size={16} /></span><div><strong>{t("Request available")}</strong><small>{dateLabel(selected.created_at)}</small></div></article>
             <span className="carrier-timeline-connector" aria-hidden="true" />
-            <article className="carrier-timeline-step"><span className="carrier-timeline-icon"><MapPin size={16} /></span><div><strong>{t("Pickup planned")}</strong><small>{dateLabel(selected.pickup_date)} · {t(selected.origin)}</small></div></article>
+            <article className="carrier-timeline-step"><span className="carrier-timeline-icon"><MapPin size={16} /></span><div><strong>{t("Pickup planned")}</strong><small>{shipmentPickupLabel(selected)} · {t(selected.origin)}</small></div></article>
             <span className="carrier-timeline-connector" aria-hidden="true" />
             <article className="carrier-timeline-step"><span className="carrier-timeline-icon"><Truck size={16} /></span><div><strong>{t("On the road")}</strong><small>{routeEstimate.route ? formatRouteDuration(routeEstimate.route.durationHours, currentLocale()) : routeEstimate.loading ? t("Calculating route duration…") : t("Duration unavailable")}</small></div></article>
             <span className="carrier-timeline-connector" aria-hidden="true" />
@@ -1369,7 +1423,12 @@ function CarrierPages(props: {
       {props.newTruckOpen && verification === "approved" && missingCompanyDocuments.length === 0 && <section className="panel functional-panel"><PanelHeader title="Register a truck" description="Enter the vehicle details and its assigned driver's contact information. The truck will become eligible after all its files are approved." /><TruckForm onSubmit={props.onAddTruck} busy={props.busy} /></section>}
       <section className="panel functional-panel">
         <PanelHeader title="Your registered trucks" description={trucks.length + " " + t("vehicles in your fleet")} />
-        {trucks.length ? <div className="functional-list">{trucks.map((truck) => <article className="functional-card" key={truck.id}>
+        {trucks.length ? <div className="functional-list">{trucks.map((truck) => {
+          const hasActiveBooking = truckHasActiveBooking(truck.id, bookings);
+          const nextBooking = bookings.filter((booking) => booking.truck_id === truck.id
+            && activeCapacityBookingStatuses.has(booking.status) && booking.shipment)
+            .sort((first, second) => (shipmentStartTimestamp(first.shipment!) ?? 0) - (shipmentStartTimestamp(second.shipment!) ?? 0))[0];
+          return <article className="functional-card" key={truck.id}>
           <span className="fleet-truck-icon"><Truck size={18} /></span>
           <div className="functional-card-main">
             <strong>{truck.label}</strong>
@@ -1377,11 +1436,13 @@ function CarrierPages(props: {
             <small>{t("Destinations")} {truck.destination_cities.length ? truck.destination_cities.map((city) => t(city)).join(", ") : t("Any city")} · {t("From")} {dateLabel(truck.available_from)}</small>
             <small>{t("Assigned driver")}: {truck.driver_name} Â· {truck.driver_phone}</small>
             <label className="fleet-adm-class">{t("ADM vehicle class")}<select value={truck.adm_class ?? 3} onChange={(event) => props.onSetTruckAdmClass(truck, event.target.value)}>{[1, 2, 3].map((vehicleClass) => <option key={vehicleClass} value={vehicleClass}>{t("ADM class {class}", { class: vehicleClass })}</option>)}</select><small>{t("Typical semi-trailers with more than 2 axles and height over 1.30 m at the front axle use ADM class 3. Confirm the class for the full tractor-trailer combination.")}</small></label>
-            <StatusTag value={truckIsEligible(truck) ? (truck.is_available ? "available" : "paused") : "pending"} label={truckIsEligible(truck) ? undefined : "Truck documents pending"} />
+            <StatusTag value={truckIsEligible(truck) ? (truck.is_available ? hasActiveBooking ? "reserved" : "available" : "paused") : "pending"} label={truckIsEligible(truck) ? undefined : "Truck documents pending"} />
+            {hasActiveBooking && nextBooking?.shipment && <small>{shipmentPickupLabel(nextBooking.shipment)} · {formatRouteDuration(shipmentDurationHours(nextBooking.shipment), currentLocale())}</small>}
             {!truckIsEligible(truck) && <small className="carrier-review-rule">{t("{count} vehicle or driver document checks still need approval.", { count: (truckDocumentStatus.get(truck.id)?.length ?? 0) + (missingCompanyDocuments.length ? 1 : 0) })}</small>}
           </div>
           <div className="functional-actions"><Button variant="secondary" onClick={() => { props.setDocTruckId(truck.id); setDocumentScope("truck"); props.onNavigate("documents"); }}>{t("Manage truck documents")}</Button><Button variant="secondary" disabled={!truck.is_available && !truckIsEligible(truck)} title={!truck.is_available && !truckIsEligible(truck) ? t("Approve this truck's documents before making it available.") : undefined} onClick={() => props.onToggleTruck(truck)}>{t(truck.is_available ? "Pause availability" : "Set available")}</Button><button className="text-action text-action-danger" onClick={() => props.onRemoveTruck(truck)}>{t("Remove")}</button></div>
-        </article>)}</div> : <EmptyState title="No vehicles registered" detail="Add a truck so Siftli can compare its capacity and route with new shipments." />}
+        </article>;
+        })}</div> : <EmptyState title="No vehicles registered" detail="Add a truck so Siftli can compare its capacity and route with new shipments." />}
       </section>
     </>}
     {activePage === "documents" && <>
@@ -1469,6 +1530,7 @@ function CarrierDetailDialog({ selection, onClose, onRespond, canRespond, busy }
   const cargoType = shipment?.cargo_type ?? responseShipment?.cargo_type ?? "";
   const weight = shipment?.weight_tonnes ?? responseShipment?.weight_tonnes;
   const pickupDate = shipment?.pickup_date ?? responseShipment?.pickup_date ?? "";
+  const pickupTime = shipment?.pickup_time ?? responseShipment?.pickup_time;
   const frequency = shipment?.frequency ?? responseShipment?.frequency;
   const frequencyDays = shipment?.frequency_days ?? responseShipment?.frequency_days;
   const price = isRequest
@@ -1558,7 +1620,7 @@ function CarrierDetailDialog({ selection, onClose, onRespond, canRespond, busy }
           <div className="carrier-detail-route-stats">
             <div><span>{t("Distance")}</span><strong>{distance !== null ? `${Number(distance).toLocaleString(currentLocale())} ${t("km")}` : routeEstimate.loading ? t("Calculating…") : t("Unavailable")}</strong></div>
             <div><span>{t("Estimated duration")}</span><strong>{duration}</strong></div>
-            <div><span>{t("Pickup date")}</span><strong>{pickupDate ? dateLabel(pickupDate) : t("Not set")}</strong></div>
+            <div><span>{t("Pickup date")}</span><strong>{pickupDate ? shipmentPickupLabel({ pickup_date: pickupDate, pickup_time: pickupTime }) : t("Not set")}</strong></div>
           </div>
         </section>
         <div className="carrier-detail-side">
@@ -1710,7 +1772,7 @@ function AdminOperationsView({
               <div className="admin-shipment-summary-main">
                 <strong>{shipmentReference(shipment.id)}</strong>
                 <span>{shipmentRouteLabel(shipment)}</span>
-                <small>{shipment.shipper?.company_name ?? t("Shipper")} · {dateLabel(shipment.pickup_date)}</small>
+                <small>{shipment.shipper?.company_name ?? t("Shipper")} · {shipmentPickupLabel(shipment)}</small>
               </div>
               <div className="admin-shipment-summary-meta">
                 <StatusTag value={shipment.status} />
@@ -1723,7 +1785,7 @@ function AdminOperationsView({
             <div className="admin-shipment-offer-content">
               <div className="admin-shipment-offer-context">
                 <span><small>{t("CARGO")}</small><strong>{t(shipment.cargo_type)} · {shipment.weight_tonnes} {t("t")}</strong></span>
-                <span><small>{t("PICKUP")}</small><strong>{dateLabel(shipment.pickup_date)} · {shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</strong></span>
+                <span><small>{t("PICKUP")}</small><strong>{shipmentPickupLabel(shipment)} · {shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</strong></span>
                 <label><span>{t("Update shipment status")}</span><select aria-label={t("Update shipment status")} disabled={busy} value={shipment.status} onChange={(event) => onUpdateShipment(shipment, event.target.value)}>{adminStatusesFor(shipment).map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>
               </div>
               {shipmentOffers.length ? <div className="admin-carrier-offers">{shipmentOffers.map((offer) => <article className="admin-carrier-offer" key={offer.id}>
@@ -1757,7 +1819,7 @@ function ShipmentToolbar({ query, setQuery, status, setStatus }: { query: string
 
 function ShipmentTable({ shipments, showCompany, offerCountByShipment, bookedShipmentIds, busy, onViewOffers, onRemoveRequest }: { shipments: ShipmentRow[]; showCompany: boolean; offerCountByShipment: Record<string, number>; bookedShipmentIds: Set<string>; busy: boolean; onViewOffers: (shipmentId: string) => void; onRemoveRequest: (shipment: ShipmentRow) => void }) {
   const emptyColSpan = showCompany ? 8 : 7;
-  return <div className="shipment-table-wrap"><table className="shipment-table"><thead><tr><th>{t("SHIPMENT")}</th><th>{t("ROUTE")}</th><th>{t("PICKUP")}</th><th>{t("STATUS")}</th>{showCompany && <th>{t("COMPANY")}</th>}<th>{t("RESPONSES")}</th><th>{t("PRICE")}</th><th><span className="sr-only">{t("Actions")}</span></th></tr></thead><tbody>{shipments.length ? shipments.map((shipment) => <tr key={shipment.id}><td><strong className="shipment-id">{shipmentReference(shipment.id)}</strong><span className="shipment-cargo">{t(shipment.vehicle_type)} · {t(shipment.cargo_type)} · {shipment.weight_tonnes} {t("t")}</span></td><td><span className="table-route">{t(shipment.origin)}<ArrowRight size={12} />{t(shipment.destination)}</span></td><td><span>{dateLabel(shipment.pickup_date)}</span><small className="shipment-cadence">{shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</small></td><td><StatusTag value={shipment.status} /></td>{showCompany && <td>{shipment.shipper?.company_name ?? t("Shipper")}</td>}<td><span className="count-badge">{offerCountByShipment[shipment.id] ?? 0}</span></td><td>{shipment.indicative_price_mad.toLocaleString(currentLocale())} {t("MAD")}</td><td><div className="shipment-table-actions"><button className="text-action" type="button" onClick={() => onViewOffers(shipment.id)}>{t("View responses")}</button>{!bookedShipmentIds.has(shipment.id) && shipment.status === "requested" && <button className="text-action text-action-danger" type="button" disabled={busy} onClick={() => onRemoveRequest(shipment)}><Trash2 size={12} />{t("Remove request")}</button>}</div></td></tr>) : <tr><td className="empty-state" colSpan={emptyColSpan}>{t("No shipment requests match this view.")}</td></tr>}</tbody></table></div>;
+  return <div className="shipment-table-wrap"><table className="shipment-table"><thead><tr><th>{t("SHIPMENT")}</th><th>{t("ROUTE")}</th><th>{t("PICKUP")}</th><th>{t("STATUS")}</th>{showCompany && <th>{t("COMPANY")}</th>}<th>{t("RESPONSES")}</th><th>{t("PRICE")}</th><th><span className="sr-only">{t("Actions")}</span></th></tr></thead><tbody>{shipments.length ? shipments.map((shipment) => <tr key={shipment.id}><td><strong className="shipment-id">{shipmentReference(shipment.id)}</strong><span className="shipment-cargo">{t(shipment.vehicle_type)} · {t(shipment.cargo_type)} · {shipment.weight_tonnes} {t("t")}</span></td><td><span className="table-route">{t(shipment.origin)}<ArrowRight size={12} />{t(shipment.destination)}</span></td><td><span>{shipmentPickupLabel(shipment)}</span><small className="shipment-cadence">{shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</small></td><td><StatusTag value={shipment.status} /></td>{showCompany && <td>{shipment.shipper?.company_name ?? t("Shipper")}</td>}<td><span className="count-badge">{offerCountByShipment[shipment.id] ?? 0}</span></td><td>{shipment.indicative_price_mad.toLocaleString(currentLocale())} {t("MAD")}</td><td><div className="shipment-table-actions"><button className="text-action" type="button" onClick={() => onViewOffers(shipment.id)}>{t("View responses")}</button>{!bookedShipmentIds.has(shipment.id) && shipment.status === "requested" && <button className="text-action text-action-danger" type="button" disabled={busy} onClick={() => onRemoveRequest(shipment)}><Trash2 size={12} />{t("Remove request")}</button>}</div></td></tr>) : <tr><td className="empty-state" colSpan={emptyColSpan}>{t("No shipment requests match this view.")}</td></tr>}</tbody></table></div>;
 }
 
 function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent<HTMLFormElement>) => void; busy: boolean; pricing: PricingParameters }) {
@@ -1771,13 +1833,18 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
   const [origin, setOrigin] = useState("Casablanca");
   const [destination, setDestination] = useState("Marrakech");
   const [pickupDate, setPickupDate] = useState("");
+  const [pickupTime, setPickupTime] = useState("08:00");
   const [truckGroups, setTruckGroups] = useState<TruckGroup[]>([{ id: 1, vehicleType: "Container truck", quantity: "1", cargo: "General cargo", weight: "10" }]);
   const [nextTruckGroupId, setNextTruckGroupId] = useState(2);
   const [frequency, setFrequency] = useState<ShipmentFrequency>("once");
   const [frequencyDays, setFrequencyDays] = useState<number[]>([]);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [admTollQuote, setAdmTollQuote] = useState<AdmTollQuote | null>(null);
-  useEffect(() => { setPickupDate(localTodayString()); }, []);
+  useEffect(() => {
+    const schedule = defaultPickupSchedule();
+    setPickupDate(schedule.date);
+    setPickupTime(schedule.time);
+  }, []);
   const routeState = useRouteEstimate(origin, destination);
   const routeDistanceKm = routeState.route?.distanceKm ?? null;
   useEffect(() => {
@@ -1816,7 +1883,9 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
   function resetForm() {
     setOrigin("Casablanca");
     setDestination("Marrakech");
-    setPickupDate(localTodayString());
+    const schedule = defaultPickupSchedule();
+    setPickupDate(schedule.date);
+    setPickupTime(schedule.time);
     setTruckGroups([{ id: 1, vehicleType: "Container truck", quantity: "1", cargo: "General cargo", weight: "10" }]);
     setNextTruckGroupId(2);
     setFrequency("once");
@@ -1842,6 +1911,7 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
         <CitySelect label="Pickup city" value={origin} onChange={setOrigin} />
         <CitySelect label="Delivery city" value={destination} onChange={setDestination} />
         <label>{t("Pickup date")}<input type="date" name="pickupDate" min={localTodayString()} value={pickupDate} onChange={(event) => setPickupDate(event.target.value)} required /></label>
+        <label>{t("Pickup time")}<input type="time" name="pickupTime" value={pickupTime} onChange={(event) => setPickupTime(event.target.value)} step="60" required /></label>
       </div>
       <fieldset className="shipper-truck-picker">
         <legend>{t("Truck groups")}</legend>
@@ -1906,7 +1976,7 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
       <div className="shipper-request-summary-header">
         <span>{t("Itinerary")}</span>
         <strong>{t(origin)} <ArrowRight size={19} aria-hidden="true" /> {t(destination)}</strong>
-        <small>{routeState.route ? routeState.route.distanceKm + " " + t("km") + " · " + t("Estimated duration: {duration}", { duration: formatRouteDuration(routeState.route.durationHours, currentLocale()) }) + " · " : ""}{dateLabel(pickupDate)}</small>
+        <small>{routeState.route ? routeState.route.distanceKm + " " + t("km") + " · " + t("Estimated duration: {duration}", { duration: formatRouteDuration(routeState.route.durationHours, currentLocale()) }) + " · " : ""}{shipmentPickupLabel({ pickup_date: pickupDate, pickup_time: pickupTime })}</small>
       </div>
       <div className="shipper-request-summary-content">
         {estimate ? <>
@@ -1959,9 +2029,7 @@ function LoadCard(props: {
   const matchingTruck = props.trucks.find((truck) => {
     if (!truckSupportsShipment(truck, shipment) || cityKey(truck.home_city) !== cityKey(shipment.origin)) return false;
     if (truck.destination_cities.length && !truck.destination_cities.some((city) => cityKey(city) === cityKey(shipment.destination))) return false;
-    return !props.bookings.some((booking) => booking.truck_id === truck.id
-      && activeCapacityBookingStatuses.has(booking.status)
-      && booking.shipment?.pickup_date === shipment.pickup_date);
+    return !truckHasBookingConflict(truck.id, shipment, props.bookings);
   });
   if (!matchingTruck) return null;
   const openDetails = () => props.onOpenDetails(shipment, matchingTruck);
@@ -1971,7 +2039,7 @@ function LoadCard(props: {
       <strong>{t(shipment.origin)} <ArrowRight size={13} /> {t(shipment.destination)}</strong>
       <span>{shipment.shipper?.company_name ?? t("Shipper")}</span>
       <RatingSummaryBadge profileId={shipment.shipper_id} summaries={props.ratingSummaries} />
-      <span>{t(shipment.cargo_type)} {"\u00b7"} {shipment.weight_tonnes} {t("tonnes")} {"\u00b7"} {dateLabel(shipment.pickup_date)} {"\u00b7"} {shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</span>
+      <span>{t(shipment.cargo_type)} {"\u00b7"} {shipment.weight_tonnes} {t("tonnes")} {"\u00b7"} {shipmentPickupLabel(shipment)} {"\u00b7"} {shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</span>
       <small>{matchingTruck.label} {"\u00b7"} {matchingTruck.capacity_tonnes} {t("t")} {t(matchingTruck.vehicle_type)} {"\u00b7"} {t("ADM class {class}", { class: matchingTruck.adm_class ?? 3 })}</small>
       <StatusTag value="requested" />
       <span className="functional-card-open-hint"><ChevronRight size={14} />{t("View details")}</span>
