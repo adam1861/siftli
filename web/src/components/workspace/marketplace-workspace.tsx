@@ -1558,6 +1558,7 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
   const estimate = lineEstimates.length ? {
     carrierPriceMad: lineEstimates.reduce((sum, item, index) => sum + item.carrierPriceMad * Number(truckGroups[index].quantity), 0),
     recommendedPriceMad: lineEstimates.reduce((sum, item, index) => sum + item.recommendedPriceMad * Number(truckGroups[index].quantity), 0),
+    carrierCommissionMad: lineEstimates.reduce((sum, item, index) => sum + item.carrierCommissionMad * Number(truckGroups[index].quantity), 0),
     fuelMad: lineEstimates.reduce((sum, item, index) => sum + item.fuelMad * Number(truckGroups[index].quantity), 0),
     driverMad: lineEstimates.reduce((sum, item, index) => sum + item.driverMad * Number(truckGroups[index].quantity), 0),
     vehicleMad: lineEstimates.reduce((sum, item, index) => sum + item.vehicleMad * Number(truckGroups[index].quantity), 0),
@@ -1679,6 +1680,10 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
               <div><span><Truck size={17} aria-hidden="true" />{t("Vehicle cost")}</span><strong>{estimate.vehicleMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
               <div><span><Route size={17} aria-hidden="true" />{t("ADM toll")} · {t("ADM class {class}", { class: 3 })}</span><strong>{estimate.tollKnown ? estimate.tollMad.toLocaleString(currentLocale()) + " " + t("MAD") : t("To confirm")}</strong></div>
             </div>
+          </section>
+          <section className="shipper-platform-commission" aria-label={t("Siftli commission")}>
+            <div className="shipper-carrier-breakdown-total"><span><Wallet size={17} aria-hidden="true" />{t("Siftli commission")} ({pricing.platform_fee_percent}%)</span><strong>{estimate.carrierCommissionMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
+            <p className="shipper-carrier-breakdown-note">{t("The carrier pays this commission separately; it is not added to the shipper's cash price.")}</p>
           </section>
           <div className="shipper-estimate-total">
             <span>{t(estimate.tollKnown ? "Fixed recommended price" : "Fixed recommended price (ADM toll excluded)")}</span>
