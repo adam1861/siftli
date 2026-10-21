@@ -1319,7 +1319,7 @@ function CarrierPages(props: {
         <PanelHeader title="Matching shipments" description={`${loads.length} ${t("compatible requests")}`} action={<StatusTag value={verification} label={verification === "pending" ? "Carrier verification pending" : undefined} />} />
         {verification !== "approved" ? <EmptyState title="Verification required" detail="Your documents must be reviewed and your carrier profile approved before you can access shipper requests." />
           : loads.length ? <>
-            <div className="functional-list">{loads.map((shipment) => <LoadCard key={shipment.id} shipment={shipment} trucks={eligibleTrucks} bookings={bookings} pricing={props.pricing} ratingSummaries={props.ratingSummaries} onRespond={props.onRespondToShipment} canRespond={canRespondToLoads} busy={props.busy} />)}</div>
+            <div className="functional-list">{loads.map((shipment) => <LoadCard key={shipment.id} shipment={shipment} trucks={eligibleTrucks} bookings={bookings} ratingSummaries={props.ratingSummaries} onRespond={props.onRespondToShipment} canRespond={canRespondToLoads} busy={props.busy} />)}</div>
           </>
               : eligibleTrucks.length === 0 && trucks.length > 0
                 ? <EmptyState title="Truck and driver files need approval" detail="Your trucks will appear here after the vehicle and assigned driver's documents are approved." />
@@ -1785,7 +1785,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
 }
 
 function LoadCard(props: {
-  shipment: ShipmentRow; trucks: TruckRow[]; bookings: BookingRow[]; pricing: PricingParameters; ratingSummaries: Record<string, RatingSummary>;
+  shipment: ShipmentRow; trucks: TruckRow[]; bookings: BookingRow[]; ratingSummaries: Record<string, RatingSummary>;
   onRespond: (shipment: ShipmentRow, truck: TruckRow, accept: boolean) => void; canRespond: boolean; busy: boolean;
 }) {
   const { shipment } = props;
@@ -1797,14 +1797,6 @@ function LoadCard(props: {
       && booking.shipment?.pickup_date === shipment.pickup_date);
   });
   if (!matchingTruck) return null;
-  const commissionIncluded = shipment.siftli_commission_included_in_price === true;
-  const quotedCommission = Number(shipment.siftli_commission_mad);
-  const commissionRate = Number(shipment.siftli_commission_percent ?? props.pricing.platform_fee_percent);
-  const commission = commissionIncluded && Number.isFinite(quotedCommission)
-    ? Math.max(0, quotedCommission)
-    : commissionIncluded
-      ? commissionIncludedInGrossPrice(shipment.indicative_price_mad, commissionRate)
-    : Math.round(shipment.indicative_price_mad * props.pricing.platform_fee_percent / 100);
   return <article className="functional-card load-functional-card">
     <div className="functional-card-main">
       <span className="eyebrow">{t("SHIPMENT REQUEST")} {"\u00b7"} {shipmentReference(shipment.id)}</span>
@@ -1817,8 +1809,6 @@ function LoadCard(props: {
     </div>
     <div className="functional-card-price">
       <strong>{shipment.indicative_price_mad.toLocaleString(currentLocale())} <small>MAD</small></strong>
-      <span>{t("Recommended shipper price per trip")}</span>
-      <small>{t("Siftli commission")}: {commission.toLocaleString(currentLocale())} {t("MAD")} {"\u00b7"} {t(commissionIncluded ? "This commission is included in the shipper's cash payment. Remit it to Siftli periodically." : "The carrier pays this commission separately; it is not added to the shipper's cash price.")}</small>
       <div className="functional-actions">
         <Button disabled={props.busy || !props.canRespond} title={!props.canRespond ? t("Carrier documents need attention") : undefined} onClick={() => props.onRespond(shipment, matchingTruck, true)}>{t("Accept at this price")}</Button>
         <button className="text-action text-action-danger" disabled={props.busy || !props.canRespond} title={!props.canRespond ? t("Carrier documents need attention") : undefined} onClick={() => props.onRespond(shipment, matchingTruck, false)}>{t("Decline")}</button>
