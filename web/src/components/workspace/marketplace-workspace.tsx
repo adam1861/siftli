@@ -959,7 +959,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
         </div>
         {carrierTruckDocumentIssueCount > 0 && <button className="sidebar-doc-warning" type="button" title={t("Review fleet documents")} aria-label={t("Truck documents need attention") + ` (${carrierTruckDocumentIssueCount})`} onClick={() => navigateToPage("fleet")}>
           <ShieldCheck className="sidebar-doc-warning-icon" size={17} aria-hidden="true" />
-          <span className="sidebar-doc-warning-copy"><strong>{t("Truck documents need attention")}</strong><small>{t("Some trucks are hidden from requests until their vehicle and assigned driver documents are approved.")}</small></span>
+          <span className="sidebar-doc-warning-copy"><strong>{t("Truck documents need attention")}</strong></span>
           <ArrowRight className="sidebar-doc-warning-arrow" size={14} aria-hidden="true" />
         </button>}
         <div className="sidebar-spacer" />
