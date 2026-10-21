@@ -1067,6 +1067,13 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .functional-upload-form { display: grid; grid-template-columns: minmax(170px, .65fr) minmax(220px, 1fr) auto; align-items: end; gap: 12px; padding: 18px 20px 21px; }
 .functional-document-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .functional-document-form > .button { justify-self: start; }
+.document-scope-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 20px 16px; border-bottom: 1px solid #e2e6ed; }
+.document-scope-tab { display: inline-flex; align-items: center; gap: 8px; padding: 11px 13px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #667085; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+.document-scope-tab.active { border-bottom-color: #2459e8; color: #2459e8; }
+.document-truck-select { display: grid; gap: 7px; margin: 0 20px 14px; color: #526071; font-size: 11px; font-weight: 650; }
+.carrier-admin-document-groups { display: grid; gap: 16px; }
+.carrier-admin-document-groups > section > h4 { margin: 0 0 7px; color: #263445; font-size: 12px; }
+.carrier-admin-document-groups .carrier-doc-list { margin-bottom: 6px; }
 .document-upload-hint { grid-column: 1 / -1; color: #3d5a94; font-size: 9px; }
 .carrier-document-requirements { margin: 0 20px 4px; padding: 14px 16px; border: 1px solid #e2e6ed; border-radius: 9px; background: #f7f8fb; color: #626262; font-size: 10px; line-height: 1.5; }
 .carrier-document-requirements > strong { color: #23314d; font-size: 11px; }
