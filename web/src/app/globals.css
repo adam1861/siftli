@@ -1267,7 +1267,7 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 }
 
 /* Carrier live overview: request feed, mapped route, and delivery milestones. */
-.carrier-overview-grid { display: grid; height: clamp(560px, calc(100vh - 360px), 760px); grid-template-columns: minmax(280px, .72fr) minmax(0, 1.8fr); align-items: stretch; gap: 14px; }
+.carrier-overview-grid { display: grid; height: calc(100vh - 80px); min-height: 560px; grid-template-columns: minmax(280px, .72fr) minmax(0, 1.8fr); align-items: stretch; gap: 14px; }
 .carrier-live-requests, .carrier-route-panel, .carrier-delivery-timeline { border: 1px solid #e5e5e5; border-radius: 15px; background: #ffffff; box-shadow: var(--shadow); }
 .carrier-live-requests { display: flex; height: 100%; min-height: 0; flex-direction: column; overflow: hidden; }
 .carrier-live-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 17px 16px 12px; }
