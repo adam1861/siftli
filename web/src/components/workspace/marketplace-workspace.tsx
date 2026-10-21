@@ -1185,23 +1185,22 @@ function CarrierOverview({ loads, trucks, bookings, realtimeConnected, onBrowseL
             </> : <div className="carrier-route-analysis-empty"><p>{t("Select a compatible request to inspect its cargo, truck match, distance and duration.")}</p></div>}
           </aside>
         </div>
+        <section className="panel carrier-delivery-timeline">
+          <PanelHeader title="Delivery timeline" description="Estimated milestones for the selected request. Actual progress starts after the shipper reviews your documents and chooses you." />
+          {selected ? <div className="carrier-timeline" aria-label={t("Estimated delivery timeline")}>
+            <article className="carrier-timeline-step carrier-timeline-step-complete"><span className="carrier-timeline-icon"><Package size={16} /></span><div><strong>{t("Request available")}</strong><small>{dateLabel(selected.created_at)}</small></div></article>
+            <span className="carrier-timeline-connector" aria-hidden="true" />
+            <article className="carrier-timeline-step"><span className="carrier-timeline-icon"><MapPin size={16} /></span><div><strong>{t("Pickup planned")}</strong><small>{dateLabel(selected.pickup_date)} · {t(selected.origin)}</small></div></article>
+            <span className="carrier-timeline-connector" aria-hidden="true" />
+            <article className="carrier-timeline-step"><span className="carrier-timeline-icon"><Truck size={16} /></span><div><strong>{t("On the road")}</strong><small>{routeEstimate.route ? formatRouteDuration(routeEstimate.route.durationHours, currentLocale()) : routeEstimate.loading ? t("Calculating route duration…") : t("Duration unavailable")}</small></div></article>
+            <span className="carrier-timeline-connector" aria-hidden="true" />
+            <article className="carrier-timeline-step"><span className="carrier-timeline-icon"><Check size={16} /></span><div><strong>{t("Delivery estimate")}</strong><small>{estimatedDelivery ?? t("Estimate pending")}{estimatedDelivery && ` · ${t(selected.destination)}`}</small></div></article>
+          </div> : <EmptyState title="Select a request" detail="Select a live shipment request to see its pickup, route duration and estimated delivery." />}
+          <div className="carrier-timeline-note"><CircleHelp size={14} /><span>{t("Trip progress starts after the shipper chooses you and the booking is confirmed.")}</span></div>
+        </section>
         <footer className="carrier-route-note"><MapPin size={14} /><span>{t("The road line follows the mapped route. Delivery time is an estimate; trucks are not GPS-tracked live.")}</span></footer>
       </section>
     </div>
-
-    <section className="panel carrier-delivery-timeline">
-      <PanelHeader title="Delivery timeline" description="Estimated milestones for the selected request. Actual progress starts after the shipper reviews your documents and chooses you." />
-      {selected ? <div className="carrier-timeline" aria-label={t("Estimated delivery timeline")}>
-        <article className="carrier-timeline-step carrier-timeline-step-complete"><span className="carrier-timeline-icon"><Package size={16} /></span><div><strong>{t("Request available")}</strong><small>{dateLabel(selected.created_at)}</small></div></article>
-        <span className="carrier-timeline-connector" aria-hidden="true" />
-        <article className="carrier-timeline-step"><span className="carrier-timeline-icon"><MapPin size={16} /></span><div><strong>{t("Pickup planned")}</strong><small>{dateLabel(selected.pickup_date)} · {t(selected.origin)}</small></div></article>
-        <span className="carrier-timeline-connector" aria-hidden="true" />
-        <article className="carrier-timeline-step"><span className="carrier-timeline-icon"><Truck size={16} /></span><div><strong>{t("On the road")}</strong><small>{routeEstimate.route ? formatRouteDuration(routeEstimate.route.durationHours, currentLocale()) : routeEstimate.loading ? t("Calculating route duration…") : t("Duration unavailable")}</small></div></article>
-        <span className="carrier-timeline-connector" aria-hidden="true" />
-        <article className="carrier-timeline-step"><span className="carrier-timeline-icon"><Check size={16} /></span><div><strong>{t("Delivery estimate")}</strong><small>{estimatedDelivery ?? t("Estimate pending")}{estimatedDelivery && ` · ${t(selected.destination)}`}</small></div></article>
-      </div> : <EmptyState title="Select a request" detail="Select a live shipment request to see its pickup, route duration and estimated delivery." />}
-      <div className="carrier-timeline-note"><CircleHelp size={14} /><span>{t("Trip progress starts after the shipper chooses you and the booking is confirmed.")}</span></div>
-    </section>
   </>;
 }
 
