@@ -4,7 +4,7 @@
 
 ## Objet
 
-Le moteur fournit une **estimation indicative du prix d’une course**, en MAD, à partir de l’itinéraire, du type de camion, du poids de la marchandise et des paramètres de coût Siftli. Il aide l’expéditeur à comparer et le transporteur à préparer son offre. Le montant final reste celui proposé par le transporteur et accepté par l’expéditeur.
+Le moteur calcule une estimation indicative du prix d?une course, en MAD, ? partir de l?itin?raire, du type de camion, du poids et des param?tres de co?t Siftli. Une fois la demande cr??e, ce prix recommand? est fixe. Le transporteur peut l?accepter ou la refuser; aucun autre montant ni contre-offre ne peut ?tre soumis.
 
 Le calcul principal est dans [`src/lib/pricing.ts`](../src/lib/pricing.ts). Les paramètres sont enregistrés dans la table Supabase `public.pricing_parameters`; l’espace Admin permet de les modifier.
 

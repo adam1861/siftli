@@ -14,8 +14,8 @@ Les points suivants proviennent de la lecture des composants et migrations locau
 
 - Le calcul de prix vérifie que l’estimation est finie avant d’enregistrer une demande; les valeurs d’entrée sont normalisées et les références de demande utilisent un identifiant plus long.
 - Les composants comprennent les raccourcis transporteur, les détails de documents manquants, les données de provenance diesel, les liaisons de péage ADM et les chaînes ajoutées aux dictionnaires de langue. Leur rendu de production n’a pas été recontrôlé.
-- Le dossier local contient vingt-cinq migrations. La dernière retire du schéma applicatif les anciennes routes transporteur et affectations par tronçon, tout en archivant ces données dans le schéma privé. Cette migration locale n’a pas été vérifiée ni déclarée appliquée sur la base distante.
-- Accepter une offre confirme immédiatement une réservation sur un camion compatible pour tout le trajet et ferme les offres concurrentes. L’expéditeur paie le transporteur en espèces; la commission due à Siftli est suivie séparément.
+- Le dossier local contient vingt-six migrations. Les dernières retirent du schéma applicatif les anciennes routes transporteur et affectations par tronçon, permettent à l’expéditeur de supprimer une demande ouverte non réservée, puis retirent les états d’annulation hérités et leurs fixtures. Ces migrations locales n’ont pas été vérifiées ni déclarées appliquées sur la base distante.
+- Le transporteur peut accepter ou refuser le prix recommand? fixe enregistr? sur la demande. Une acceptation confirme imm?diatement une r?servation sur un camion compatible et ferme les r?ponses concurrentes. L?exp?diteur paie le transporteur en esp?ces; la commission due ? Siftli est suivie s?par?ment.
 - L’écran expéditeur présente les offres par expédition et permet d’en confirmer une pour chaque demande. Cette interaction n’a pas été testée dans le navigateur depuis les changements de code.
 - Les anciens gestionnaires API ChariPay ont été retirés du code local; les fonctions et tables de paiement sont remplacées ou archivées par les migrations de règlement direct. La base distante n’a pas été vérifiée.
 - Aucun état de production, réglage Vercel, cycle de paiement ou migration distante n’a été revérifié depuis le contrôle du 19 octobre.
@@ -178,7 +178,7 @@ Toutes les tables publiques observées ont RLS activée. Le contrôle confirme l
 | adm_toll_tariffs | 584 |
 | adm_city_route_toll_legs | 68 |
 
-### Statuts observés
+### Statuts observés lors de l’audit du 19 octobre — données historiques avant le nettoyage local
 
 - Profils : 1 admin, 1 transporteur, 3 expéditeurs.
 - Expéditions : 9 en recherche, 1 acceptée, 1 annulée, 1 en transit, 1 livrée.
@@ -187,13 +187,15 @@ Toutes les tables publiques observées ont RLS activée. Le contrôle confirme l
 - Documents transporteur : 9 approuvés, 9 en attente, 1 rejeté.
 - Paiements et webhooks ChariPay : aucun enregistrement.
 
+Ces nombres sont une photographie historique de la base distante le 19 octobre, avant les nouvelles règles locales. Ils ne décrivent pas le seed ni le schéma local actuel; l’application de la migration de nettoyage sur une base distante reste à confirmer.
+
 ### Péages ADM
 
 Les tables de péages sont remplies. Le contrôle a retrouvé Casablanca–Rabat avec les valeurs officielles 25, 36 et 43 MAD pour les classes 1, 2 et 3, et une référence à la grille ADM. Les pages expéditeur n’affichent cependant pas la ventilation par gare et classe.
 
 ### Désynchronisation de l’historique de migrations
 
-Au contrôle du 19 octobre, le dossier local contenait 10 fichiers SQL et l’historique distant consulté 8 entrées; les migrations de fondation et les versions de paiement semblaient désynchronisées. La note du 20 octobre indiquait 20 migrations; le dépôt en contient maintenant 25. L’historique distant actuel n’a pas été vérifié. Comparer le schéma et l’historique distants au jeu local complet avant toute prochaine migration de production.
+Au contrôle du 19 octobre, le dossier local contenait 10 fichiers SQL et l’historique distant consulté 8 entrées; les migrations de fondation et les versions de paiement semblaient désynchronisées. La note du 20 octobre indiquait 20 migrations; le dépôt en contient maintenant 26. L’historique distant actuel n’a pas été vérifié. Comparer le schéma et l’historique distants au jeu local complet avant toute prochaine migration de production.
 
 ## Ce qui est réellement relié et ce qui reste démo ou non vérifié
 

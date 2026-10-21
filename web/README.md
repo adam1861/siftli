@@ -20,11 +20,13 @@ Never prefix server secrets with `NEXT_PUBLIC_`. Client code uses the publishabl
 
 ## Product workflows
 
-- Shippers create requests, compare offers, counter or decline, confirm one offer, track bookings, and review a participant after delivery.
-- Carriers manage trucks and availability, offer on compatible shipments, manage required documents, and update booking status.
+- Shippers create requests at a calculated fixed recommended price and can remove an open request while it has no confirmed booking. Compatible carriers accept or decline it. Shippers track confirmed bookings and review a participant after delivery.
+- Carriers manage trucks and availability, accept or decline compatible fixed-price requests, manage required documents, and update booking status.
 - Admins review carrier profiles and required documents, inspect marketplace records, update price assumptions, and track carrier commission settlement.
 
-An accepted offer creates a confirmed booking immediately and closes competing offers. One compatible truck is assigned to the complete shipment route; the app has no shared-load option or multi-stop carrier trip planning. The shipper pays the agreed freight price directly to the carrier in cash. Siftli's commission is recorded separately as due from the carrier and can be marked received by an admin.
+A carrier accepting the fixed recommended price creates a confirmed booking immediately and closes competing responses. One compatible truck is assigned to the complete shipment route; the app has no shared-load option or multi-stop carrier trip planning. The shipper pays the agreed freight price directly to the carrier in cash. Siftli's commission is recorded separately as due from the carrier and can be marked received by an admin.
+
+Removing an open request deletes its shipment, carrier offers, and shipment events. A request cannot be removed after a booking is confirmed; booked shipments continue through confirmed, in-transit, and delivered states. The app and current schema have no cancelled shipment or booking state.
 
 The latest local migrations retire the earlier shared-route fields and online-payment database functions/tables. Checkout and webhook route handlers have been removed. Historical online-payment attempts remain archived for accounting history but are not used by the product. Automatic return-load matching, live GPS tracking, and a native carrier app are not implemented.
 
@@ -44,13 +46,13 @@ Files are stored in the private carrier-documents bucket. Required document reco
 
 ## Supabase schema and demo data
 
-The repository contains twenty-five ordered migrations under `supabase/migrations`. Together they define profiles, shipments, trucks, offers, dedicated-truck bookings, shipment events, documents, pricing, diesel reference metadata, shipment frequency, archived online-payment records, ADM toll data, reviews, and truck options. The latest migration archives historical route and allocation data in the private schema and removes the former route-planning fields from the app-facing schema.
+The repository contains twenty-six ordered migrations under `supabase/migrations`. Together they define profiles, shipments, trucks, offers, dedicated-truck bookings, shipment events, documents, pricing, diesel reference metadata, shipment frequency, archived online-payment records, ADM toll data, reviews, and truck options. The latest migrations archive historical route/allocation data, remove former route-planning fields, allow shippers to remove open requests, and remove legacy shipment/booking cancellation states and demo rows from the app-facing schema.
 
 For a fresh local Supabase database, use the Supabase CLI workflow: start the local stack, then run `npx supabase db reset`. This applies the local migrations and `supabase/seed.sql`. Docker is required by the local Supabase stack.
 
 The seed expects Demo Shipper, Demo Carrier, and Demo Admin profiles to have been created through Supabase Auth. It does not create auth users or passwords. It uses named profiles and fixed fixture IDs for repeatable sample records. See the repository-level `general.md` for demo-data handling; passwords and secrets are intentionally not stored in the repository.
 
-The last recorded production audit (19 October 2026) found that local migration files and remote migration history did not match. The local directory now has twenty-five files. Current remote history and whether the latest migration has been applied have not been checked. Before changing a linked project, inspect the remote schema and migration list, compare them with every local migration, and reconcile history only after confirming what has already been applied. Do not use a fresh-database reset against production.
+The last recorded production audit (19 October 2026) found that local migration files and remote migration history did not match. The local directory now has twenty-six files. Current remote history and whether the latest migrations have been applied have not been checked. Before changing a linked project, inspect the remote schema and migration list, compare them with every local migration, and reconcile history only after confirming what has already been applied. Do not use a fresh-database reset against production.
 
 ## Provision the first admin
 

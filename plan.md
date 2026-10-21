@@ -7,8 +7,8 @@
 | Area | Current source state | Readiness boundary |
 |---|---|---|
 | Public marketplace | Guest search, route map, public information pages, French/English/Arabic UI | Live results and road geometry depend on configured services. |
-| Shipper workspace | Shipment requests and recurring schedules, offer negotiation, booking confirmation, bookings, reviews, profile | One offer is confirmed per shipment; the shipper pays the carrier directly in cash. |
-| Carrier workspace | Fleet, availability, compatible load board, offers, documents, earnings, reviews, booking status | A booking assigns one truck to the shipment's full route. No native mobile app or live GPS tracking. |
+| Shipper workspace | Shipment requests at a calculated fixed recommended price, removal of open unbooked requests, carrier accept/decline responses, booking confirmation, bookings, reviews, profile | A request can be removed only before booking; confirmation locks it into the delivery workflow. The shipper pays the carrier directly in cash. |
+| Carrier workspace | Fleet, availability, compatible fixed-price requests, accept/decline responses, documents, earnings, reviews, booking status | A booking assigns one truck to the shipment's full route. No native mobile app or live GPS tracking. |
 | Admin workspace | Carrier and document review, operations, pricing controls, operational indicators | Admin role is assigned to a trusted account outside signup. |
 | Pricing | Deterministic cost estimates using TomTom truck routes, editable assumptions, diesel reference data, and mapped ADM tolls | Representative truck dimensions; no future-traffic forecast, learned pricing model, or calibrated carrier-specific costs. |
 | Booking/settlement | Offer acceptance confirms a booking; the shipper pays the carrier in cash and the carrier commission is tracked separately | Current local migrations retire the earlier online-payment schema and shared-route booking model. The old ChariPay route handlers have been removed locally; production state was not checked. |
@@ -16,17 +16,17 @@
 
 The implementation is a single Next.js 16.4.2 App Router application using React 19, TypeScript, Tailwind CSS 4, Leaflet, and Supabase. No separate FastAPI service, React Native app, Redis service, or PostGIS routing service is present. See web/README.md for local setup and server-side environment variables.
 
-The migration directory contains twenty-five ordered SQL files. The latest local migration retires shared-route fields and assigns accepted shipments to a dedicated truck. The last recorded production audit (19 October) found migration-history drift when ten local migrations existed. The remote schema and migration history have not been rechecked, and the latest local migration has not been confirmed as applied remotely. Reconcile both before any production migration.
+The migration directory contains twenty-six ordered SQL files. The latest local migrations retire shared-route fields, assign accepted shipments to a dedicated truck, allow removal of unbooked requests, and remove shipment/booking cancellation states and legacy demo rows. The last recorded production audit (19 October) found migration-history drift when ten local migrations existed. The remote schema and migration history have not been rechecked, and the latest local migrations have not been confirmed as applied remotely. Reconcile both before any production migration.
 
 ## Current workflow summary
 
-A shipper creates a request with an indicative price. Verified carriers with a compatible truck can offer against the full route. The shipper may accept an offer or counter it; accepting the offer confirms one booking immediately and closes competing offers. The shipper pays the agreed freight price directly to the carrier in cash. Siftli records the carrier's commission separately for manual settlement tracking. Carriers can update confirmed bookings to in-transit and delivered; participants can review after delivery.
+A shipper creates a request with the calculated recommended price, which is fixed for that request. The shipper can remove the request while it is still open and unbooked; this also removes its carrier responses. Verified carriers with a compatible truck can accept or decline it; acceptance confirms one booking immediately and closes competing responses. Booked shipments cannot be cancelled or removed in the app. The shipper pays the agreed freight price directly to the carrier in cash. Siftli records the carrier's commission separately for manual settlement tracking. Carriers can update confirmed bookings to in-transit and delivered; participants can review after delivery.
 
 The app does not create carrier trip plans or shared-route allocations. Each accepted shipment is assigned to one compatible truck for its complete route. Automatic return-load discovery and ranking are also future work. See web/docs/moteur-tarification.md for pricing details and web/docs/rapport-test-global.md for dated production observations versus code-level status.
 
 ## Next priorities
 
-1. Validate the request, offer negotiation, immediate booking confirmation, cancellation, commission tracking, and delivery workflow in a dedicated non-production environment.
+1. Validate open-request removal before booking, blocked removal after booking, fixed-price carrier acceptance/refusal, immediate booking confirmation, commission tracking, and delivery in a dedicated non-production environment.
 2. Run the full workflow, RLS, document storage, dedicated-truck availability, and review checks in a dedicated non-production environment.
 3. Reconcile Supabase migration history and verify deployment secrets and scheduled jobs before another remote schema change.
 4. Design and measure a backhaul matching policy before describing automatic return-load optimization as a product capability.
@@ -34,14 +34,14 @@ The app does not create carrier trip plans or shared-route allocations. Each acc
 
 ## Original product and architecture proposal
 
-The detailed blueprint below preserves the original product and technical proposal. Recommendations for a separate backend, mobile apps, providers, roadmap, and launch targets are planning material, not the as-built architecture or verified status. The implementation summary above is the source of truth for what exists in this repository.
+The detailed blueprint below preserves the original product and technical proposal. Any older negotiation-based pricing references are superseded: the current product uses a fixed calculated request price that carriers accept or decline. Recommendations for a separate backend, mobile apps, providers, roadmap, and launch targets are planning material, not the as-built architecture or verified status. The implementation summary above is the source of truth for what exists in this repository.
 
 ---
 ## Original technical blueprint
 PRODUCT BLUEPRINT • VERSION 1.0 • OCTOBER 2026
 Siftli is a digital freight marketplace connecting businesses that need to transport large quantities of goods with truck owners, logistics companies, and drivers.
 Its two main innovations are:
-1. Intelligent Pricing Engine: Calculates recommended freight prices using fuel costs, distance, traffic, truck specifications, and other operational variables, while allowing price negotiation.
+1. Intelligent Pricing Engine: Calculates recommended freight prices using fuel costs, distance, traffic, truck specifications, and other operational variables, with a fixed price that compatible carriers can accept or decline.
 2. Empty-Return Optimization: Matches trucks completing deliveries with new shipments along their return routes, allowing carriers to generate additional revenue and shippers to benefit from discounted transport.
 We'll design it for an initial launch in Morocco, with the architecture ready for expansion to other countries.
 1. Product structure
@@ -76,8 +76,8 @@ Feature	Description	Priority
 Registration	Company account and verification	MVP
 Shipment creation	Pickup, destination, cargo, tonnage, dates	MVP
 Recommended price	Automatic transport price calculation	MVP
-Find carriers	Compatible trucks and transport offers	MVP
-Negotiation	Accept, counteroffer, reject	MVP
+Find carriers	Compatible trucks and fixed-price requests	MVP
+Carrier decision	Accept or reject the fixed recommended price	MVP
 Booking	Confirm driver and truck	MVP
 Shipment status	Pickup, in transit, delivered	MVP
 Reviews	Rate carriers after delivery	V1.1
@@ -90,14 +90,14 @@ Registration	Driver or transport company onboarding	MVP
 Fleet management	Truck type, capacity, dimensions	MVP
 Availability	Specify where and when a truck is free	MVP
 Shipment discovery	Browse compatible requests	MVP
-Pricing	See estimated costs, make an offer	MVP
+Pricing	Review the fixed recommended price and accept or decline	MVP
 Empty return	Publish destination and return schedule	MVP
 Return opportunities	Receive backhaul suggestions	MVP
 Booking management	Confirm and update transportation jobs	MVP
 Navigation / GPS	Location updates and route guidance	V1.1
 Earnings dashboard	Revenue, trips, empty-distance reduction	V1.1
 Platform C — Admin dashboard
-The Siftli team must be able to approve transporters, inspect submitted documents, review shipments and offers, handle cancellations and disputes, adjust pricing parameters, manually arrange bookings, and monitor return-trip performance.
+The Siftli team must be able to approve transporters, inspect submitted documents, review shipments and offers, resolve booking disputes, adjust pricing parameters, manually arrange bookings, and monitor return-trip performance. Shippers remove only open, unbooked requests; confirmed bookings stay in the delivery workflow.
 This is essential for launching an operational marketplace rather than just a prototype.
 
 2. Complete technical stack
@@ -128,9 +128,9 @@ Google for Developers
 3. User journeys
 A. Standard transport booking
 1. Shipper creates a shipment: cargo specifications, pickup location, destination, schedule.
-2. Siftli Pricing Engine calculates a recommended price and a permitted negotiation range.
+2. Siftli Pricing Engine calculates the recommended fixed price for the shipment request.
 3. Matching Engine identifies eligible trucks that can carry the cargo.
-4. Carriers submit offers; shipper reviews and confirms one.
+4. The shipper publishes the request at that price; a compatible carrier accepts or declines it.
 5. Driver receives pickup details, transports the goods, and confirms delivery.
 6. Shipment is closed and the final accepted price is saved for future calibration.
 
@@ -155,7 +155,7 @@ Both parties receive a proposed discounted freight price.
 The return journey does not have to be the exact inverse of the outbound route. A shipment can be useful even when its destination is only partway along the carrier's intended return route.
 
 4. Innovation #1 — Intelligent Pricing Engine
-I recommend a hybrid pricing engine combining operational cost modeling, market information and negotiation.
+I recommend a transparent pricing engine combining operational cost modeling and market information. The calculated request price remains fixed; the carrier accepts or declines it.
 We should not begin with a black-box machine-learning model. Initially, Siftli will not possess enough real transport transactions to train a reliable one.
 4.1 Pricing formulation
 Define:
@@ -395,7 +395,7 @@ drivers	id, user_id, licence_reference, verification_status
 trucks	id, owner_id, registration, type, payload_kg, dimensions, status
 truck_drivers	truck_id, driver_id, assigned_from, assigned_until
 shipments	id, shipper_id, origin, destination, cargo, weight_kg, pickup_window, status
-offers	id, shipment_id, carrier_id, truck_id, proposed_price, status
+offers	id, shipment_id, carrier_id, truck_id, fixed_price, response_status
 bookings	id, shipment_id, accepted_offer_id, truck_id, driver_id, status
 return_plans	id, truck_id, source_booking_id, current_end_point, return_destination, availability_window
 matches	id, shipment_id, return_plan_id, score, incremental_cost, proposed_price
@@ -404,7 +404,7 @@ location_events	id, booking_id, position, recorded_at
 documents	id, owner_type, owner_id, file_reference, verification_status
 payments	id, booking_id, amount, currency, status
 audit_events	id, actor_id, action, subject_id, timestamp
-For production we should additionally store offer histories, cancellation reasons, pricing assumptions, document expiration dates, event timestamps, and payment reconciliation records.
+For production we should additionally store offer histories, pricing assumptions, document expiration dates, event timestamps, and payment reconciliation records. An open request removed before booking is deleted with its offers and events, so it does not create a stored cancellation record.
 Important: Each quotation must preserve a snapshot of its fuel price, cost parameters, route estimate and algorithm version. Otherwise, after changing fuel prices or pricing formulas, we won't be able to explain historical recommendations.
 7. REST API design
 Use /api/v1 and publish an OpenAPI specification directly from FastAPI.
@@ -418,8 +418,8 @@ Endpoint	Method	Purpose
 /shipments	GET	List/filter shipments
 /shipments/{id}	GET	Shipment detail
 /pricing/quotes	POST	Compute quote
-/shipments/{id}/offers	POST	Submit carrier offer
-/offers/{id}/respond	POST	Accept, reject, counter
+/shipments/{id}/offers	POST	Record carrier acceptance or refusal
+/offers/{id}/respond	POST	Accept or decline fixed price
 /bookings	GET	View confirmed jobs
 /bookings/{id}/events	POST	Update trip status
 /return-plans	POST	Declare return availability
@@ -536,7 +536,7 @@ For the MVP:
 - Enforce access control server-side for every shipment, vehicle, offer and document.
 - Store documents privately and encrypt sensitive information.
 - Require proof of pickup and delivery, such as photographs and signed acknowledgments.
-- Record audit logs of price negotiations, confirmations, status changes and disputes.
+- Record audit logs of fixed-price acceptances and refusals, confirmations, status changes and disputes.
 - Use transactional booking confirmation to prevent double assignment of a truck.
 - Keep hazardous, exceptional and oversized loads out of the first public launch until the specific requirements are supported.
 One more important issue: the marketplace must decide who contracts with the shipper, who is liable for loss or damage, and who issues invoices. Those decisions directly influence payments, taxes, insurance, and legal responsibilities.
@@ -559,7 +559,7 @@ Original proposal checklist; current repository status is summarized at the begi
 
 [x] Deterministic cost-based price estimates are present in source.
 
-[x] Carrier offers, shipper counters, and responses are present in source.
+[x] Fixed-price carrier acceptances/refusals and booking responses are present in source.
 
 [x] Booking states and carrier delivery updates are present in source.
 
@@ -605,7 +605,7 @@ Implement shippers, carriers, trucks, shipment creation, search and document ver
 Weeks 5–6
 
 Pricing Engine
-Develop cost formulas, map integrations, quote history, negotiation and unit tests.
+Develop cost formulas, map integrations, fixed-price response history, and validation for acceptance and refusal.
 
 
 
@@ -691,10 +691,10 @@ We should measure this alongside carrier incremental profit, shipper savings, bo
 14. Main risks and mitigation
 Risk	Proposed solution
 Insufficient trucks or shippers	Launch on concentrated freight corridors
-Pricing recommendations inaccurate	Cost-based baseline, editable coefficients, negotiation
+Pricing recommendations inaccurate	Fixed cost-based baseline, editable coefficients, and monitoring of acceptance rates
 Trucks receive unsuitable cargo	Mandatory capacity and safety filters
 Return jobs cause delays	Pickup windows and maximum-detour constraints
-Last-minute cancellations	Verification, policies, tracking cancellation reasons
+Confirmed booking disputes	Clear booking terms, participant support, and delivery evidence
 Carrier and shipper transact outside Siftli	Build value through reliability, documentation and return opportunities
 Legal, insurance or payment problems	Pre-launch legal review and verified operating procedures
 15. Technical decisions I recommend fixing now
@@ -715,7 +715,7 @@ PostgreSQL + PostGIS
 
 
 Pricing V1
-Transparent cost-based formula + negotiation
+Transparent calculated fixed price; carrier acceptance or refusal
 
 
 Return matching V1

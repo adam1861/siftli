@@ -9,7 +9,7 @@ export const accountRoleDetails: Record<
     organization: "Atlas Steel Trading",
     person: "Amine Berrada",
     initials: "AB",
-    summary: "Create shipments and review carrier offers.",
+    summary: "Create shipments at the calculated price and review carrier decisions.",
   },
   carrier: {
     label: "Carrier",

@@ -132,11 +132,11 @@ function PageHeading({ eyebrow, title, description, children }: { eyebrow: strin
   return <section className="welcome-row page-heading" data-language={language}><div><div className="eyebrow">{t(eyebrow)}</div><h1>{t(title)}</h1><p>{t(description)}</p></div>{children}</section>;
 }
 
-type CarrierLoad = { id: string; origin: string; destination: string; cargo: string; weight: string; pickup: string; range: string; truck: string };
+type CarrierLoad = { id: string; origin: string; destination: string; cargo: string; weight: string; pickup: string; recommendedPrice: string; truck: string };
 const carrierLoads: CarrierLoad[] = [
-  { id: "LOAD-5201", origin: "Casablanca", destination: "Marrakech", cargo: "Steel coils", weight: "18.5 t", pickup: "Today · 15:30", range: "3,500–4,250 MAD", truck: "20 t flatbed" },
-  { id: "LOAD-5196", origin: "Tangier", destination: "Casablanca", cargo: "Wood crates", weight: "14 t", pickup: "Tomorrow · 08:00", range: "4,100–4,700 MAD", truck: "Curtainsider" },
-  { id: "LOAD-5189", origin: "Rabat", destination: "Fès", cargo: "General cargo", weight: "8 t", pickup: "20 Oct · 10:00", range: "2,000–2,650 MAD", truck: "Any 10 t+ truck" },
+  { id: "LOAD-5201", origin: "Casablanca", destination: "Marrakech", cargo: "Steel coils", weight: "18.5 t", pickup: "Today · 15:30", recommendedPrice: "3,877 MAD", truck: "20 t flatbed" },
+  { id: "LOAD-5196", origin: "Tangier", destination: "Casablanca", cargo: "Wood crates", weight: "14 t", pickup: "Tomorrow · 08:00", recommendedPrice: "4,420 MAD", truck: "Curtainsider" },
+  { id: "LOAD-5189", origin: "Rabat", destination: "Fès", cargo: "General cargo", weight: "8 t", pickup: "20 Oct · 10:00", recommendedPrice: "2,325 MAD", truck: "Any 10 t+ truck" },
 ];
 
 type FleetVehicle = { id: string; name: string; type: string; city: string; status: "Available" | "On a job" };
@@ -146,18 +146,18 @@ const initialFleetVehicles: FleetVehicle[] = [
   { id: "truck-3", name: "Renault Trucks · 12 t", type: "Box truck", city: "Tangier", status: "On a job" },
 ];
 
-function CarrierLoadCards({ offersSent, available, onSendOffer }: { offersSent: string[]; available: boolean; onSendOffer: (id: string) => void }) {
+function CarrierLoadCards({ responses, available, onRespond }: { responses: Record<string, "Accepted" | "Declined">; available: boolean; onRespond: (id: string, accept: boolean) => void }) {
   const { language } = useLanguage();
   return (
     <div className="carrier-load-list" data-language={language}>
       {carrierLoads.map((load, index) => {
-        const sent = offersSent.includes(load.id);
+        const decision = responses[load.id];
         return (
           <article className="carrier-load-card" key={load.id}>
             <div className="load-card-top"><span className="load-id">{load.id}</span><span className={`load-match ${index === 0 ? "load-match-high" : ""}`}><BadgeCheck size={12} />{t(index === 0 ? "Strong match" : "Good match")}</span></div>
             <div className="load-route"><span className="load-origin-dot" /><strong>{t(load.origin)}</strong><span className="load-route-rule" /><MapPin size={13} /><strong>{t(load.destination)}</strong></div>
             <div className="load-details"><span>{t(load.cargo)} · {t(load.weight)}</span><span><Clock3 size={12} />{t(load.pickup)}</span><span><Truck size={12} />{t(load.truck)}</span></div>
-            <div className="load-card-bottom"><span className="load-range-label">{t("Indicative carrier range")}<strong>{t(load.range)}</strong></span><Button variant={sent || !available ? "secondary" : "primary"} disabled={sent || !available} onClick={() => onSendOffer(load.id)}>{sent ? <><Check size={14} />{t("Offer sent")}</> : available ? t("Send an offer") : t("Availability paused")}</Button></div>
+            <div className="load-card-bottom"><span className="load-range-label">{t("Fixed recommended price")}<strong>{t(load.recommendedPrice)}</strong></span>{decision ? <span className={`table-state ${decision === "Accepted" ? "state-success" : "state-neutral"}`}>{t(decision)}</span> : <div className="load-card-actions"><Button disabled={!available} onClick={() => onRespond(load.id, true)}>{t("Accept fixed price")}</Button><Button variant="secondary" disabled={!available} onClick={() => onRespond(load.id, false)}>{t("Decline")}</Button></div>}</div>
           </article>
         );
       })}
@@ -168,7 +168,7 @@ function CarrierLoadCards({ offersSent, available, onSendOffer }: { offersSent: 
 export function CarrierWorkspace({ onRoleChange, onBackToMarketplace }: { onRoleChange: (role: AccountRole) => void; onBackToMarketplace: () => void }) {
   const [activePage, setActivePage] = useState("overview");
   const [available, setAvailable] = useState(true);
-  const [offersSent, setOffersSent] = useState<string[]>([]);
+  const [responses, setResponses] = useState<Record<string, "Accepted" | "Declined">>({});
   const [fleetVehicles, setFleetVehicles] = useState(initialFleetVehicles);
   const [newVehicleName, setNewVehicleName] = useState("");
   const [newVehicleType, setNewVehicleType] = useState("Flatbed");
@@ -179,7 +179,7 @@ export function CarrierWorkspace({ onRoleChange, onBackToMarketplace }: { onRole
   const [contactName, setContactName] = useState("Youssef El Amrani");
   const [contactEmail, setContactEmail] = useState("youssef@beldimove.ma");
   const availableVehicles = fleetVehicles.filter((vehicle) => vehicle.status === "Available").length;
-  const sendOffer = (loadId: string) => setOffersSent((current) => current.includes(loadId) ? current : [...current, loadId]);
+  const respondToLoad = (loadId: string, accept: boolean) => setResponses((current) => ({ ...current, [loadId]: accept ? "Accepted" : "Declined" }));
 
   function addVehicle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -206,7 +206,7 @@ export function CarrierWorkspace({ onRoleChange, onBackToMarketplace }: { onRole
       navItems={[
         { label: "Overview", id: "overview", icon: LayoutDashboard },
         { label: "Loads", id: "loads", icon: Package, count: String(carrierLoads.length) },
-        { label: "My offers", id: "offers", icon: FileText, count: String(offersSent.length) },
+        { label: "My responses", id: "offers", icon: FileText, count: String(Object.keys(responses).length) },
         { label: "Fleet & availability", id: "fleet", icon: Truck },
         { label: "Earnings", id: "earnings", icon: Wallet },
       ]}
@@ -221,15 +221,15 @@ export function CarrierWorkspace({ onRoleChange, onBackToMarketplace }: { onRole
       <section className="metrics-grid" aria-label={t("Carrier summary")}>
         <Metric label="Fleet vehicles" value={String(fleetVehicles.length)} note={available ? `${availableVehicles} ${t("available today")}` : t("Availability paused")} icon={Truck} color="teal" />
         <Metric label="Loads that fit" value="3" note="Based on your fleet" icon={Package} color="amber" />
-        <Metric label="Offers awaiting reply" value={String(offersSent.length)} note={offersSent.length === 0 ? "No offers sent yet" : "Waiting on shipper replies"} icon={FileText} color="lilac" />
+        <Metric label="Requests answered" value={String(Object.keys(responses).length)} note="Accept or decline the fixed price" icon={FileText} color="lilac" />
         <Metric label="This month" value="24,600 MAD" note="Indicative earnings" icon={Wallet} color="green" />
       </section>
 
       <div className="dashboard-columns carrier-columns">
         <section className="panel loads-panel" id="loads" aria-labelledby="loads-title">
           <div className="panel-heading"><div><h2 id="loads-title">{t("Loads on your routes")}</h2><p>{t("Potential jobs matched to your truck types and availability.")}</p></div><button className="panel-link panel-link-button" onClick={() => setActivePage("loads")}>{t("Browse loads")} <ArrowRight size={14} /></button></div>
-          <CarrierLoadCards offersSent={offersSent} available={available} onSendOffer={sendOffer} />
-          <div className="carrier-demo-note"><CircleHelp size={14} />{t("Sending an offer here only changes this demo screen.")}</div>
+          <CarrierLoadCards responses={responses} available={available} onRespond={respondToLoad} />
+          <div className="carrier-demo-note"><CircleHelp size={14} />{t("Each request has one calculated price. Accept it or decline it; the price cannot be changed.")}</div>
         </section>
 
         <div className="right-column">
@@ -249,19 +249,19 @@ export function CarrierWorkspace({ onRoleChange, onBackToMarketplace }: { onRole
       </>}
 
       {activePage === "loads" && <>
-        <DemoBanner text="Example loads and indicative carrier prices" />
-        <PageHeading eyebrow="LOAD BOARD" title="Loads on your routes" description="Review suitable jobs and send an offer to the shipper.">
+        <DemoBanner text="Example loads and calculated fixed prices" />
+        <PageHeading eyebrow="LOAD BOARD" title="Loads on your routes" description="Review suitable requests and accept or decline the calculated fixed price.">
           <Button className={available ? "availability-button" : "availability-button availability-button-off"} onClick={() => setAvailable((value) => !value)}><span className="availability-dot" />{available ? t("Available for loads") : t("Set as available")}</Button>
         </PageHeading>
         {!available && <div className="inline-info-banner"><CircleHelp size={15} />{t("Your availability is paused. Turn it back on to appear in future matches.")}</div>}
-        <section className="panel loads-panel page-panel"><div className="panel-heading"><div><h2>{t("Matched loads")}</h2><p>{t("Matches consider truck type, capacity and route direction.")}</p></div><span className="count-badge">{carrierLoads.length}  {t("open")}</span></div><CarrierLoadCards offersSent={offersSent} available={available} onSendOffer={sendOffer} /><div className="carrier-demo-note"><CircleHelp size={14} />{t("Sending an offer only changes this demo screen.")}</div></section>
+        <section className="panel loads-panel page-panel"><div className="panel-heading"><div><h2>{t("Matched loads")}</h2><p>{t("Matches consider truck type, capacity and route direction.")}</p></div><span className="count-badge">{carrierLoads.length}  {t("open")}</span></div><CarrierLoadCards responses={responses} available={available} onRespond={respondToLoad} /><div className="carrier-demo-note"><CircleHelp size={14} />{t("Each request has one calculated price. Accept it or decline it; the price cannot be changed.")}</div></section>
       </>}
 
       {activePage === "offers" && <>
-        <DemoBanner text="Offers are held in this browser session only" />
-        <PageHeading eyebrow="CARRIER WORKSPACE" title="My offers" description="Track offers you’ve sent and see what needs a follow-up."><Button onClick={() => setActivePage("loads")}>{t("Find more loads")} <ArrowRight size={15} /></Button></PageHeading>
-        <section className="panel page-panel"><div className="panel-heading"><div><h2>{t("Sent offers")}</h2><p>{t(offersSent.length === 1 ? "{count} offer" : "{count} offers", { count: offersSent.length })}  {t("in this demo session.")}</p></div></div>
-          {offersSent.length === 0 ? <div className="page-empty"><span className="empty-icon"><FileText size={19} /></span><strong>{t("No offers sent yet")}</strong><p>{t("Browse matched loads and send your first offer.")}</p><Button onClick={() => setActivePage("loads")}>{t("Browse loads")} <ArrowRight size={14} /></Button></div> : <div className="responsive-table-wrap"><table className="page-table"><thead><tr><th>{t("LOAD")}</th><th>{t("ROUTE")}</th><th>{t("INDICATIVE RANGE")}</th><th>{t("STATUS")}</th><th></th></tr></thead><tbody>{offersSent.map((id) => { const load = carrierLoads.find((item) => item.id === id); if (!load) return null; return <tr key={id}><td><strong>{id}</strong><small>{load.cargo} · {t(load.weight)}</small></td><td>{t(load.origin)} <ArrowRight size={12} /> {t(load.destination)}</td><td>{load.range}</td><td><span className="table-state state-pending">{t("Awaiting shipper")}</span></td><td><button className="text-action text-action-danger" onClick={() => setOffersSent((current) => current.filter((offerId) => offerId !== id))}>{t("Withdraw offer")}</button></td></tr>; })}</tbody></table></div>}
+        <DemoBanner text="Carrier decisions are held in this browser session only" />
+        <PageHeading eyebrow="CARRIER WORKSPACE" title="My responses" description="Review the fixed-price requests you have accepted or declined."><Button onClick={() => setActivePage("loads")}>{t("Find more loads")} <ArrowRight size={15} /></Button></PageHeading>
+        <section className="panel page-panel"><div className="panel-heading"><div><h2>{t("Shipment decisions")}</h2><p>{t(Object.keys(responses).length === 1 ? "{count} response" : "{count} responses", { count: Object.keys(responses).length })} {t("in this demo session.")}</p></div></div>
+          {Object.keys(responses).length === 0 ? <div className="page-empty"><span className="empty-icon"><FileText size={19} /></span><strong>{t("No responses yet")}</strong><p>{t("Browse matching requests and accept the fixed price or decline it.")}</p><Button onClick={() => setActivePage("loads")}>{t("Browse loads")} <ArrowRight size={14} /></Button></div> : <div className="responsive-table-wrap"><table className="page-table"><thead><tr><th>{t("LOAD")}</th><th>{t("ROUTE")}</th><th>{t("Fixed recommended price")}</th><th>{t("STATUS")}</th></tr></thead><tbody>{Object.entries(responses).map(([id, decision]) => { const load = carrierLoads.find((item) => item.id === id); if (!load) return null; return <tr key={id}><td><strong>{id}</strong><small>{load.cargo} · {t(load.weight)}</small></td><td>{t(load.origin)} <ArrowRight size={12} /> {t(load.destination)}</td><td>{t(load.recommendedPrice)}</td><td><span className={`table-state ${decision === "Accepted" ? "state-success" : "state-neutral"}`}>{t(decision)}</span></td></tr>; })}</tbody></table></div>}
         </section>
       </>}
 
@@ -305,18 +305,18 @@ const initialOperationsShipments: OperationsShipment[] = [
   { id: "SFT-2031", origin: "Rabat", destination: "Fès", cargo: "Furniture", weight: 4.8, carrier: "Unassigned", status: "Needs review" },
 ];
 
-type ManagedOffer = { id: string; shipment: string; carrier: string; route: string; price: number; status: "Pending" | "Booked" | "Declined" };
+type ManagedOffer = { id: string; shipment: string; carrier: string; route: string; price: number; status: "Pending" | "Accepted" | "Declined" };
 const initialManagedOffers: ManagedOffer[] = [
-  { id: "OFF-731", shipment: "SFT-2048", carrier: "Beldi Move", route: "Casablanca → Marrakech", price: 3850, status: "Pending" },
-  { id: "OFF-730", shipment: "SFT-2048", carrier: "Atlas Transport", route: "Casablanca → Marrakech", price: 4120, status: "Pending" },
-  { id: "OFF-729", shipment: "SFT-2045", carrier: "Atlas Transport", route: "Tangier → Rabat", price: 3100, status: "Booked" },
+  { id: "OFF-731", shipment: "SFT-2048", carrier: "Beldi Move", route: "Casablanca → Marrakech", price: 3877, status: "Pending" },
+  { id: "OFF-730", shipment: "SFT-2048", carrier: "Atlas Transport", route: "Casablanca → Marrakech", price: 3877, status: "Pending" },
+  { id: "OFF-729", shipment: "SFT-2045", carrier: "Atlas Transport", route: "Tangier → Rabat", price: 3100, status: "Accepted" },
 ];
 
 export function AdminWorkspace({ onRoleChange, onBackToMarketplace }: { onRoleChange: (role: AccountRole) => void; onBackToMarketplace: () => void }) {
   const [activePage, setActivePage] = useState("overview");
   const [reviewStatuses, setReviewStatuses] = useState<Record<string, "Approved" | "Info requested" | "Reviewed">>({});
   const [operationsShipments, setOperationsShipments] = useState(initialOperationsShipments);
-  const [managedOffers, setManagedOffers] = useState(initialManagedOffers);
+  const managedOffers = initialManagedOffers;
   const [pricing, setPricing] = useState({ fuel: "4.2", driver: "850", tolls: "350", fee: "8" });
   const [pricingSaved, setPricingSaved] = useState(false);
   const [adminEmail, setAdminEmail] = useState("ops@siftli.ma");
@@ -337,7 +337,7 @@ export function AdminWorkspace({ onRoleChange, onBackToMarketplace }: { onRoleCh
         { label: "Overview", id: "overview", icon: LayoutDashboard },
         { label: "Carrier verification", id: "verification", icon: ShieldCheck, count: String(reviewCount) },
         { label: "Shipments", id: "shipments", icon: Package, count: String(operationsShipments.length) },
-        { label: "Offers & bookings", id: "offers", icon: FileText, count: String(pendingOfferCount) },
+        { label: "Carrier responses", id: "offers", icon: FileText, count: String(pendingOfferCount) },
         { label: "Pricing settings", id: "pricing", icon: Wallet },
       ]}
     >
@@ -351,7 +351,7 @@ export function AdminWorkspace({ onRoleChange, onBackToMarketplace }: { onRoleCh
       <section className="metrics-grid" aria-label={t("Marketplace operations summary")}>
         <Metric label="Open shipments" value={String(openShipmentCount)} note="In this demo queue" icon={Package} color="teal" />
         <Metric label="Carrier checks" value={String(reviewCount)} note="Need operations review" icon={ShieldCheck} color="amber" />
-        <Metric label="Offers to coordinate" value={String(pendingOfferCount)} note="Awaiting a decision" icon={FileText} color="lilac" />
+        <Metric label="Carrier decisions pending" value={String(pendingOfferCount)} note="Awaiting carrier responses" icon={FileText} color="lilac" />
         <Metric label="Exceptions" value="1" note="Pickup window needs review" icon={Activity} color="green" />
       </section>
 
@@ -398,9 +398,9 @@ export function AdminWorkspace({ onRoleChange, onBackToMarketplace }: { onRoleCh
       </>}
 
       {activePage === "offers" && <>
-        <DemoBanner text="Offer and booking decisions only affect this demo session" />
-        <PageHeading eyebrow="OPERATIONS" title="Offers & bookings" description="Coordinate carrier offers and turn accepted bids into bookings." />
-        <section className="panel page-panel"><div className="panel-heading"><div><h2>{t("Marketplace offers")}</h2><p>{pendingOfferCount}  {t("waiting for an operations decision.")}</p></div></div><div className="responsive-table-wrap"><table className="page-table"><thead><tr><th>{t("OFFER")}</th><th>{t("SHIPMENT")}</th><th>{t("CARRIER")}</th><th>{t("PRICE")}</th><th>{t("STATUS")}</th><th>{t("ACTION")}</th></tr></thead><tbody>{managedOffers.map((offer) => <tr key={offer.id}><td><strong>{offer.id}</strong><small>{t(offer.route)}</small></td><td>{offer.shipment}</td><td>{offer.carrier}</td><td>{offer.price.toLocaleString(currentLocale())}  {t("MAD")}</td><td><span className={`table-state ${offer.status === "Booked" ? "state-success" : offer.status === "Declined" ? "state-neutral" : "state-pending"}`}>{t(offer.status)}</span></td><td>{offer.status === "Pending" ? <span className="action-pair"><button className="text-action" onClick={() => { setManagedOffers((current) => current.map((item) => item.shipment === offer.shipment && item.status === "Pending" ? { ...item, status: item.id === offer.id ? "Booked" : "Declined" } : item)); setOperationsShipments((current) => current.map((item) => item.id === offer.shipment ? { ...item, carrier: offer.carrier, status: "Booked" } : item)); }}>{t("Book")}</button><button className="text-action text-action-danger" onClick={() => setManagedOffers((current) => current.map((item) => item.id === offer.id ? { ...item, status: "Declined" } : item))}>{t("Decline")}</button></span> : "—"}</td></tr>)}</tbody></table></div></section>
+        <DemoBanner text="Carrier decisions at the calculated fixed price" />
+        <PageHeading eyebrow="OPERATIONS" title="Carrier responses" description="Carriers accept or decline the calculated fixed price. Acceptance confirms the booking." />
+        <section className="panel page-panel"><div className="panel-heading"><div><h2>{t("Shipment decisions")}</h2><p>{pendingOfferCount}  {t("awaiting carrier decisions")}</p></div></div><div className="responsive-table-wrap"><table className="page-table"><thead><tr><th>{t("SHIPMENT")}</th><th>{t("CARRIER")}</th><th>{t("Fixed recommended price")}</th><th>{t("STATUS")}</th></tr></thead><tbody>{managedOffers.map((offer) => <tr key={offer.id}><td><strong>{offer.shipment}</strong><small>{t(offer.route)}</small></td><td>{offer.carrier}</td><td>{offer.price.toLocaleString(currentLocale())} {t("MAD")}</td><td><span className={`table-state ${offer.status === "Accepted" ? "state-success" : offer.status === "Declined" ? "state-neutral" : "state-pending"}`}>{t(offer.status)}</span></td></tr>)}</tbody></table></div></section>
       </>}
 
       {activePage === "pricing" && <>

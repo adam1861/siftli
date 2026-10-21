@@ -6,13 +6,15 @@ Siftli is a Morocco-focused freight marketplace. This repository contains the cu
 
 The web application in `web/` provides public marketplace pages and shipper, carrier, and admin workspaces:
 
-- Shippers create transport requests, compare and negotiate carrier offers, confirm one offer for a shipment, follow its booking, and review a participant after delivery.
-- Carriers manage trucks and availability, offer on compatible shipments, manage required documents, and update booking delivery status.
+- Shippers create transport requests at a calculated fixed recommended price, remove their open request before a booking is confirmed, follow bookings, and review a participant after delivery. Compatible carriers accept or decline the fixed price.
+- Carriers manage trucks and availability, accept or decline compatible fixed-price requests, manage required documents, and update booking delivery status.
 - Admins review carriers and documents, monitor operations, and update pricing assumptions and commission records.
 
-Each booking uses one truck for the full shipment route. There is no shared-load or multi-stop route option. Accepting an offer confirms the booking immediately and closes competing offers. The shipper pays the carrier directly in cash; the carrier owes Siftli a separately tracked commission.
+Each booking uses one truck for the full shipment route. There is no shared-load or multi-stop route option. When a carrier accepts the fixed recommended price, the booking is confirmed immediately and competing responses are closed. The shipper pays the carrier directly in cash; the carrier owes Siftli a separately tracked commission.
 
-Pricing combines a truck-route estimate, editable cost assumptions, diesel reference data, and ADM toll data. Estimates are indicative, and an offer from the carrier sets the accepted freight price. Automatic return-load matching and live GPS tracking are not implemented.
+An unbooked request can be removed by its shipper, which deletes the request and its carrier responses. Once a carrier confirms the booking, the shipper cannot remove it; shipment and booking statuses have no cancellation state.
+
+Pricing combines a truck-route estimate, editable cost assumptions, diesel reference data, and ADM toll data. The recommended amount is saved on each request as a fixed price; carriers may accept or decline it, with no price negotiation. Automatic return-load matching and live GPS tracking are not implemented.
 
 ## Run locally
 

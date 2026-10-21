@@ -21,7 +21,6 @@ declare
   v_s5 uuid := 'd1000000-0000-4000-8000-000000000005';
   v_s6 uuid := 'd1000000-0000-4000-8000-000000000006';
   v_s7 uuid := 'd1000000-0000-4000-8000-000000000007';
-  v_s8 uuid := 'd1000000-0000-4000-8000-000000000008';
   v_s9 uuid := 'd1000000-0000-4000-8000-000000000009';
   v_s10 uuid := 'd1000000-0000-4000-8000-000000000010';
 begin
@@ -52,6 +51,10 @@ begin
   if v_shipper is null or v_carrier is null or v_admin is null then
     raise exception 'Seed requires the Demo Shipper, Demo Carrier and Demo Admin accounts created in Supabase Auth.';
   end if;
+
+  -- Remove the former demo booking fixture; it is no longer part of this workflow.
+  delete from public.bookings where id = 'd3000000-0000-4000-8000-000000000004';
+  delete from public.shipments where id = 'd1000000-0000-4000-8000-000000000008';
 
   -- Make this demo fleet searchable. Only the named demo carrier is affected.
   update public.profiles
@@ -94,7 +97,6 @@ begin
     (v_s5, v_shipper, 'Casablanca', 'Rabat', 33.5731, -7.5898, 'Steel & metal', current_date + 1, 20.00, 'Container truck', v_truck_flatbed::text, 'Atlas Transport Demo', 'Volvo FH 460 · T-101', 3650, 'accepted', v_carrier, v_truck_flatbed, 87, now() - interval '2 days', now()),
     (v_s6, v_shipper, 'Marrakech', 'Tangier', 31.6295, -7.9811, 'General cargo', current_date - 1, 10.00, 'Curtainsider', v_truck_marrakech::text, 'Atlas Transport Demo', 'Renault Trucks T · T-505', 6220, 'in_transit', v_carrier, v_truck_marrakech, 580, now() - interval '4 days', now()),
     (v_s7, v_shipper, 'Rabat', 'Fes', 34.0209, -6.8416, 'Wood & furniture', current_date - 7, 4.00, 'Tanker truck', v_truck_rabat::text, 'Atlas Transport Demo', 'MAN TGL · T-606', 3140, 'delivered', v_carrier, v_truck_rabat, 207, now() - interval '10 days', now()),
-    (v_s8, v_shipper, 'Casablanca', 'Fes', 33.5731, -7.5898, 'Construction materials', current_date - 10, 16.00, 'Container truck', v_truck_flatbed::text, 'Atlas Transport Demo', 'Volvo FH 460 · T-101', 4780, 'cancelled', v_carrier, v_truck_flatbed, 289, now() - interval '12 days', now()),
     (v_s9, v_shipper, 'Casablanca', 'Marrakech', 33.5731, -7.5898, 'General cargo', current_date + 6, 7.00, 'Container truck', null, null, null, 3460, 'requested', null, null, 243, now() - interval '30 minutes', now()),
     (v_s10, v_shipper, 'Fes', 'Meknes', 34.0181, -5.0078, 'General cargo', current_date + 7, 3.50, 'Tanker truck', null, null, null, 1840, 'requested', null, null, 65, now() - interval '20 minutes', now())
   on conflict (id) do update set
@@ -120,21 +122,18 @@ begin
 
   insert into public.carrier_offers (
     id, shipment_id, carrier_id, truck_id, offered_price_mad,
-    counter_price_mad, note, status, created_at, updated_at
+    note, status, created_at, updated_at
   ) values
-    ('d2000000-0000-4000-8000-000000000001', v_s2, v_carrier, v_truck_curtainsider, 3810, null, 'Demo quote · delivery window confirmed.', 'pending', now() - interval '90 minutes', now()),
-    ('d2000000-0000-4000-8000-000000000002', v_s5, v_carrier, v_truck_flatbed, 3650, null, 'Demo accepted offer.', 'accepted', now() - interval '2 days', now()),
-    ('d2000000-0000-4000-8000-000000000003', v_s6, v_carrier, v_truck_marrakech, 6220, null, 'Demo trip currently in transit.', 'accepted', now() - interval '4 days', now()),
-    ('d2000000-0000-4000-8000-000000000004', v_s7, v_carrier, v_truck_rabat, 3140, null, 'Demo completed delivery.', 'accepted', now() - interval '10 days', now()),
-    ('d2000000-0000-4000-8000-000000000005', v_s8, v_carrier, v_truck_flatbed, 4780, null, 'Demo booking later cancelled.', 'accepted', now() - interval '12 days', now()),
-    ('d2000000-0000-4000-8000-000000000006', v_s9, v_carrier, v_truck_flatbed, 3460, 3290, 'Demo counter-offer awaiting the carrier response.', 'countered', now() - interval '20 minutes', now()),
-    ('d2000000-0000-4000-8000-000000000007', v_s10, v_carrier, v_truck_box, 1840, null, 'Demo declined offer.', 'declined', now() - interval '15 minutes', now())
+    ('d2000000-0000-4000-8000-000000000001', v_s2, v_carrier, v_truck_curtainsider, 3920, 'Demo carrier declined the fixed recommended price.', 'declined', now() - interval '90 minutes', now()),
+    ('d2000000-0000-4000-8000-000000000002', v_s5, v_carrier, v_truck_flatbed, 3650, 'Demo accepted offer.', 'accepted', now() - interval '2 days', now()),
+    ('d2000000-0000-4000-8000-000000000003', v_s6, v_carrier, v_truck_marrakech, 6220, 'Demo trip currently in transit.', 'accepted', now() - interval '4 days', now()),
+    ('d2000000-0000-4000-8000-000000000004', v_s7, v_carrier, v_truck_rabat, 3140, 'Demo completed delivery.', 'accepted', now() - interval '10 days', now()),
+    ('d2000000-0000-4000-8000-000000000007', v_s10, v_carrier, v_truck_box, 1840, 'Demo declined offer.', 'declined', now() - interval '15 minutes', now())
   on conflict (id) do update set
     shipment_id = excluded.shipment_id,
     carrier_id = excluded.carrier_id,
     truck_id = excluded.truck_id,
     offered_price_mad = excluded.offered_price_mad,
-    counter_price_mad = excluded.counter_price_mad,
     note = excluded.note,
     status = excluded.status,
     created_at = excluded.created_at,
@@ -146,8 +145,7 @@ begin
   ) values
     ('d3000000-0000-4000-8000-000000000001', v_s5, 'd2000000-0000-4000-8000-000000000002', v_shipper, v_carrier, v_truck_flatbed, 3650, 'confirmed', now() - interval '2 days', now()),
     ('d3000000-0000-4000-8000-000000000002', v_s6, 'd2000000-0000-4000-8000-000000000003', v_shipper, v_carrier, v_truck_marrakech, 6220, 'in_transit', now() - interval '4 days', now()),
-    ('d3000000-0000-4000-8000-000000000003', v_s7, 'd2000000-0000-4000-8000-000000000004', v_shipper, v_carrier, v_truck_rabat, 3140, 'delivered', now() - interval '10 days', now()),
-    ('d3000000-0000-4000-8000-000000000004', v_s8, 'd2000000-0000-4000-8000-000000000005', v_shipper, v_carrier, v_truck_flatbed, 4780, 'cancelled', now() - interval '12 days', now())
+    ('d3000000-0000-4000-8000-000000000003', v_s7, 'd2000000-0000-4000-8000-000000000004', v_shipper, v_carrier, v_truck_rabat, 3140, 'delivered', now() - interval '10 days', now())
   on conflict (id) do update set
     shipment_id = excluded.shipment_id,
     offer_id = excluded.offer_id,
@@ -211,10 +209,7 @@ begin
     (990000007, v_s7, 'd3000000-0000-4000-8000-000000000003', v_shipper, 'booking_confirmed', 'Demo offer accepted.', now() - interval '10 days'),
     (990000008, v_s7, 'd3000000-0000-4000-8000-000000000003', v_carrier, 'in_transit', 'Demo carrier started the trip.', now() - interval '8 days'),
     (990000009, v_s7, 'd3000000-0000-4000-8000-000000000003', v_carrier, 'delivered', 'Demo delivery completed.', now() - interval '7 days'),
-    (990000010, v_s8, 'd3000000-0000-4000-8000-000000000004', v_shipper, 'booking_confirmed', 'Demo offer accepted.', now() - interval '12 days'),
-    (990000011, v_s8, 'd3000000-0000-4000-8000-000000000004', v_admin, 'cancelled', 'Demo booking cancelled.', now() - interval '11 days'),
     (990000012, v_s9, null, v_shipper, 'request_submitted', 'Demo shipment request created.', now() - interval '30 minutes'),
-    (990000013, v_s9, null, v_carrier, 'counter_offer_sent', 'Demo counter-offer awaiting response.', now() - interval '20 minutes'),
     (990000014, v_s10, null, v_shipper, 'request_submitted', 'Demo shipment request created.', now() - interval '20 minutes'),
     (990000015, v_s10, null, v_carrier, 'offer_declined', 'Demo carrier offer declined.', now() - interval '15 minutes')
   on conflict (id) do update set
@@ -378,7 +373,7 @@ begin
       v_pickup_date := current_date - (i % 25 + 8);
       v_created_at := now() - ((i % 35 + 14) * interval '1 day');
     else
-      v_shipment_status := 'cancelled';
+      v_shipment_status := 'delivered';
       v_pickup_date := current_date - (i % 20 + 3);
       v_created_at := now() - ((i % 30 + 10) * interval '1 day');
     end if;
@@ -463,11 +458,7 @@ begin
       updated_at = excluded.updated_at;
 
     if i <= 24 or i > 30 then
-      if i <= 8 then
-        v_offer_status := 'pending';
-      elsif i <= 16 then
-        v_offer_status := 'countered';
-      elsif i <= 24 then
+      if i <= 24 then
         v_offer_status := 'declined';
       else
         v_offer_status := 'accepted';
@@ -476,14 +467,13 @@ begin
       v_offer_price := 1800 + (v_distance * 7) + round(v_weight * 18)::integer;
       insert into public.carrier_offers (
         id, shipment_id, carrier_id, truck_id, offered_price_mad,
-        counter_price_mad, note, status, created_at, updated_at
+        note, status, created_at, updated_at
       ) values (
         v_offer_id,
         v_shipment_id,
         v_carrier,
         v_truck_id,
         v_offer_price,
-        case when v_offer_status = 'countered' then round(v_offer_price * 0.97)::integer else null end,
         'Siftli demo offer for carrier workflow testing.',
         v_offer_status,
         v_created_at + interval '30 minutes',
@@ -494,7 +484,6 @@ begin
         carrier_id = excluded.carrier_id,
         truck_id = excluded.truck_id,
         offered_price_mad = excluded.offered_price_mad,
-        counter_price_mad = excluded.counter_price_mad,
         note = excluded.note,
         status = excluded.status,
         created_at = excluded.created_at,
@@ -505,7 +494,7 @@ begin
           when 'accepted' then 'confirmed'
           when 'in_transit' then 'in_transit'
           when 'delivered' then 'delivered'
-          else 'cancelled'
+          else 'delivered'
         end;
         insert into public.bookings (
           id, shipment_id, offer_id, shipper_id, carrier_id, truck_id,

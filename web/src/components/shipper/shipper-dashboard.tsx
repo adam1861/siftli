@@ -105,12 +105,14 @@ const statusStyle: Record<ShipmentStatus, string> = {
   "Quote pending": "status-matching",
 };
 
-type ShipperOffer = { id: string; carrier: string; initials: string; price: number; equipment: string; rating: string; shipmentId: string };
+type ShipperOffer = { id: string; carrier: string; initials: string; equipment: string; rating: string; shipmentId: string };
 const initialCarrierOffers: ShipperOffer[] = [
-  { id: "OFF-731", carrier: "Beldi Move", initials: "BM", price: 3850, equipment: "Flatbed · 20 t", rating: "4.8", shipmentId: "SFT-2048" },
-  { id: "OFF-730", carrier: "Atlas Transport", initials: "AT", price: 4120, equipment: "Flatbed · 22 t", rating: "4.6", shipmentId: "SFT-2048" },
-  { id: "OFF-729", carrier: "Nord Route", initials: "NR", price: 4300, equipment: "Flatbed · 20 t", rating: "4.5", shipmentId: "SFT-2048" },
+  { id: "OFF-731", carrier: "Beldi Move", initials: "BM", equipment: "Flatbed · 20 t", rating: "4.8", shipmentId: "SFT-2048" },
+  { id: "OFF-730", carrier: "Atlas Transport", initials: "AT", equipment: "Flatbed · 22 t", rating: "4.6", shipmentId: "SFT-2048" },
+  { id: "OFF-729", carrier: "Nord Route", initials: "NR", equipment: "Flatbed · 20 t", rating: "4.5", shipmentId: "SFT-2048" },
 ];
+
+const demoResponseStatuses: Record<string, string> = { "OFF-731": "Accepted", "OFF-730": "Declined", "OFF-729": "Pending" };
 
 function Brand({ onGoHome }: { onGoHome: () => void }) {
   const { language } = useLanguage();
@@ -140,11 +142,7 @@ export function ShipperDashboard({ onRoleChange, onBackToMarketplace }: { onRole
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [formError, setFormError] = useState("");
-  const [offerStatuses, setOfferStatuses] = useState<Partial<Record<string, "Accepted" | "Declined" | "Counter sent" | "Not selected">>>({});
-  const [counterOfferId, setCounterOfferId] = useState<string | null>(null);
-  const [counterOfferAmount, setCounterOfferAmount] = useState("");
-  const [counterOfferPrices, setCounterOfferPrices] = useState<Record<string, number>>({});
-  const [companyName, setCompanyName] = useState("Atlas Steel Trading");
+    const [companyName, setCompanyName] = useState("Atlas Steel Trading");
   const [contactName, setContactName] = useState("Amine Berrada");
   const [contactEmail, setContactEmail] = useState("amine@atlassteel.ma");
   const [companyPhone, setCompanyPhone] = useState("+212 5 22 00 00 00");
@@ -177,7 +175,7 @@ export function ShipperDashboard({ onRoleChange, onBackToMarketplace }: { onRole
   }, [query, shipments, statusFilter]);
   const activeShipments = shipments.filter((shipment) => shipment.status !== "Delivered");
   const activeRouteCount = new Set(activeShipments.map((shipment) => `${t(shipment.origin)}→${t(shipment.destination)}`)).size;
-  const pendingOffers = initialCarrierOffers.filter((offer) => !offerStatuses[offer.id]);
+  const pendingOffers = initialCarrierOffers.filter((offer) => demoResponseStatuses[offer.id] === "Pending");
   const selectedShipment = shipments.find((shipment) => shipment.id === selectedShipmentId);
   const distance = Math.max(1, Number(priceDistance) || 1);
   const loadWeight = Math.max(0.1, Number(priceWeight) || 0.1);
@@ -186,18 +184,6 @@ export function ShipperDashboard({ onRoleChange, onBackToMarketplace }: { onRole
   const estimatedLow = Math.max(0, costEstimate - returnSaving);
   const estimatedHigh = Math.round(estimatedLow * 1.2);
 
-  function decideOffer(offer: ShipperOffer, decision: "Accepted" | "Declined") {
-    setOfferStatuses((current) => {
-      const next = { ...current, [offer.id]: decision };
-      if (decision === "Accepted") {
-        initialCarrierOffers.filter((item) => item.shipmentId === offer.shipmentId && item.id !== offer.id && !current[item.id]).forEach((item) => { next[item.id] = "Not selected"; });
-      }
-      return next;
-    });
-    if (decision === "Accepted") {
-      setShipments((current) => current.map((shipment) => shipment.id === offer.shipmentId ? { ...shipment, status: "Booked", price: `${offer.price.toLocaleString(currentLocale())} MAD` } : shipment));
-    }
-  }
 
   function openShipmentDialog() {
     setFormError("");
@@ -322,9 +308,9 @@ export function ShipperDashboard({ onRoleChange, onBackToMarketplace }: { onRole
               <div className="metric-caption">{t("Across")} {activeRouteCount}  {t("open")} {t(activeRouteCount === 1 ? "route" : "routes")}</div>
             </article>
             <article className="metric-card">
-              <div className="metric-top"><span>{t("Offers to review")}</span><span className="metric-icon metric-icon-amber"><FileText size={17} /></span></div>
+              <div className="metric-top"><span>{t("Carrier responses")}</span><span className="metric-icon metric-icon-amber"><FileText size={17} /></span></div>
               <div className="metric-value">{pendingOffers.length}<span className="metric-trend metric-trend-amber">{pendingOffers.length ? t("Needs your attention") : t("All offers reviewed")}</span></div>
-              <button className="metric-link metric-link-button" onClick={() => setActivePage("offers")}>{t("Review offers")} <ArrowRight size={13} /></button>
+              <button className="metric-link metric-link-button" onClick={() => setActivePage("offers")}>{t("View responses")} <ArrowRight size={13} /></button>
             </article>
             <article className="metric-card">
               <div className="metric-top"><span>{t("Estimated spend")}</span><span className="metric-icon metric-icon-lilac"><Wallet size={17} /></span></div>
@@ -373,16 +359,16 @@ export function ShipperDashboard({ onRoleChange, onBackToMarketplace }: { onRole
             <div className="right-column">
               <section className="panel offers-panel" id="offers" aria-labelledby="offers-title">
                 <div className="panel-heading panel-heading-compact">
-                  <div><div className="title-with-count"><h2 id="offers-title">{t("Offers to review")}</h2><span className="count-badge">{pendingOffers.length}</span></div><p>{t("Carriers interested in your loads.")}</p></div>
-                  <button className="subtle-icon-button" aria-label={t("Review all offers")} title={t("Review all offers")} onClick={() => setActivePage("offers")}><MoreHorizontal size={18} /></button>
+                  <div><div className="title-with-count"><h2 id="offers-title">{t("Carrier responses")}</h2><span className="count-badge">{pendingOffers.length}</span></div><p>{t("Carriers interested in your loads.")}</p></div>
+                  <button className="subtle-icon-button" aria-label={t("View carrier responses")} title={t("View carrier responses")} onClick={() => setActivePage("offers")}><MoreHorizontal size={18} /></button>
                 </div>
                 {initialCarrierOffers.map((offer) => {
-                  const status = offerStatuses[offer.id] ?? "Pending";
+                  const status = demoResponseStatuses[offer.id];
                   const avatarTone = offer.initials === "BM" ? "teal" : offer.initials === "AT" ? "amber" : "blue";
-                  const displayPrice = counterOfferPrices[offer.id] ?? offer.price;
-                  return <div className="offer-item" key={offer.id}><div className={`carrier-avatar carrier-avatar-${avatarTone}`}>{offer.initials}</div><div className="offer-main"><div className="offer-name">{offer.carrier} <span className="verified-icon"><ShieldCheck size={13} /></span></div><div className="offer-route">{t("Casablanca")} <ArrowRight size={12} />  {t("Marrakech")}</div><div className="offer-meta">{t(offer.equipment)} · {offer.rating} <span>★</span></div></div><div className="offer-price"><strong>{displayPrice.toLocaleString(currentLocale())}</strong><small>{status === "Pending" ? t("MAD") : status === "Counter sent" ? t("Your counter") : t(status)}</small></div></div>;
+                  const displayPrice = 3_877;
+                  return <div className="offer-item" key={offer.id}><div className={`carrier-avatar carrier-avatar-${avatarTone}`}>{offer.initials}</div><div className="offer-main"><div className="offer-name">{offer.carrier} <span className="verified-icon"><ShieldCheck size={13} /></span></div><div className="offer-route">{t("Casablanca")} <ArrowRight size={12} />  {t("Marrakech")}</div><div className="offer-meta">{t(offer.equipment)} · {offer.rating} <span>★</span></div></div><div className="offer-price"><strong>{displayPrice.toLocaleString(currentLocale())}</strong><small>{t("fixed price")}</small></div></div>;
                 })}
-                <div className="offer-summary"><span><Clock3 size={14} />  {t("Reply by 16:30 today")}</span><button onClick={() => setActivePage("offers")}>{t("Compare offers")}</button></div>
+                <div className="offer-summary"><span><Clock3 size={14} />  {t("Reply by 16:30 today")}</span><button onClick={() => setActivePage("offers")}>{t("View responses")}</button></div>
               </section>
 
               <section className="price-card" id="price-guide" aria-labelledby="price-guide-title">
@@ -405,16 +391,15 @@ export function ShipperDashboard({ onRoleChange, onBackToMarketplace }: { onRole
           {activePage === "shipments" && <>
             <div className="demo-banner"><span className="demo-banner-dot" /><span><strong>{t("Demo workspace")}</strong>  {t("· Sample shipment records")}</span></div>
             <section className="welcome-row page-heading"><div><div className="eyebrow">{t("SHIPPER WORKSPACE")}</div><h1>{t("Shipments")}</h1><p>{t("Search loads, review their status and check shipment details.")}</p></div><Button className="new-shipment-button" onClick={openShipmentDialog}><Plus size={17} />{t("New shipment")}</Button></section>
-            {selectedShipment && <section className="panel shipment-detail-panel"><div className="panel-heading"><div><div className="eyebrow">{selectedShipment.id}</div><h2>{t(selectedShipment.origin)} <ArrowRight size={14} /> {t(selectedShipment.destination)}</h2><p>{t(selectedShipment.cargo)} · {t(selectedShipment.weight)}  {t("· Pickup")} {selectedShipment.pickup}</p></div><button className="icon-button" aria-label={t("Close shipment details")} onClick={() => setSelectedShipmentId(null)}><X size={18} /></button></div><div className="shipment-detail-footer"><StatusPill status={selectedShipment.status} /><span>{t("Current price:")} <strong>{selectedShipment.price ?? "Waiting for offers"}</strong></span><button className="text-action" onClick={() => setActivePage("offers")}>{t("Review offers")}</button></div></section>}
+            {selectedShipment && <section className="panel shipment-detail-panel"><div className="panel-heading"><div><div className="eyebrow">{selectedShipment.id}</div><h2>{t(selectedShipment.origin)} <ArrowRight size={14} /> {t(selectedShipment.destination)}</h2><p>{t(selectedShipment.cargo)} · {t(selectedShipment.weight)}  {t("· Pickup")} {selectedShipment.pickup}</p></div><button className="icon-button" aria-label={t("Close shipment details")} onClick={() => setSelectedShipmentId(null)}><X size={18} /></button></div><div className="shipment-detail-footer"><StatusPill status={selectedShipment.status} /><span>{t("Current price:")} <strong>{selectedShipment.price ?? "Waiting for offers"}</strong></span><button className="text-action" onClick={() => setActivePage("offers")}>{t("View responses")}</button></div></section>}
             <section className="panel page-panel"><div className="panel-heading"><div><h2>{t("All shipments")}</h2><p>{shipments.length}  {t("shipment records in this demo workspace.")}</p></div></div><div className="shipment-toolbar"><label className="search-field"><Search size={15} /><span className="sr-only">{t("Search shipments")}</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Search by route, cargo or ID")} /></label><label className="filter-control"><Settings2 size={14} /><span className="sr-only">{t("Filter shipment status")}</span><select aria-label={t("Filter shipment status")} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as "all" | ShipmentStatus)}><option value="all">{t("All status")}</option><option value="Offers received">{t("Offers")}</option><option value="Matching">{t("Matching")}</option><option value="Booked">{t("Booked")}</option><option value="In transit">{t("In transit")}</option><option value="Delivered">{t("Delivered")}</option><option value="Quote pending">{t("Quote pending")}</option></select></label></div><div className="shipment-table-wrap"><table className="shipment-table"><thead><tr><th>{t("SHIPMENT")}</th><th>{t("ROUTE")}</th><th>{t("PICKUP")}</th><th>{t("STATUS")}</th><th>{t("OFFERS")}</th><th>{t("PRICE")}</th><th></th></tr></thead><tbody>{filteredShipments.map((shipment) => <tr key={shipment.id}><td><strong className="shipment-id">{shipment.id}</strong><span className="shipment-cargo">{t(shipment.cargo)} · {t(shipment.weight)}</span></td><td><span className="table-route">{t(shipment.origin)}<ArrowRight size={13} />{t(shipment.destination)}</span></td><td>{formatPickup(shipment.pickup)}</td><td><StatusPill status={shipment.status} /></td><td>{shipment.offers}</td><td>{shipment.price ? t(shipment.price) : t("Pending")}</td><td><button className="text-action" onClick={() => setSelectedShipmentId(shipment.id)}>{t("View details")}</button></td></tr>)}{filteredShipments.length === 0 && <tr><td className="empty-state" colSpan={7}>{t("No shipments match the current search and filter.")}</td></tr>}</tbody></table></div><div className="table-footer"><span>{t("Showing")} {filteredShipments.length}  {t("of")} {shipments.length}</span><button onClick={openShipmentDialog}><Plus size={14} />{t("Add shipment")}</button></div></section>
           </>}
 
           {activePage === "offers" && <>
-            <div className="demo-banner"><span className="demo-banner-dot" /><span><strong>{t("Demo workspace")}</strong>  {t("· Offer decisions are local to this session")}</span></div>
-            <section className="welcome-row page-heading"><div><div className="eyebrow">{t("SHIPPER WORKSPACE")}</div><h1>{t("Carrier offers")}</h1><p>{t("Compare carrier quotes for your shipments and choose what happens next.")}</p></div></section>
-            <section className="panel page-panel"><div className="panel-heading"><div><h2>{t("Offers for SFT-2048")}</h2><p>{pendingOffers.length}  {t("waiting for your decision · Casablanca → Marrakech")}</p></div><span className="count-badge">{pendingOffers.length}  {t("pending")}</span></div><div className="offer-page-list">{initialCarrierOffers.map((offer) => { const status = offerStatuses[offer.id] ?? "Pending"; const displayPrice = counterOfferPrices[offer.id] ?? offer.price; return <article className="offer-page-card" key={offer.id}><div className={`carrier-avatar carrier-avatar-${offer.initials === "BM" ? "teal" : offer.initials === "AT" ? "amber" : "blue"}`}>{offer.initials}</div><div className="offer-page-main"><div className="offer-name">{offer.carrier}<span className="verified-icon"><ShieldCheck size={13} /></span></div><div className="offer-meta">{t(offer.equipment)}  {t("· rating")} {offer.rating} ★</div><span className={`table-state ${status === "Accepted" ? "state-success" : status === "Pending" ? "state-pending" : "state-neutral"}`}>{t(status)}</span></div><strong className="offer-page-price">{displayPrice.toLocaleString(currentLocale())} <small>{counterOfferPrices[offer.id] ? t("MAD counter") : t("MAD")}</small></strong>{status === "Pending" && <div className="offer-page-actions"><Button onClick={() => decideOffer(offer, "Accepted")}>{t("Accept")}</Button><button className="text-action text-action-danger" onClick={() => decideOffer(offer, "Declined")}>{t("Decline")}</button><button className="text-action" onClick={() => { setCounterOfferId(counterOfferId === offer.id ? null : offer.id); setCounterOfferAmount(String(offer.price - 150)); }}>{t("Counter")}</button></div>}{counterOfferId === offer.id && status === "Pending" && <form className="counter-form" onSubmit={(event) => { event.preventDefault(); if (Number(counterOfferAmount) <= 0) return; setCounterOfferPrices((current) => ({ ...current, [offer.id]: Number(counterOfferAmount) })); setOfferStatuses((current) => ({ ...current, [offer.id]: "Counter sent" })); setCounterOfferId(null); }}><label className="form-field"><span>{t("Your counter price (MAD)")}</span><input type="number" min="1" value={counterOfferAmount} onChange={(event) => setCounterOfferAmount(event.target.value)} required /></label><Button type="submit">{t("Send counter")}</Button></form>}</article>; })}</div><div className="carrier-demo-note"><CircleHelp size={14} />{t("Accepting an offer marks the shipment booked in this demo. It does not contact a carrier.")}</div></section>
+            <div className="demo-banner"><span className="demo-banner-dot" /><span><strong>{t("Demo workspace")}</strong> {t("Carrier responses at the fixed recommended price.")}</span></div>
+            <section className="welcome-row page-heading"><div><div className="eyebrow">{t("SHIPPER WORKSPACE")}</div><h1>{t("Carrier responses")}</h1><p>{t("Carriers accept the calculated price or decline the request. The price cannot be changed.")}</p></div></section>
+            <section className="panel page-panel"><div className="panel-heading"><div><h2>{t("Responses for SFT-2048")}</h2><p>{t("Casablanca → Marrakech · fixed recommended price")}</p></div><span className="count-badge">{pendingOffers.length} {t("awaiting carrier decision")}</span></div><div className="offer-page-list">{initialCarrierOffers.map((offer) => { const status = demoResponseStatuses[offer.id]; return <article className="offer-page-card" key={offer.id}><div className={`carrier-avatar carrier-avatar-${offer.initials === "BM" ? "teal" : offer.initials === "AT" ? "amber" : "blue"}`}>{offer.initials}</div><div className="offer-page-main"><div className="offer-name">{offer.carrier}<span className="verified-icon"><ShieldCheck size={13} /></span></div><div className="offer-meta">{t(offer.equipment)} · {t("rating")} {offer.rating} ★</div><span className={`table-state ${status === "Accepted" ? "state-success" : status === "Pending" ? "state-pending" : "state-neutral"}`}>{t(status)}</span></div><strong className="offer-page-price">3,877 <small>{t("MAD · fixed price")}</small></strong></article>; })}</div><div className="carrier-demo-note"><CircleHelp size={14} />{t("The carrier accepts or declines. The shipper pays the carrier directly in cash at delivery.")}</div></section>
           </>}
-
           {activePage === "price-guide" && <>
             <div className="demo-banner"><span className="demo-banner-dot" /><span><strong>{t("Demo workspace")}</strong>  {t("· Calculator uses illustrative assumptions only")}</span></div>
             <section className="welcome-row page-heading"><div><div className="eyebrow">{t("SHIPPER WORKSPACE")}</div><h1>{t("Route price guide")}</h1><p>{t("Adjust a few shipment details to see how a planning estimate changes.")}</p></div></section>
