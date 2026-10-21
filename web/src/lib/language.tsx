@@ -8,30 +8,66 @@ export type Language = "fr" | "en" | "ar";
 const french: Record<string, string> = {
   "FREIGHT, IN MOTION": "LE FRET EN MOUVEMENT",
   "Admin overview": "Vue d’ensemble admin",
-  "A clear snapshot of payments and marketplace activity.": "Un aperçu synthétique des paiements et de l’activité de la plateforme.",
-  "Paid booking volume": "Volume des réservations payées",
-  "Bookings paid through ChariPay": "Réservations réglées via ChariPay",
+  "A clear snapshot of marketplace activity and carrier commissions.": "Un aperçu de l’activité de la plateforme et des commissions transporteur.",
+  "Carrier commission received": "Commission transporteur encaissée",
+  "Commission manually recorded as received from carriers": "Commission déclarée reçue du transporteur",
+  "Carrier commission due": "Commission transporteur à recouvrer",
+  "Commission owed to Siftli by carriers": "Commission due à Siftli par les transporteurs",
+  "Carrier commissions by month": "Commissions transporteur par mois",
+  "Commission amounts recorded on confirmed bookings; carriers pay Siftli separately.": "Commissions enregistrées sur les réservations confirmées ; les transporteurs règlent Siftli séparément.",
+  "No carrier commissions recorded this year.": "Aucune commission transporteur enregistrée cette année.",
+  "Recent carrier commissions": "Commissions transporteur récentes",
+  "The shipper pays the carrier directly in cash. Record each commission when the carrier pays Siftli.": "L’expéditeur paie directement le transporteur en espèces. Enregistrez chaque commission lorsque le transporteur règle Siftli.",
+  "Cash paid to carrier": "Espèces payées au transporteur",
+  "Siftli commission": "Commission Siftli",
+  "Action": "Action",
+  "Mark commission received": "Marquer la commission comme encaissée",
+  "Mark commission due": "Marquer la commission comme à recouvrer",
+  "No carrier commissions yet": "Aucune commission transporteur pour le moment",
+  "Commissions appear here when a carrier offer is accepted.": "Les commissions apparaissent ici lorsqu’une offre transporteur est acceptée.",
+  "Pay the carrier directly in cash at delivery. Siftli collects its commission separately from the carrier.": "Payez le transporteur directement en espèces à la livraison. Siftli perçoit sa commission séparément auprès du transporteur.",
+  "Cash payable to carrier": "Montant en espèces à remettre au transporteur",
+  "Payable to you in cash by the shipper": "À recevoir en espèces de l’expéditeur",
+  "The shipper pays you directly in cash. Pay your Siftli commission separately.": "L’expéditeur vous paie directement en espèces. Réglez séparément votre commission Siftli.",
+  "Carrier commission (%)": "Commission transporteur (%)",
+  "Estimated Siftli commission at suggested price": "Commission Siftli estimée sur le prix suggéré",
+  "The carrier pays this commission separately; it is not added to the shipper's cash price.": "Le transporteur règle cette commission séparément ; elle ne s’ajoute pas au montant payé en espèces par l’expéditeur.",
+  "Cash to collect": "Espèces à percevoir",
+  "At delivery": "À la livraison",
+  "Commission due": "Commission à recouvrer",
+  "Commission received": "Commission encaissée",
+  "Estimated amount paid to carrier": "Montant estimé payé au transporteur",
+  "Provisional carrier estimate (ADM toll excluded)": "Estimation provisoire du transporteur (péage ADM exclu)",
+  "Pay the agreed transport price in cash directly to the carrier at delivery. Siftli collects its commission separately from the carrier.": "Payez le prix convenu directement au transporteur en espèces à la livraison. Siftli perçoit sa commission séparément auprès du transporteur.",
+  "Offer accepted. The booking is confirmed; pay the carrier in cash at delivery.": "Offre acceptée. La réservation est confirmée ; payez le transporteur en espèces à la livraison.",
+  "Counter offer accepted. The booking is confirmed; pay the carrier in cash at delivery.": "Contre-offre acceptée. La réservation est confirmée ; payez le transporteur en espèces à la livraison.",
+  "The accepted offer could not be loaded. Refresh the page.": "L’offre acceptée n’a pas pu être chargée. Actualisez la page.",
+  "No confirmed bookings": "Aucune réservation confirmée",
+  "Accepted carrier offers will appear here. The agreed freight price is paid directly to the carrier in cash.": "Les offres acceptées apparaîtront ici. Le prix convenu est payé directement au transporteur en espèces.",
+
+
+
   "Recent transactions": "Transactions récentes",
-  "The platform cut is estimated with the current fee rate; it is not stored on each payment.": "La commission est estimée selon le taux actuel ; elle n’est pas enregistrée sur chaque paiement.",
+
   "Total amount": "Montant total",
-  "Estimated platform cut": "Commission estimée",
+
   "Unknown shipper": "Expéditeur inconnu",
   "Unknown carrier": "Transporteur inconnu",
-  "No transactions yet": "Aucune transaction pour le moment",
-  "ChariPay payment attempts will appear here.": "Les tentatives de paiement ChariPay apparaîtront ici.",
-  "Paid": "Payé",
-  "Failed": "Échoué",
-  "Expired": "Expiré",
-  "Preparing payment": "Préparation du paiement",
+
+
+
+
+
+
   "Shipment requests": "Demandes de transport",
   "All request statuses": "Tous statuts confondus",
   "Approved carriers": "Transporteurs approuvés",
   "Profiles verified by Siftli": "Profils validés par Siftli",
   "Active shippers": "Expéditeurs actifs",
   "Accounts that have created a shipment request": "Comptes ayant créé au moins une demande",
-  "Paid booking volume by month": "Volume des réservations payées par mois",
-  "ChariPay bookings grouped by payment date; this is not Siftli commission revenue.": "Réservations payées via ChariPay, regroupées par date de paiement. Ce montant ne représente pas les commissions de Siftli.",
-  "No paid booking volume recorded this year.": "Aucune réservation payée enregistrée cette année.",
+
+
+
   "Cost details are included in the carrier amount and are not added again.": "Ces coûts sont inclus dans le montant transporteur et ne s’ajoutent pas une seconde fois.",
   "Toll is excluded until confirmed; the other costs are included in the carrier amount.": "Le péage est exclu tant qu’il n’est pas confirmé ; les autres coûts sont inclus dans le montant transporteur.",
   "Find a truck": "Trouver un camion",
@@ -327,7 +363,7 @@ const french: Record<string, string> = {
   "Fuel cost per km (MAD)": "Coût du carburant par km (MAD)",
   "Driver allowance per trip (MAD)": "Indemnité du chauffeur par trajet (MAD)",
   "Typical tolls (MAD)": "Péages habituels (MAD)",
-  "Platform fee (%)": "Frais de la plateforme (%)",
+  "Platform fee (%)": "Commission transporteur (%)",
   "Save pricing assumptions": "Enregistrer les paramètres de tarification",
   "Settings saved in this session.": "Paramètres enregistrés pour cette session.",
   "Operations contact": "Contact des opérations",
@@ -559,7 +595,7 @@ const french: Record<string, string> = {
   "Completed loads": "Chargements terminés",
   "Return-trip bonus": "Bonus de trajet retour",
   "Across 3 matched returns": "Sur 3 trajets retour correspondants",
-  "Awaiting payment": "En attente de paiement",
+
   "One completed delivery": "Une livraison terminée",
   "Status for {id}": "Statut de {id}",
   "View {id}": "Voir {id}",
@@ -809,23 +845,22 @@ const workspaceFrench: Record<string, string> = {
   "Estimated consumption · {litres} L/100 km": "Consommation estimée · {litres} L/100 km",
   "Schedule a recurring shipment": "Planifier une demande récurrente",
   "Hide schedule options": "Masquer les options de fréquence",
-  "More shipment options": "Options supplémentaires",
   "Itinerary": "Itinéraire",
   "Choose": "Choisir",
-  "Choose and pay": "Choisir et payer",
-  "Awaiting payment": "En attente du paiement",
+
+
   "Selected offer and bookings": "Offre s\u00e9lectionn\u00e9e et r\u00e9servations",
-  "Pay the selected carrier offer securely through ChariPay. The request stays open until payment is confirmed.": "Payez l\u2019offre s\u00e9lectionn\u00e9e avec ChariPay. La demande reste ouverte jusqu\u2019\u00e0 la confirmation du paiement.",
-  "Select one offer per shipment. You can select offers for different shipments and pay them here with ChariPay; each request stays open until payment is confirmed.": "Choisissez une offre par exp\u00e9dition. Vous pouvez en choisir pour plusieurs exp\u00e9ditions et les payer ici avec ChariPay ; chaque demande reste ouverte jusqu\u2019\u00e0 la confirmation du paiement.",
-  "One offer is selected and awaiting payment. Other carriers can still send offers; pay or change this selection before choosing a different one.": "Une offre est s\u00e9lectionn\u00e9e et attend son paiement. Les autres transporteurs peuvent continuer \u00e0 envoyer des offres. Payez ou changez cette s\u00e9lection avant d\u2019en choisir une autre.",
-  "Other carriers can still send offers until payment is confirmed.": "Les autres transporteurs peuvent encore envoyer des offres jusqu\u2019\u00e0 la confirmation du paiement.",
+
+
+
+
   "Choose another offer": "Choisir une autre offre",
-  "Finish or wait for the active ChariPay payment session before changing the selected offer.": "Terminez la session de paiement ChariPay en cours ou attendez son expiration avant de changer l\u2019offre s\u00e9lectionn\u00e9e.",
-  "Offer selected. It remains available to other carriers until payment is confirmed.": "Offre s\u00e9lectionn\u00e9e. La demande reste ouverte aux autres transporteurs jusqu\u2019\u00e0 la confirmation du paiement.",
+
+
   "Offer selected. Pay from the selected offers section.": "Offre s\u00e9lectionn\u00e9e. Payez-la depuis la section des offres s\u00e9lectionn\u00e9es.",
-  "The offer was selected, but its payment selection could not be loaded. Refresh the page.": "L\u2019offre a \u00e9t\u00e9 s\u00e9lectionn\u00e9e, mais son r\u00e9capitulatif de paiement n\u2019a pas pu \u00eatre charg\u00e9. Actualisez la page.",
+
   "Counter offer accepted. Pay to reserve the shipment.": "Contre-offre accept\u00e9e. R\u00e9glez-la pour r\u00e9server l\u2019exp\u00e9dition.",
-  "Offer selection cancelled. Choose another offer before paying.": "S\u00e9lection annul\u00e9e. Choisissez une autre offre avant de payer.",
+
   "Source": "Source",
   "Fuel cost formula: distance × estimated truck consumption × current diesel price per liter.": "Calcul du carburant : distance du trajet × consommation estimée du camion × prix actuel du diesel au litre.",
   "Checked daily by Siftli.": "Vérifié chaque jour par Siftli.",
@@ -903,9 +938,9 @@ const workspaceFrench: Record<string, string> = {
   "Shipment request created. Verified carriers can now send an offer.": "Demande créée. Les transporteurs vérifiés peuvent maintenant envoyer une offre.",
   "shipments shown": "expéditions affichées", "Create shipment": "Créer une expédition", "Requests are visible to verified carriers that meet the requirements.": "Les demandes sont visibles aux transporteurs vérifiés qui répondent aux critères.",
   "Compare quotes from verified carriers and accept, decline or counter.": "Comparez les offres des transporteurs vérifiés, puis acceptez, refusez ou négociez.",
-  "Selected offers awaiting payment": "Offres sélectionnées en attente de paiement",
-  "No offers selected for payment": "Aucune offre sélectionnée pour le paiement",
-  "Offers you select will appear here until payment is confirmed.": "Les offres que vous sélectionnez apparaîtront ici jusqu’à la confirmation du paiement.",
+
+
+
   "No offers on active requests": "Aucune offre sur les demandes en cours",
   "Offers will appear here when a carrier responds to a request that is still open.": "Les offres apparaîtront ici lorsqu’un transporteur répondra à une demande encore ouverte.",
   "Offers for your shipments": "Offres pour vos expéditions", "Offers for this shipment": "Offres pour cette expédition", "Offers are grouped by shipment request.": "Les offres sont regroupées par demande d’expédition.", "View offers": "Voir les offres", "View all offers": "Voir toutes les offres", "No offers for this shipment": "Aucune offre pour cette expédition", "No carrier has sent an offer for this shipment.": "Aucun transporteur n’a encore envoyé d’offre pour cette expédition.", "Shipment unavailable": "Expédition indisponible", "Actions": "Actions", "pending carrier offers": "offres transporteur en attente", "Counter offer": "Contre-offre",
@@ -916,8 +951,8 @@ const workspaceFrench: Record<string, string> = {
   "Distance uses a road factor on the approximate city-to-city distance.": "La distance routière est estimée à partir de la distance approximative entre les villes.",
   "Cargo weight (tonnes)": "Poids de la marchandise (tonnes)", "Pricing inputs are managed by Siftli operations and saved in Supabase. The carrier's final offer is the amount you approve.": "Les paramètres de prix sont gérés par l’équipe Siftli et enregistrés dans Supabase. Vous approuvez le montant final proposé.",
   "CURRENT COST MODEL": "MODÈLE DE COÛT ACTUEL", "Planning estimate": "Estimation prévisionnelle", "Recommended shipper price": "Prix conseillé à l’expéditeur",
-  "estimated hours": "heures estimées", "Estimated duration: {duration}": "Durée estimée : {duration}", "Driver cost": "Coût du chauffeur", "Vehicle cost": "Coût du véhicule", "Tolls and loading": "Péages et chargement",
-  "Carrier charge": "Montant transporteur", "Siftli fee": "Frais Siftli", "Estimate unavailable": "Estimation indisponible",
+  "estimated hours": "heures estimées", "Estimated duration: {duration}": "Durée estimée : {duration}", "Driver cost": "Coût du chauffeur", "Vehicle cost": "Coût du véhicule",
+  "Carrier charge": "Montant transporteur", "Siftli fee": "Commission Siftli", "Estimate unavailable": "Estimation indisponible",
   "Choose two different cities in the supported list.": "Choisissez deux villes différentes dans la liste disponible.",
   "Your carrier workspace": "Votre espace transporteur", "Manage fleet availability, respond to matching requests and track confirmed trips.": "Gérez votre flotte, répondez aux demandes compatibles et suivez les trajets confirmés.",
   "Fleet vehicles": "Véhicules de la flotte", "marked available": "disponibles", "Matching shipments": "Expéditions compatibles",
@@ -974,7 +1009,7 @@ const workspaceFrench: Record<string, string> = {
   "Submitted files": "Fichiers envoyés", "documents on this carrier account": "documents sur ce compte transporteur", "Submitted": "Envoyé le",
   "No verification files yet": "Aucun document de vérification", "Upload the requested company and transport documents.": "Envoyez les documents d’entreprise et de transport demandés.",
   "See the value of bookings marked delivered by your fleet.": "Consultez la valeur des réservations livrées par votre flotte.",
-  "This amount is the accepted freight value. Settlements happen outside Siftli for the MVP.": "Ce montant correspond au prix accepté. Le règlement se fait en dehors de Siftli pour le MVP.",
+  "This amount is the accepted freight value. Settlements happen outside Siftli for the MVP.": "L’expéditeur vous paie directement en espèces. Réglez séparément votre commission Siftli.",
   "No delivered trips": "Aucun trajet livré", "Completed bookings will appear here after you mark them delivered.": "Les réservations apparaîtront ici lorsque vous les marquerez comme livrées.",
   "Marketplace operations": "Opérations de la plateforme", "Review carrier verification, oversee requests and adjust the live pricing inputs.": "Vérifiez les transporteurs, suivez les demandes et ajustez les paramètres de prix.",
   "Carriers pending": "Transporteurs en attente", "Waiting for operations review": "En attente de vérification", "Available for carrier offers": "Ouvertes aux offres transporteur",
@@ -983,10 +1018,10 @@ const workspaceFrench: Record<string, string> = {
   "Requests this month": "Demandes ce mois-ci", "Created since the first day of this month": "Créées depuis le début du mois",
   "Offer coverage": "Demandes avec offre", "Non-cancelled requests with at least one offer": "Demandes non annulées ayant reçu au moins une offre",
   "Delivered bookings": "Réservations livrées", "Bookings marked delivered": "Réservations marquées comme livrées",
-  "Financial snapshot": "Aperçu financier", "All-time booking and ChariPay amounts; these figures are not Siftli accounting revenue.": "Montants cumulés des réservations et de ChariPay ; ces chiffres ne représentent pas le chiffre d’affaires comptable de Siftli.",
+  "Financial snapshot": "Aperçu financier",
   "Booked volume": "Volume réservé", "Accepted value in non-cancelled bookings": "Montant accepté des réservations non annulées",
-  "Payments received": "Paiements reçus", "Payments marked paid by ChariPay": "Paiements confirmés comme réglés par ChariPay",
-  "Payments pending": "Paiements en attente", "Creating or awaiting provider confirmation": "En création ou en attente de confirmation du prestataire",
+
+   "Creating or awaiting provider confirmation": "En création ou en attente de confirmation du prestataire",
   "Delivered value": "Valeur livrée", "Accepted value of delivered bookings": "Montant accepté des réservations livrées",
   "Carrier reviews to complete": "Vérifications transporteur à terminer", "Review the carrier profile and submitted documents before approval.": "Consultez le profil transporteur et ses documents avant de l’approuver.",
   "No carriers awaiting review": "Aucun transporteur en attente de vérification", "New carrier registrations will appear here.": "Les nouvelles inscriptions transporteur apparaîtront ici.",
@@ -1004,7 +1039,7 @@ const workspaceFrench: Record<string, string> = {
   "Curtainsider fuel (L/100 km)": "Consommation bâché (L/100 km)", "Tanker truck fuel (L/100 km)": "Consommation porteur citerne (L/100 km)",
   "Refrigerated fuel (L/100 km)": "Consommation frigorifique (L/100 km)", "Driver cost (MAD/hour)": "Coût du chauffeur (MAD/heure)",
   "Vehicle cost (MAD/km)": "Coût du véhicule (MAD/km)", "Toll reserve (MAD/km)": "Provision péage (MAD/km)",
-  "Loading cost (MAD/trip)": "Coût de chargement (MAD/trajet)", "Carrier margin (%)": "Marge transporteur (%)", "Platform fee (%)": "Frais de la plateforme (%)",
+  "Carrier margin (%)": "Marge transporteur (%)", "Platform fee (%)": "Commission transporteur (%)",
   "Road distance factor": "Facteur de distance routière", "Average speed (km/h)": "Vitesse moyenne (km/h)",
   "City distances are straight-line distances adjusted by the road factor. They are planning estimates, not truck-safe navigation routes.": "Les distances sont ajustées à partir des distances à vol d’oiseau. Ce sont des estimations, pas des itinéraires adaptés aux poids lourds.",
   "Last updated": "Dernière mise à jour :", "Choose two different supported cities in the supported list.": "Choisissez deux villes différentes dans la liste disponible.",
@@ -1057,38 +1092,38 @@ const workspaceFrench: Record<string, string> = {
   "Available": "Disponible", "Paused": "Suspendu", "Refresh workspace data": "Actualiser les données de l’espace",
   "Profile saved": "Profil enregistré",
   "Confirmed bookings": "Réservations confirmées",
-  "Pay the accepted freight price securely through ChariPay.": "Réglez en toute sécurité le prix convenu du transport avec ChariPay.",
+
   "No confirmed bookings yet": "Aucune réservation confirmée",
   "Your confirmed carrier bookings will appear here.": "Vos réservations confirmées auprès des transporteurs apparaîtront ici.",
-  "Payment complete": "Paiement effectué",
-  "Payment pending": "Paiement en attente",
-  "Payment failed": "Échec du paiement",
-  "Payment expired": "Paiement expiré",
-  "Preparing payment": "Préparation du paiement",
-  "Unpaid": "À payer",
-  "Pay securely with ChariPay": "Payer en toute sécurité avec ChariPay",
-  "Continue payment": "Continuer le paiement",
-  "Payment is being confirmed by ChariPay. Refresh this page if the status is still pending.": "ChariPay confirme le paiement. Actualisez cette page si le statut reste en attente.",
-  "Payment was not completed. You can start a new attempt.": "Le paiement n’a pas abouti. Vous pouvez réessayer.",
-  "Carrier payouts are handled separately by Siftli during the MVP.": "Pendant le MVP, Siftli règle les transporteurs séparément.",
+
+
+
+
+
+
+
+
+
+
+
   "Sign in with a shipper account to pay for this booking.": "Connectez-vous avec un compte expéditeur pour régler cette réservation.",
   "Only the shipper who owns this booking can pay for it.": "Seul l’expéditeur à l’origine de cette réservation peut la régler.",
   "Booking not found.": "Réservation introuvable.",
   "A cancelled booking cannot be paid.": "Une réservation annulée ne peut pas être réglée.",
-  "Online payments are not configured yet. Please contact Siftli support.": "Le paiement en ligne n’est pas encore configuré. Contactez l’assistance Siftli.",
-  "Secure payment processing is not configured yet.": "Le traitement sécurisé des paiements n’est pas encore configuré.",
+
+
   "Invalid request origin.": "L’origine de la requête n’est pas valide.",
   "This booking does not have a valid accepted price.": "Le prix accepté de cette réservation n’est pas valide.",
-  "This payment attempt has ended. Please start a new attempt.": "Cette tentative de paiement est terminée. Veuillez réessayer.",
-  "Could not check the booking payment status.": "Impossible de vérifier le statut de paiement de la réservation.",
+
+
   "This booking has already been paid.": "Cette réservation a déjà été réglée.",
-  "Could not prepare this payment.": "Impossible de préparer ce paiement.",
-  "Another payment attempt is being prepared. Please refresh and try again.": "Un autre paiement est en cours de préparation. Actualisez la page et réessayez.",
-  "Add your name and a valid phone number to your company profile before paying.": "Ajoutez votre nom et un numéro de téléphone valide à votre profil d’entreprise avant de payer.",
-  "ChariPay is temporarily unreachable. Please retry in a moment.": "ChariPay est temporairement inaccessible. Réessayez dans un instant.",
-  "ChariPay could not create the checkout session. Please retry or contact support.": "ChariPay n’a pas pu créer la session de paiement. Réessayez ou contactez l’assistance.",
-  "ChariPay returned an invalid checkout link.": "ChariPay a renvoyé un lien de paiement invalide.",
-  "The checkout session was created but could not be saved. Retry to safely resume it.": "La session de paiement a été créée, mais son enregistrement a échoué. Réessayez pour la reprendre en toute sécurité.",
+
+
+
+
+
+
+
   "ADM vehicle class": "Classe ADM du véhicule",
   "ADM class {class}": "Classe ADM {class}",
   "ADM class depends on axle count and vehicle height, not truck body type.": "La classe ADM dépend du nombre d’essieux et de la hauteur mesurée au niveau de l’essieu avant, pas de la carrosserie.",
@@ -1141,7 +1176,7 @@ const workspaceFrench: Record<string, string> = {
   "Back": "Retour",
   "Carriers can set availability, respond to real requests and manage confirmed trips.": "Les transporteurs peuvent gérer leurs disponibilités, répondre aux demandes et suivre les trajets confirmés.",
   "Changes are saved to your Supabase profile.": "Les modifications sont enregistrées dans votre profil Supabase.",
-  "ChariPay could not start this payment. Please try again.": "ChariPay n’a pas pu lancer ce paiement. Veuillez réessayer.",
+
   "Choose a PDF, JPG or PNG document first.": "Sélectionnez d’abord un document PDF, JPG ou PNG.",
   "Choose a shipper or carrier account type.": "Choisissez un type de compte : expéditeur ou transporteur.",
   "Choose its current city, load limits and availability.": "Indiquez sa ville actuelle, sa capacité de chargement et ses disponibilités.",
@@ -1149,7 +1184,7 @@ const workspaceFrench: Record<string, string> = {
   "Could not open this private document.": "Impossible d’ouvrir ce document privé.",
   "Create a shipment to make it available to verified carriers.": "Créez une expédition pour la proposer aux transporteurs vérifiés.",
   "Create another shipment": "Créer une autre expédition",
-  "Diesel and fuel consumption must be positive; carrier margin must be below 90% and platform fee at most 100%.": "Le prix du diesel et la consommation doivent être positifs. La marge du transporteur doit être inférieure à 90 % et les frais Siftli ne peuvent pas dépasser 100 %.",
+  "Diesel and fuel consumption must be positive; carrier margin must be below 90% and carrier commission at most 100%.": "Le prix du diesel et la consommation doivent être positifs. La marge du transporteur doit être inférieure à 90 % et la commission du transporteur ne peut pas dépasser 100 %.",
   "Enter a positive counter price in MAD.": "Saisissez un montant positif en MAD pour votre contre-offre.",
   "Enter a valid number in every pricing field.": "Saisissez un nombre valide dans chaque champ de tarification.",
   "From": "À partir du",
@@ -1198,87 +1233,88 @@ const workspaceFrench: Record<string, string> = {
   "Updated in operations workspace": "Mis à jour dans l’espace opérations",
   "Upload company, insurance and transport documents. Siftli operations must approve your profile before trucks are listed and shipment offers can be sent.": "Déposez les documents de l’entreprise, d’assurance et de transport. L’équipe Siftli doit approuver votre profil avant la publication des camions et l’envoi d’offres.",
   "Your carrier account is approved.": "Votre compte transporteur est approuvé.",
-  "Allow groupage on this shipment": "Autoriser le groupage pour cette expédition",
-  "Other compatible cargo may share the same truck on overlapping route segments. The carrier confirms that the loads can travel together.": "D'autres marchandises compatibles peuvent partager le camion sur les tronçons communs. Le transporteur confirme que les chargements peuvent voyager ensemble.",
-  "Groupage allowed: compatible shipments may share free route segments.": "Groupage autorisé : des expéditions compatibles peuvent partager les tronçons libres.",
-  "Groupage allowed": "Groupage autorisé",
-  "Plan an ordered route to share free capacity by segment. A shipment only matches stops it can board and leave at.": "Planifiez un itinéraire avec des arrêts ordonnés pour partager la capacité libre par tronçon. Une expédition correspond uniquement aux villes où elle peut être chargée et déchargée.",
-  "Plan a truck route": "Planifier un itinéraire camion",
-  "Add a truck first": "Ajoutez d'abord un camion",
-  "Register an available vehicle before planning its route.": "Enregistrez un véhicule disponible avant de planifier son itinéraire.",
-  "Truck for this route": "Camion pour cet itinéraire",
-  "Departure date": "Date de départ",
-  "Route stops in travel order": "Arrêts dans l'ordre du trajet",
-  "Stop {number}": "Arrêt {number}",
-  "Remove stop": "Supprimer l'arrêt",
-  "Add next stop": "Ajouter un arrêt",
-  "Shippers can match a segment only when both cities appear in this order. Siftli checks the remaining weight on every shared road segment.": "Une expédition correspond à un tronçon seulement si ses deux villes apparaissent dans cet ordre. Siftli vérifie le poids restant sur chaque tronçon partagé.",
-  "Planned trips reserve capacity only when an offer is selected for payment.": "La capacité du trajet est réservée lorsqu'une offre est sélectionnée pour paiement.",
-  "Publish planned route": "Publier l'itinéraire prévu",
-  "open trips": "trajets ouverts",
-  "Close route to new offers": "Fermer l'itinéraire aux nouvelles offres",
-  "No planned routes": "Aucun itinéraire planifié",
-  "Add an ordered truck route to let shippers request a compatible portion of its journey.": "Ajoutez un itinéraire camion ordonné pour permettre aux expéditeurs de demander un tronçon compatible.",
-  "Choose an available truck for this planned trip.": "Choisissez un camion disponible pour ce trajet planifié.",
-  "A trip needs a future date and 2 to 20 different Moroccan cities in route order.": "Le trajet doit avoir une date future et de 2 à 20 villes marocaines différentes dans l'ordre du parcours.",
-  "Planned route saved. Compatible groupage requests can now match its stops.": "Itinéraire enregistré. Les demandes compatibles avec le groupage peuvent maintenant correspondre à ses arrêts.",
-  "Planned route closed to new offers.": "L'itinéraire est fermé aux nouvelles offres.",
-  "Planned routes": "Itinéraires planifiés",
-  "Planned truck segment": "Tronçon prévu du camion",
-  "Planned segment": "Tronçon prévu",
-  "{tonnes} t available on the tightest segment": "{tonnes} t disponibles sur le tronçon le plus chargé",
-  "Truck route for this offer": "Itinéraire du camion pour cette offre",
-  "Dedicate a truck to this full shipment": "Réserver un camion complet pour cette expédition",
-  "Suggested price for this shipment segment": "Prix suggéré pour ce tronçon",
-  "Already booked on the shared segment": "Déjà réservé sur le tronçon partagé",
-  "Confirm that the cargo can share the truck on this segment.": "Confirmez que cette marchandise peut partager le camion sur ce tronçon.",
-  "Review any loads already booked above. Capacity is checked by weight for each shared segment.": "Vérifiez les chargements déjà réservés ci-dessus. La capacité est contrôlée par le poids sur chaque tronçon partagé.",
   "km": "km",
 };
 
 const arabic: Record<string, string> = {
   "Admin overview": "\u0646\u0638\u0631\u0629 \u0639\u0627\u0645\u0629 \u0644\u0644\u0645\u0634\u0631\u0641",
-  "A clear snapshot of payments and marketplace activity.": "\u0645\u0644\u062e\u0635 \u0648\u0627\u0636\u062d \u0644\u0644\u0645\u062f\u0641\u0648\u0639\u0627\u062a \u0648\u0646\u0634\u0627\u0637 \u0627\u0644\u0645\u0646\u0635\u0629.",
-  "Paid booking volume": "\u0642\u064a\u0645\u0629 \u0627\u0644\u062d\u062c\u0648\u0632\u0627\u062a \u0627\u0644\u0645\u062f\u0641\u0648\u0639\u0629",
-  "Bookings paid through ChariPay": "\u062d\u062c\u0648\u0632\u0627\u062a \u0645\u062f\u0641\u0648\u0639\u0629 \u0639\u0628\u0631 ChariPay",
+  "A clear snapshot of marketplace activity and carrier commissions.": "ملخص لنشاط المنصة وعمولات الناقلين.",
+  "Carrier commission received": "عمولات الناقلين المستلمة",
+  "Commission manually recorded as received from carriers": "العمولات التي سُجّلت يدويًا كمستلمة من الناقلين",
+  "Carrier commission due": "عمولات الناقلين المستحقة",
+  "Commission owed to Siftli by carriers": "العمولة المستحقة لسيفتلي على الناقلين",
+  "Carrier commissions by month": "عمولات الناقلين حسب الشهر",
+  "Commission amounts recorded on confirmed bookings; carriers pay Siftli separately.": "العمولات المسجلة على الحجوزات المؤكدة؛ ويسدد الناقلون عمولة سيفتلي بشكل منفصل.",
+  "No carrier commissions recorded this year.": "لا توجد عمولات ناقلين مسجلة هذا العام.",
+  "Recent carrier commissions": "أحدث عمولات الناقلين",
+  "The shipper pays the carrier directly in cash. Record each commission when the carrier pays Siftli.": "يدفع الشاحن للناقل نقدًا مباشرةً. سجّل كل عمولة عند استلام سيفتلي لها من الناقل.",
+  "Cash paid to carrier": "المبلغ النقدي المدفوع للناقل",
+  "Siftli commission": "عمولة سيفتلي",
+  "Action": "الإجراء",
+  "Mark commission received": "تسجيل استلام العمولة",
+  "Mark commission due": "تسجيل العمولة كمستحقة",
+  "No carrier commissions yet": "لا توجد عمولات ناقلين بعد",
+  "Commissions appear here when a carrier offer is accepted.": "ستظهر العمولات هنا عند قبول عرض الناقل.",
+  "Pay the carrier directly in cash at delivery. Siftli collects its commission separately from the carrier.": "ادفع للناقل نقدًا مباشرةً عند التسليم. وتحصل سيفتلي على عمولتها من الناقل بشكل منفصل.",
+  "Cash payable to carrier": "المبلغ النقدي المستحق للناقل",
+  "Payable to you in cash by the shipper": "يدفعه لك الشاحن نقدًا",
+  "The shipper pays you directly in cash. Pay your Siftli commission separately.": "يدفع لك الشاحن نقدًا مباشرةً. سدّد عمولة سيفتلي بشكل منفصل.",
+  "Carrier commission (%)": "عمولة الناقل (%)",
+  "Commission due": "العمولة مستحقة",
+  "Commission received": "تم استلام العمولة",
+  "Estimated amount paid to carrier": "المبلغ التقديري المدفوع للناقل",
+  "Provisional carrier estimate (ADM toll excluded)": "تقدير مبدئي للناقل (باستثناء رسوم طريق ADM)",
+  "Pay the agreed transport price in cash directly to the carrier at delivery. Siftli collects its commission separately from the carrier.": "ادفع سعر النقل المتفق عليه نقدًا للناقل مباشرةً عند التسليم. وتحصل سيفتلي على عمولتها من الناقل بشكل منفصل.",
+  "Offer accepted. The booking is confirmed; pay the carrier in cash at delivery.": "تم قبول العرض وتأكيد الحجز؛ ادفع للناقل نقدًا عند التسليم.",
+  "Counter offer accepted. The booking is confirmed; pay the carrier in cash at delivery.": "تم قبول العرض المقابل وتأكيد الحجز؛ ادفع للناقل نقدًا عند التسليم.",
+  "The accepted offer could not be loaded. Refresh the page.": "تعذر تحميل العرض المقبول. حدّث الصفحة.",
+  "No confirmed bookings": "لا توجد حجوزات مؤكدة",
+  "Accepted carrier offers will appear here. The agreed freight price is paid directly to the carrier in cash.": "ستظهر عروض الناقل المقبولة هنا. يُدفع سعر النقل المتفق عليه مباشرةً للناقل نقدًا.",
+  "Estimated Siftli commission at suggested price": "عمولة سيفتلي التقديرية على السعر المقترح",
+  "The carrier pays this commission separately; it is not added to the shipper's cash price.": "يدفع الناقل هذه العمولة بشكل منفصل؛ ولا تُضاف إلى المبلغ النقدي الذي يدفعه الشاحن.",
+  "Cash to collect": "مبلغ نقدي للتحصيل",
+  "At delivery": "عند التسليم",
+
+
+
   "Recent transactions": "\u0623\u062d\u062f\u062b \u0627\u0644\u0645\u0639\u0627\u0645\u0644\u0627\u062a",
-  "The platform cut is estimated with the current fee rate; it is not stored on each payment.": "\u064a\u062a\u0645 \u062a\u0642\u062f\u064a\u0631 \u0639\u0645\u0648\u0644\u0629 \u0627\u0644\u0645\u0646\u0635\u0629 \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0627\u0644\u0646\u0633\u0628\u0629 \u0627\u0644\u062d\u0627\u0644\u064a\u0629\u061b \u0648\u0644\u0645 \u062a\u064f\u0633\u062c\u0651\u0644 \u0644\u0643\u0644 \u0639\u0645\u0644\u064a\u0629 \u062f\u0641\u0639.",
+
   "Total amount": "\u0627\u0644\u0645\u0628\u0644\u063a \u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a",
-  "Estimated platform cut": "\u0639\u0645\u0648\u0644\u0629 \u0627\u0644\u0645\u0646\u0635\u0629 \u0627\u0644\u062a\u0642\u062f\u064a\u0631\u064a\u0629",
+
   "Unknown shipper": "\u0645\u064f\u0631\u0633\u0644 \u0645\u062c\u0647\u0648\u0644",
   "Unknown carrier": "\u0646\u0627\u0642\u0644 \u0645\u062c\u0647\u0648\u0644",
-  "No transactions yet": "\u0644\u0627 \u062a\u0648\u062c\u062f \u0645\u0639\u0627\u0645\u0644\u0627\u062a \u0628\u0639\u062f",
-  "ChariPay payment attempts will appear here.": "\u0633\u062a\u0638\u0647\u0631 \u0645\u062d\u0627\u0648\u0644\u0627\u062a \u0627\u0644\u062f\u0641\u0639 \u0639\u0628\u0631 ChariPay \u0647\u0646\u0627.",
-  "Paid": "\u0645\u062f\u0641\u0648\u0639",
-  "Failed": "\u0641\u0634\u0644",
-  "Expired": "\u0645\u0646\u062a\u0647\u064a",
-  "Preparing payment": "\u062c\u0627\u0631\u064d \u062a\u062d\u0636\u064a\u0631 \u0627\u0644\u062f\u0641\u0639",
+
+
+
+
+
+
   "Shipment requests": "\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0634\u062d\u0646",
   "All request statuses": "\u062c\u0645\u064a\u0639 \u0627\u0644\u062d\u0627\u0644\u0627\u062a",
   "Approved carriers": "\u0627\u0644\u0646\u0627\u0642\u0644\u0648\u0646 \u0627\u0644\u0645\u0639\u062a\u0645\u062f\u0648\u0646",
   "Profiles verified by Siftli": "\u0645\u0644\u0641\u0627\u062a \u062a\u0645 \u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646\u0647\u0627 \u0628\u0648\u0627\u0633\u0637\u0629 Siftli",
   "Active shippers": "\u0627\u0644\u0634\u0627\u062d\u0646\u0648\u0646 \u0627\u0644\u0646\u0634\u0637\u0648\u0646",
   "Accounts that have created a shipment request": "\u062d\u0633\u0627\u0628\u0627\u062a \u0623\u0646\u0634\u0623\u062a \u0637\u0644\u0628 \u0634\u062d\u0646 \u0648\u0627\u062d\u062f\u064b\u0627 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644",
-  "Paid booking volume by month": "\u0642\u064a\u0645\u0629 \u0627\u0644\u062d\u062c\u0648\u0632\u0627\u062a \u0627\u0644\u0645\u062f\u0641\u0648\u0639\u0629 \u0634\u0647\u0631\u064a\u064b\u0627",
-  "ChariPay bookings grouped by payment date; this is not Siftli commission revenue.": "\u062d\u062c\u0648\u0632\u0627\u062a ChariPay \u0645\u0631\u062a\u0628\u0629 \u062d\u0633\u0628 \u062a\u0627\u0631\u064a\u062e \u0627\u0644\u062f\u0641\u0639\u061b \u0648\u0644\u0627 \u062a\u0645\u062b\u0644 \u0639\u0645\u0648\u0644\u0629 Siftli.",
-  "No paid booking volume recorded this year.": "\u0644\u0627 \u062a\u0648\u062c\u062f \u062d\u062c\u0648\u0632\u0627\u062a \u0645\u062f\u0641\u0648\u0639\u0629 \u0645\u0633\u062c\u0644\u0629 \u0647\u0630\u0627 \u0627\u0644\u0639\u0627\u0645.",
+
+
+
   "Cost details are included in the carrier amount and are not added again.": "\u062a\u0641\u0627\u0635\u064a\u0644 \u0627\u0644\u062a\u0643\u0644\u0641\u0629 \u0645\u0634\u0645\u0648\u0644\u0629 \u0641\u064a \u0645\u0628\u0644\u063a \u0627\u0644\u0646\u0627\u0642\u0644\u060c \u0648\u0644\u0627 \u062a\u064f\u0636\u0627\u0641 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649.",
   "Toll is excluded until confirmed; the other costs are included in the carrier amount.": "\u0644\u0627 \u064a\u064f\u062d\u062a\u0633\u0628 \u0627\u0644\u0631\u0633\u0645 \u062d\u062a\u0649 \u064a\u062a\u0645 \u062a\u0623\u0643\u064a\u062f\u0647\u061b \u0623\u0645\u0627 \u0628\u0642\u064a\u0629 \u0627\u0644\u062a\u0643\u0627\u0644\u064a\u0641 \u0641\u0647\u064a \u0645\u0634\u0645\u0648\u0644\u0629 \u0641\u064a \u0645\u0628\u0644\u063a \u0627\u0644\u0646\u0627\u0642\u0644.",
   "Choose": "\u0627\u062e\u062a\u0631",
-  "Choose and pay": "\u0627\u062e\u062a\u0631 \u0648\u0627\u062f\u0641\u0639",
-  "Awaiting payment": "\u0641\u064a \u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u062f\u0641\u0639",
+
+
   "Selected offer and bookings": "\u0627\u0644\u0639\u0631\u0636 \u0627\u0644\u0645\u062e\u062a\u0627\u0631 \u0648\u0627\u0644\u062d\u062c\u0648\u0632\u0627\u062a",
-  "Pay the selected carrier offer securely through ChariPay. The request stays open until payment is confirmed.": "\u0627\u062f\u0641\u0639 \u0639\u0631\u0636 \u0627\u0644\u0646\u0627\u0642\u0644 \u0627\u0644\u0645\u062e\u062a\u0627\u0631 \u0628\u0623\u0645\u0627\u0646 \u0639\u0628\u0631 ChariPay. \u064a\u0638\u0644 \u0627\u0644\u0637\u0644\u0628 \u0645\u0641\u062a\u0648\u062d\u064b\u0627 \u062d\u062a\u0649 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062f\u0641\u0639.",
-  "Select one offer per shipment. You can select offers for different shipments and pay them here with ChariPay; each request stays open until payment is confirmed.": "\u0627\u062e\u062a\u0631 \u0639\u0631\u0636\u064b\u0627 \u0648\u0627\u062d\u062f\u064b\u0627 \u0644\u0643\u0644 \u0634\u062d\u0646\u0629. \u064a\u0645\u0643\u0646\u0643 \u0627\u062e\u062a\u064a\u0627\u0631 \u0639\u0631\u0648\u0636 \u0644\u0634\u062d\u0646\u0627\u062a \u0645\u062e\u062a\u0644\u0641\u0629 \u0648\u062f\u0641\u0639\u0647\u0627 \u0647\u0646\u0627 \u0639\u0628\u0631 ChariPay\u061b \u064a\u0638\u0644 \u0643\u0644 \u0637\u0644\u0628 \u0645\u0641\u062a\u0648\u062d\u064b\u0627 \u062d\u062a\u0649 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062f\u0641\u0639.",
-  "One offer is selected and awaiting payment. Other carriers can still send offers; pay or change this selection before choosing a different one.": "\u062a\u0645 \u0627\u062e\u062a\u064a\u0627\u0631 \u0639\u0631\u0636 \u0648\u0647\u0648 \u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u062f\u0641\u0639. \u064a\u0645\u0643\u0646 \u0644\u0644\u0646\u0627\u0642\u0644\u064a\u0646 \u0627\u0644\u0622\u062e\u0631\u064a\u0646 \u0645\u0648\u0627\u0635\u0644\u0629 \u0625\u0631\u0633\u0627\u0644 \u0639\u0631\u0648\u0636\u0647\u0645\u061b \u0627\u062f\u0641\u0639 \u0623\u0648 \u063a\u064a\u0651\u0631 \u0647\u0630\u0627 \u0627\u0644\u0627\u062e\u062a\u064a\u0627\u0631 \u0642\u0628\u0644 \u0627\u062e\u062a\u064a\u0627\u0631 \u0639\u0631\u0636 \u0622\u062e\u0631.",
-  "Other carriers can still send offers until payment is confirmed.": "\u064a\u0645\u0643\u0646 \u0644\u0644\u0646\u0627\u0642\u0644\u064a\u0646 \u0627\u0644\u0622\u062e\u0631\u064a\u0646 \u0645\u0648\u0627\u0635\u0644\u0629 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0639\u0631\u0648\u0636 \u0625\u0644\u0649 \u062d\u064a\u0646 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062f\u0641\u0639.",
+
+
+
+
   "Choose another offer": "\u0627\u062e\u062a\u064a\u0627\u0631 \u0639\u0631\u0636 \u0622\u062e\u0631",
-  "Finish or wait for the active ChariPay payment session before changing the selected offer.": "\u0623\u0643\u0645\u0644 \u062c\u0644\u0633\u0629 \u0627\u0644\u062f\u0641\u0639 \u0627\u0644\u0646\u0634\u0637\u0629 \u0639\u0628\u0631 ChariPay \u0623\u0648 \u0627\u0646\u062a\u0638\u0631 \u0627\u0646\u062a\u0647\u0627\u0621 \u0635\u0644\u0627\u062d\u064a\u062a\u0647\u0627 \u0642\u0628\u0644 \u062a\u063a\u064a\u064a\u0631 \u0627\u0644\u0639\u0631\u0636 \u0627\u0644\u0645\u062e\u062a\u0627\u0631.",
-  "Offer selected. It remains available to other carriers until payment is confirmed.": "\u062a\u0645 \u0627\u062e\u062a\u064a\u0627\u0631 \u0627\u0644\u0639\u0631\u0636. \u064a\u0638\u0644 \u0627\u0644\u0637\u0644\u0628 \u0645\u062a\u0627\u062d\u064b\u0627 \u0644\u0644\u0646\u0627\u0642\u0644\u064a\u0646 \u0627\u0644\u0622\u062e\u0631\u064a\u0646 \u062d\u062a\u0649 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062f\u0641\u0639.",
+
+
   "Offer selected. Pay from the selected offers section.": "\u062a\u0645 \u0627\u062e\u062a\u064a\u0627\u0631 \u0627\u0644\u0639\u0631\u0636. \u0627\u062f\u0641\u0639 \u0645\u0646 \u0642\u0633\u0645 \u0627\u0644\u0639\u0631\u0648\u0636 \u0627\u0644\u0645\u062e\u062a\u0627\u0631\u0629.",
-  "The offer was selected, but its payment selection could not be loaded. Refresh the page.": "\u062a\u0645 \u0627\u062e\u062a\u064a\u0627\u0631 \u0627\u0644\u0639\u0631\u0636\u060c \u0644\u0643\u0646 \u062a\u0639\u0630\u0631 \u062a\u062d\u0645\u064a\u0644 \u0645\u0644\u062e\u0635 \u0627\u0644\u062f\u0641\u0639. \u062d\u062f\u0651\u062b \u0627\u0644\u0635\u0641\u062d\u0629.",
+
   "Counter offer accepted. Pay to reserve the shipment.": "\u062a\u0645 \u0642\u0628\u0648\u0644 \u0627\u0644\u0639\u0631\u0636 \u0627\u0644\u0645\u0636\u0627\u062f. \u0627\u062f\u0641\u0639 \u0644\u062d\u062c\u0632 \u0627\u0644\u0634\u062d\u0646\u0629.",
-  "Offer selection cancelled. Choose another offer before paying.": "\u062a\u0645 \u0625\u0644\u063a\u0627\u0621 \u0627\u062e\u062a\u064a\u0627\u0631 \u0627\u0644\u0639\u0631\u0636. \u0627\u062e\u062a\u0631 \u0639\u0631\u0636\u064b\u0627 \u0622\u062e\u0631 \u0642\u0628\u0644 \u0627\u0644\u062f\u0641\u0639.",
+
   "Source": "المصدر",
   "Fuel cost formula: distance × estimated truck consumption × current diesel price per liter.": "حساب تكلفة الوقود: مسافة الرحلة × استهلاك الشاحنة التقديري × سعر الديزل الحالي للتر.",
   "Checked daily by Siftli.": "تتحقق سيفتلي من السعر يوميًا.",
@@ -1286,37 +1322,37 @@ const arabic: Record<string, string> = {
   "Manual pricing": "سعر مُدخل يدويًا",
   "Siftli checks the source daily; the publication date shows when its price was last updated.": "تتحقق سيفتلي من المصدر يوميًا؛ ويُظهر تاريخ النشر آخر تحديث لسعره.",
   "Confirmed bookings": "الحجوزات المؤكدة",
-  "Pay the accepted freight price securely through ChariPay.": "ادفع سعر النقل المتفق عليه بأمان عبر ChariPay.",
+
   "No confirmed bookings yet": "لا توجد حجوزات مؤكدة بعد",
   "Your confirmed carrier bookings will appear here.": "ستظهر حجوزاتك المؤكدة لدى الناقلين هنا.",
-  "Payment complete": "تم الدفع",
-  "Payment pending": "الدفع قيد الانتظار",
-  "Payment failed": "فشل الدفع",
-  "Payment expired": "انتهت صلاحية الدفع",
-  "Unpaid": "غير مدفوع",
-  "Pay securely with ChariPay": "ادفع بأمان عبر ChariPay",
-  "Continue payment": "متابعة الدفع",
-  "Payment is being confirmed by ChariPay. Refresh this page if the status is still pending.": "تؤكد ChariPay الدفع. حدّث الصفحة إذا بقيت الحالة قيد الانتظار.",
-  "Payment was not completed. You can start a new attempt.": "لم يكتمل الدفع. يمكنك بدء محاولة جديدة.",
-  "Carrier payouts are handled separately by Siftli during the MVP.": "تتولى Siftli تسوية مستحقات الناقلين بشكل منفصل خلال النسخة الأولية.",
+
+
+
+
+
+
+
+
+
+
   "Sign in with a shipper account to pay for this booking.": "سجّل الدخول بحساب شاحن لدفع قيمة هذا الحجز.",
   "Only the shipper who owns this booking can pay for it.": "يمكن للشاحن صاحب هذا الحجز وحده دفع قيمته.",
   "Booking not found.": "لم يتم العثور على الحجز.",
   "A cancelled booking cannot be paid.": "لا يمكن دفع قيمة حجز ملغى.",
-  "Online payments are not configured yet. Please contact Siftli support.": "لم يتم إعداد الدفع الإلكتروني بعد. يرجى التواصل مع دعم Siftli.",
-  "Secure payment processing is not configured yet.": "لم يتم إعداد معالجة الدفع الآمنة بعد.",
+
+
   "Invalid request origin.": "مصدر الطلب غير صالح.",
   "This booking does not have a valid accepted price.": "السعر المقبول لهذا الحجز غير صالح.",
-  "This payment attempt has ended. Please start a new attempt.": "انتهت محاولة الدفع هذه. يرجى بدء محاولة جديدة.",
-  "Could not check the booking payment status.": "تعذر التحقق من حالة دفع الحجز.",
+
+
   "This booking has already been paid.": "تم دفع قيمة هذا الحجز مسبقًا.",
-  "Could not prepare this payment.": "تعذر إعداد عملية الدفع هذه.",
-  "Another payment attempt is being prepared. Please refresh and try again.": "يجري إعداد محاولة دفع أخرى. حدّث الصفحة وحاول مجددًا.",
-  "Add your name and a valid phone number to your company profile before paying.": "أضف اسمك ورقم هاتف صالحًا إلى ملف شركتك قبل الدفع.",
-  "ChariPay is temporarily unreachable. Please retry in a moment.": "يتعذر الوصول إلى ChariPay مؤقتًا. حاول مجددًا بعد قليل.",
-  "ChariPay could not create the checkout session. Please retry or contact support.": "تعذر على ChariPay إنشاء جلسة الدفع. حاول مجددًا أو تواصل مع الدعم.",
-  "ChariPay returned an invalid checkout link.": "أعاد ChariPay رابط دفع غير صالح.",
-  "The checkout session was created but could not be saved. Retry to safely resume it.": "تم إنشاء جلسة الدفع لكن تعذر حفظها. أعد المحاولة لاستئنافها بأمان.",
+
+
+
+
+
+
+
   "ADM vehicle class": "فئة المركبة وفق ADM",
   "ADM class {class}": "الفئة {class} وفق ADM",
   "ADM class depends on axle count and vehicle height, not truck body type.": "تعتمد فئة ADM على عدد المحاور والارتفاع عند المحور الأمامي، وليس على نوع هيكل الشاحنة.",
@@ -1496,9 +1532,9 @@ const arabic: Record<string, string> = {
   "Create shipment": "إنشاء شحنة",
   "Requests are visible to verified carriers that meet the requirements.": "تظهر الطلبات للناقلين الموثّقين الذين يستوفون المتطلبات.",
   "Compare quotes from verified carriers and accept, decline or counter.": "قارن عروض الناقلين الموثّقين، ثم اقبل العرض أو ارفضه أو أرسل عرضًا مقابلًا.",
-  "Selected offers awaiting payment": "العروض المختارة بانتظار الدفع",
-  "No offers selected for payment": "لم يتم اختيار عروض للدفع",
-  "Offers you select will appear here until payment is confirmed.": "ستظهر العروض التي تختارها هنا إلى حين تأكيد الدفع.",
+
+
+
   "No offers on active requests": "لا توجد عروض على الطلبات المفتوحة",
   "Offers will appear here when a carrier responds to a request that is still open.": "ستظهر العروض هنا عندما يرد ناقل على طلب ما زال مفتوحًا.",
   "Offers for your shipments": "عروض شحناتك", "Offers for this shipment": "العروض الخاصة بهذه الشحنة", "Offers are grouped by shipment request.": "يتم تجميع العروض حسب طلب الشحن.", "View offers": "عرض العروض", "View all offers": "عرض جميع العروض", "No offers for this shipment": "لا توجد عروض لهذه الشحنة", "No carrier has sent an offer for this shipment.": "لم يرسل أي ناقل عرضًا لهذه الشحنة بعد.", "Shipment unavailable": "الشحنة غير متاحة", "Actions": "الإجراءات",
@@ -1521,9 +1557,8 @@ const arabic: Record<string, string> = {
   "Estimated duration: {duration}": "المدة المقدرة: {duration}",
   "Driver cost": "تكلفة السائق",
   "Vehicle cost": "تكلفة المركبة",
-  "Tolls and loading": "الرسوم والتحميل",
   "Carrier charge": "مستحقات الناقل",
-  "Siftli fee": "رسوم سيفتلي",
+  "Siftli fee": "عمولة سيفتلي",
   "Estimate unavailable": "التقدير غير متاح",
   "Choose two different cities in the supported list.": "اختر مدينتين مختلفتين من قائمة المدن المتاحة.",
   "Your carrier workspace": "مساحة عمل الناقل",
@@ -1612,7 +1647,7 @@ const arabic: Record<string, string> = {
   "No verification files yet": "لا توجد مستندات للتحقق بعد",
   "Upload the requested company and transport documents.": "أرسل مستندات الشركة والنقل المطلوبة.",
   "See the value of bookings marked delivered by your fleet.": "اطّلع على قيمة الحجوزات التي سجّل أسطولك أنها سُلّمت.",
-  "This amount is the accepted freight value. Settlements happen outside Siftli for the MVP.": "يمثل هذا المبلغ قيمة النقل المتفق عليها. وتتم التسوية خارج سيفتلي في النسخة الأولية.",
+  "This amount is the accepted freight value. Settlements happen outside Siftli for the MVP.": "يدفع لك الشاحن نقدًا مباشرةً. سدّد عمولة سيفتلي بشكل منفصل.",
   "No delivered trips": "لا توجد رحلات تم تسليمها",
   "Completed bookings will appear here after you mark them delivered.": "ستظهر الحجوزات المكتملة هنا بعد تسجيلها على أنها سُلّمت.",
   "Marketplace operations": "عمليات المنصة",
@@ -1632,12 +1667,12 @@ const arabic: Record<string, string> = {
   "Delivered bookings": "الحجوزات المسلّمة",
   "Bookings marked delivered": "الحجوزات المحددة كمُسلّمة",
   "Financial snapshot": "ملخص مالي",
-  "All-time booking and ChariPay amounts; these figures are not Siftli accounting revenue.": "إجمالي مبالغ الحجوزات وChariPay؛ لا تمثل هذه الأرقام الإيرادات المحاسبية لـ Siftli.",
+
   "Booked volume": "قيمة الحجوزات",
   "Accepted value in non-cancelled bookings": "القيمة المقبولة للحجوزات غير الملغاة",
-  "Payments received": "المدفوعات المستلمة",
-  "Payments marked paid by ChariPay": "المدفوعات التي أكد ChariPay سدادها",
-  "Payments pending": "مدفوعات قيد الانتظار",
+
+
+
   "Creating or awaiting provider confirmation": "قيد الإنشاء أو بانتظار تأكيد مزود الدفع",
   "Delivered value": "قيمة الشحنات المسلّمة",
   "Accepted value of delivered bookings": "القيمة المقبولة للحجوزات التي تم تسليمها",
@@ -1671,9 +1706,8 @@ const arabic: Record<string, string> = {
   "Driver cost (MAD/hour)": "تكلفة السائق (درهم/ساعة)",
   "Vehicle cost (MAD/km)": "تكلفة المركبة (درهم/كم)",
   "Toll reserve (MAD/km)": "مخصص الرسوم (درهم/كم)",
-  "Loading cost (MAD/trip)": "تكلفة التحميل (درهم/رحلة)",
   "Carrier margin (%)": "هامش الناقل (%)",
-  "Platform fee (%)": "رسوم المنصة (%)",
+  "Platform fee (%)": "عمولة الناقل (%)",
   "Road distance factor": "معامل مسافة الطريق",
   "Average speed (km/h)": "متوسط السرعة (كم/ساعة)",
   "City distances are straight-line distances adjusted by the road factor. They are planning estimates, not truck-safe navigation routes.": "تُعدّل المسافات المباشرة بين المدن وفق معامل الطريق. هذه تقديرات للتخطيط وليست مسارات ملاحة مخصصة للشاحنات.",
@@ -2242,8 +2276,8 @@ const arabic: Record<string, string> = {
   "Pickup date unavailable": "تاريخ التحميل غير متاح",
   "Schedule unavailable": "وتيرة النقل غير متاحة",
   "Truck unavailable": "الشاحنة غير متاحة",
-  "ChariPay could not start this payment. Please try again.": "تعذر على ChariPay بدء عملية الدفع. يرجى المحاولة مجددًا.",
-  "Diesel and fuel consumption must be positive; carrier margin must be below 90% and platform fee at most 100%.": "يجب أن يكون سعر الديزل واستهلاك الوقود أكبر من صفر، وأن يكون هامش الناقل أقل من 90٪ ورسوم المنصة بحد أقصى 100٪.",
+
+  "Diesel and fuel consumption must be positive; carrier margin must be below 90% and carrier commission at most 100%.": "يجب أن يكون سعر الديزل واستهلاك الوقود أكبر من صفر، وأن يكون هامش الناقل أقل من 90٪ وعمولة الناقل بحد أقصى 100٪.",
   "The route estimate is unavailable. Check the pricing settings and try again.": "تعذر حساب تقدير المسار. تحقق من إعدادات التسعير وحاول مرة أخرى.",
   "Your trucks and offers are enabled after all required files are reviewed and approved.": "سيتم تفعيل شاحناتك وعروضك بعد مراجعة جميع الوثائق المطلوبة واعتمادها.",
   "We couldn't complete this action. Please try again.": "تعذر إتمام هذه العملية. يرجى المحاولة مجددًا.",
@@ -2414,7 +2448,7 @@ const reviewArabic: Record<string, string> = {
   "Review submitted.": "\u062a\u0645 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062a\u0642\u064a\u064a\u0645.",
 };
 
-const groupageArabic: Record<string, string> = {
+const workspaceArabic: Record<string, string> = {
   "NEW SHIPMENT REQUEST": "طلب نقل جديد",
   "Container truck reference · {litres} L/100 km": "مرجع شاحنة نقل الحاويات · {litres} لتر/100 كم",
   "Estimated consumption": "الاستهلاك التقديري",
@@ -2422,49 +2456,13 @@ const groupageArabic: Record<string, string> = {
   "Estimated consumption · {litres} L/100 km": "الاستهلاك التقديري · {litres} لتر/100 كم",
   "Schedule a recurring shipment": "جدولة شحنة متكررة",
   "Hide schedule options": "إخفاء خيارات الجدولة",
-  "More shipment options": "خيارات إضافية",
   "Itinerary": "المسار",
-  "Allow groupage on this shipment": "السماح بضم هذه الشحنة إلى شحنات أخرى",
-  "Other compatible cargo may share the same truck on overlapping route segments. The carrier confirms that the loads can travel together.": "يمكن لبضائع أخرى متوافقة مشاركة الشاحنة في المقاطع المتداخلة. يؤكد الناقل إمكانية نقل الشحنات معًا.",
-  "Groupage allowed: compatible shipments may share free route segments.": "الضم مسموح: يمكن للشحنات المتوافقة مشاركة المقاطع المتاحة.",
-  "Groupage allowed": "الضم مسموح",
-  "Plan an ordered route to share free capacity by segment. A shipment only matches stops it can board and leave at.": "خطط لمسار مرتب لمشاركة السعة المتاحة في كل مقطع. تتطابق الشحنة فقط مع نقاط التحميل والتسليم الموجودة على المسار.",
-  "Plan a truck route": "تخطيط مسار الشاحنة",
-  "Add a truck first": "أضف شاحنة أولاً",
-  "Register an available vehicle before planning its route.": "سجل مركبة متاحة قبل تخطيط مسارها.",
-  "Truck for this route": "الشاحنة لهذا المسار",
-  "Departure date": "تاريخ الانطلاق",
-  "Route stops in travel order": "نقاط التوقف حسب ترتيب المسار",
-  "Stop {number}": "نقطة التوقف {number}",
-  "Remove stop": "إزالة نقطة التوقف",
-  "Add next stop": "إضافة نقطة توقف تالية",
-  "Shippers can match a segment only when both cities appear in this order. Siftli checks the remaining weight on every shared road segment.": "تتطابق الشحنة مع مقطع فقط عند ظهور المدينتين بهذا الترتيب. تتحقق سيفتلي من الوزن المتبقي في كل مقطع مشترك.",
-  "Planned trips reserve capacity only when an offer is selected for payment.": "تُحجز السعة عند اختيار العرض للدفع فقط.",
-  "Publish planned route": "نشر المسار المخطط",
-  "open trips": "مسارات مفتوحة",
-  "Close route to new offers": "إغلاق المسار أمام العروض الجديدة",
-  "No planned routes": "لا توجد مسارات مخططة",
-  "Add an ordered truck route to let shippers request a compatible portion of its journey.": "أضف مسارًا مرتبًا للشاحنة ليتمكن أصحاب الشحنات من طلب مقطع مناسب منه.",
   "Truck listings are visible to shippers after carrier verification.": "تظهر الشاحنات لأصحاب الشحنات بعد التحقق من الناقل.",
-  "Choose an available truck for this planned trip.": "اختر شاحنة متاحة لهذا المسار المخطط.",
-  "A trip needs a future date and 2 to 20 different Moroccan cities in route order.": "يجب أن يكون للمسار تاريخ مستقبلي وأن يضم من مدينتين إلى 20 مدينة مغربية مختلفة حسب ترتيب الطريق.",
-  "Planned route saved. Compatible groupage requests can now match its stops.": "تم حفظ المسار. يمكن الآن مطابقة طلبات الضم المتوافقة مع نقاط توقفه.",
-  "Planned route closed to new offers.": "أُغلق المسار أمام العروض الجديدة.",
-  "Planned routes": "المسارات المخططة",
-  "Planned truck segment": "مقطع الشاحنة المخطط",
-  "Planned segment": "المقطع المخطط",
-  "{tonnes} t available on the tightest segment": "{tonnes} طن متاح في المقطع الأكثر ازدحامًا",
-  "Truck route for this offer": "مسار الشاحنة لهذا العرض",
-  "Dedicate a truck to this full shipment": "تخصيص شاحنة كاملة لهذه الشحنة",
-  "Suggested price for this shipment segment": "السعر المقترح لهذا المقطع",
-  "Already booked on the shared segment": "محجوزة بالفعل على المقطع المشترك",
-  "Confirm that the cargo can share the truck on this segment.": "أكد أن هذه البضاعة يمكنها مشاركة الشاحنة في هذا المقطع.",
-  "Review any loads already booked above. Capacity is checked by weight for each shared segment.": "راجع الشحنات المحجوزة أعلاه. يتم التحقق من السعة حسب الوزن لكل مقطع مشترك.",
 };
 
 const carrierOverviewFrench: Record<string, string> = {
   "Live shipment requests": "Demandes de transport en direct", "LIVE LOAD BOARD": "DEMANDES EN DIRECT",
-  "Live requests": "Demandes en temps r\u00e9el", "Requests that match your fleet and route plans.": "Demandes compatibles avec votre flotte et vos itin\u00e9raires pr\u00e9vus.",
+  "Live requests": "Demandes en temps r\u00e9el", "Requests that match your fleet and availability.": "Demandes compatibles avec votre flotte et vos disponibilit\u00e9s.",
   "Matching open requests will appear here as soon as your fleet and availability fit.": "Les demandes compatibles appara\u00eetront ici d\u00e8s que votre flotte et vos disponibilit\u00e9s correspondront.",
   "No matching requests right now": "Aucune demande compatible pour le moment",
   "Connected live": "Connect\u00e9 en direct", "Auto-refreshing": "Actualisation automatique", "Every 45 seconds": "Toutes les 45 secondes",
@@ -2477,7 +2475,7 @@ const carrierOverviewFrench: Record<string, string> = {
   "Road routing is not configured for this deployment.": "Le calcul d\u2019itin\u00e9raire routier n\u2019est pas configur\u00e9 sur ce d\u00e9ploiement.",
   "Select a request to see its road route.": "Choisissez une demande pour voir son itin\u00e9raire routier.", "ROUTE ANALYSIS": "ANALYSE DE L\u2019ITIN\u00c9RAIRE",
   "Cargo": "Marchandise", "Weight": "Poids", "Distance": "Distance", "Estimated duration": "Dur\u00e9e estim\u00e9e", "Compatible truck": "Camion compatible",
-  "Match pending": "Correspondance en cours", "Planned route segment": "Segment d\u2019itin\u00e9raire pr\u00e9vu", "Shipper indicative price": "Prix indicatif de l\u2019exp\u00e9diteur",
+  "Match pending": "Correspondance en cours", "Shipper indicative price": "Prix indicatif de l\u2019exp\u00e9diteur",
   "Make an offer": "Faire une offre",
   "The road line follows the mapped route. Delivery time is an estimate; trucks are not GPS-tracked live.": "La ligne suit l\u2019itin\u00e9raire routier calcul\u00e9. La dur\u00e9e est estimative ; les camions ne sont pas suivis en direct par GPS.",
   "Delivery timeline": "Chronologie de livraison", "Estimated milestones for the selected request. Actual progress starts after a carrier offer is accepted.": "\u00c9tapes estim\u00e9es de la demande s\u00e9lectionn\u00e9e. Le suivi r\u00e9el commence apr\u00e8s l\u2019acceptation d\u2019une offre transporteur.",
@@ -2492,7 +2490,7 @@ const carrierOverviewFrench: Record<string, string> = {
 
 const carrierOverviewArabic: Record<string, string> = {
   "Live shipment requests": "\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0646\u0642\u0644 \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629", "LIVE LOAD BOARD": "\u0637\u0644\u0628\u0627\u062a \u0645\u0628\u0627\u0634\u0631\u0629",
-  "Live requests": "\u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629", "Requests that match your fleet and route plans.": "\u0637\u0644\u0628\u0627\u062a \u062a\u0646\u0627\u0633\u0628 \u0623\u0633\u0637\u0648\u0644\u0643 \u0648\u0645\u0633\u0627\u0631\u0627\u062a\u0643 \u0627\u0644\u0645\u062e\u0637\u0637\u0629.",
+  "Live requests": "\u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629", "Requests that match your fleet and availability.": "\u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u062a\u064a \u062a\u0646\u0627\u0633\u0628 \u0623\u0633\u0637\u0648\u0644\u0643 \u0648\u062a\u0648\u0627\u0641\u0631\u0643.",
   "Matching open requests will appear here as soon as your fleet and availability fit.": "\u0633\u062a\u0638\u0647\u0631 \u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0645\u062a\u0648\u0627\u0641\u0642\u0629 \u0647\u0646\u0627 \u0628\u0645\u062c\u0631\u062f \u062a\u0646\u0627\u0633\u0628 \u0623\u0633\u0637\u0648\u0644\u0643 \u0648\u062a\u0648\u0641\u0631\u0643.",
   "No matching requests right now": "\u0644\u0627 \u062a\u0648\u062c\u062f \u0637\u0644\u0628\u0627\u062a \u0645\u062a\u0648\u0627\u0641\u0642\u0629 \u062d\u0627\u0644\u064a\u064b\u0627",
   "Connected live": "\u0645\u062a\u0635\u0644 \u0627\u0644\u0622\u0646", "Auto-refreshing": "\u062a\u062d\u062f\u064a\u062b \u062a\u0644\u0642\u0627\u0626\u064a", "Every 45 seconds": "\u0643\u0644 45 \u062b\u0627\u0646\u064a\u0629",
@@ -2503,7 +2501,7 @@ const carrierOverviewArabic: Record<string, string> = {
   "Loading the road route\u2026": "\u062c\u0627\u0631\u064d \u062a\u062d\u0645\u064a\u0644 \u0645\u0633\u0627\u0631 \u0627\u0644\u0637\u0631\u064a\u0642\u2026", "Road route could not be loaded. Select the request again to retry.": "\u062a\u0639\u0630\u0631 \u062a\u062d\u0645\u064a\u0644 \u0645\u0633\u0627\u0631 \u0627\u0644\u0637\u0631\u064a\u0642. \u0627\u062e\u062a\u0631 \u0627\u0644\u0637\u0644\u0628 \u0645\u062c\u062f\u062f\u064b\u0627 \u0644\u0644\u0645\u062d\u0627\u0648\u0644\u0629.",
   "Road routing is not configured for this deployment.": "\u062d\u0633\u0627\u0628 \u0645\u0633\u0627\u0631\u0627\u062a \u0627\u0644\u0637\u0631\u0642 \u063a\u064a\u0631 \u0645\u0639\u062f \u0644\u0647\u0630\u0627 \u0627\u0644\u0646\u0634\u0631.", "Select a request to see its road route.": "\u0627\u062e\u062a\u0631 \u0637\u0644\u0628\u064b\u0627 \u0644\u0631\u0624\u064a\u0629 \u0645\u0633\u0627\u0631 \u0627\u0644\u0637\u0631\u064a\u0642.",
   "ROUTE ANALYSIS": "\u062a\u062d\u0644\u064a\u0644 \u0627\u0644\u0645\u0633\u0627\u0631", "Cargo": "\u0627\u0644\u0628\u0636\u0627\u0639\u0629", "Weight": "\u0627\u0644\u0648\u0632\u0646", "Distance": "\u0627\u0644\u0645\u0633\u0627\u0641\u0629", "Estimated duration": "\u0627\u0644\u0645\u062f\u0629 \u0627\u0644\u0645\u0642\u062f\u0631\u0629",
-  "Compatible truck": "\u0627\u0644\u0634\u0627\u062d\u0646\u0629 \u0627\u0644\u0645\u0646\u0627\u0633\u0628\u0629", "Match pending": "\u062c\u0627\u0631\u064d \u0627\u0644\u0628\u062d\u062b \u0639\u0646 \u062a\u0637\u0627\u0628\u0642", "Planned route segment": "\u0645\u0642\u0637\u0639 \u0627\u0644\u0645\u0633\u0627\u0631 \u0627\u0644\u0645\u062e\u0637\u0637", "Shipper indicative price": "\u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u062a\u0642\u0631\u064a\u0628\u064a \u0644\u0635\u0627\u062d\u0628 \u0627\u0644\u0634\u062d\u0646\u0629", "Make an offer": "\u062a\u0642\u062f\u064a\u0645 \u0639\u0631\u0636",
+  "Compatible truck": "\u0627\u0644\u0634\u0627\u062d\u0646\u0629 \u0627\u0644\u0645\u0646\u0627\u0633\u0628\u0629", "Match pending": "\u062c\u0627\u0631\u064d \u0627\u0644\u0628\u062d\u062b \u0639\u0646 \u062a\u0637\u0627\u0628\u0642", "Shipper indicative price": "\u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u062a\u0642\u0631\u064a\u0628\u064a \u0644\u0635\u0627\u062d\u0628 \u0627\u0644\u0634\u062d\u0646\u0629", "Make an offer": "\u062a\u0642\u062f\u064a\u0645 \u0639\u0631\u0636",
   "The road line follows the mapped route. Delivery time is an estimate; trucks are not GPS-tracked live.": "\u064a\u062a\u0628\u0639 \u0627\u0644\u062e\u0637 \u0645\u0633\u0627\u0631 \u0627\u0644\u0637\u0631\u064a\u0642 \u0627\u0644\u0645\u062d\u0633\u0648\u0628. \u0645\u062f\u0629 \u0627\u0644\u062a\u0633\u0644\u064a\u0645 \u062a\u0642\u062f\u064a\u0631\u064a\u0629\u060c \u0648\u0644\u0627 \u064a\u062a\u0645 \u062a\u062a\u0628\u0639 \u0627\u0644\u0634\u0627\u062d\u0646\u0627\u062a \u0645\u0628\u0627\u0634\u0631\u0629 \u0639\u0628\u0631 GPS.",
   "Delivery timeline": "\u0627\u0644\u062c\u062f\u0648\u0644 \u0627\u0644\u0632\u0645\u0646\u064a \u0644\u0644\u062a\u0633\u0644\u064a\u0645", "Estimated milestones for the selected request. Actual progress starts after a carrier offer is accepted.": "\u0645\u0631\u0627\u062d\u0644 \u062a\u0642\u062f\u064a\u0631\u064a\u0629 \u0644\u0644\u0637\u0644\u0628 \u0627\u0644\u0645\u062d\u062f\u062f. \u064a\u0628\u062f\u0623 \u0627\u0644\u062a\u062a\u0628\u0639 \u0627\u0644\u0641\u0639\u0644\u064a \u0628\u0639\u062f \u0642\u0628\u0648\u0644 \u0639\u0631\u0636 \u0627\u0644\u0646\u0627\u0642\u0644.",
   "Estimated delivery timeline": "\u0627\u0644\u062c\u062f\u0648\u0644 \u0627\u0644\u0632\u0645\u0646\u064a \u0627\u0644\u062a\u0642\u062f\u064a\u0631\u064a \u0644\u0644\u062a\u0633\u0644\u064a\u0645", "Request available": "\u0627\u0644\u0637\u0644\u0628 \u0645\u062a\u0627\u062d", "Pickup planned": "\u0645\u0648\u0639\u062f \u0627\u0644\u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0645\u062e\u0637\u0637", "On the road": "\u0641\u064a \u0627\u0644\u0637\u0631\u064a\u0642",
@@ -2515,14 +2513,14 @@ const carrierOverviewArabic: Record<string, string> = {
 };
 
 const frenchInterpolatedTranslations = makeInterpolatedTranslations({ ...french, ...workspaceFrench, ...reviewFrench, ...carrierOverviewFrench });
-const arabicInterpolatedTranslations = makeInterpolatedTranslations({ ...arabic, ...reviewArabic, ...groupageArabic, ...carrierOverviewArabic });
+const arabicInterpolatedTranslations = makeInterpolatedTranslations({ ...arabic, ...reviewArabic, ...workspaceArabic, ...carrierOverviewArabic });
 
 export function t(source: string, values?: Record<string, string | number>, languageOverride?: Language) {
   const language = languageOverride ?? activeLanguage();
   let translated = language === "fr"
     ? carrierOverviewFrench[source] ?? reviewFrench[source] ?? workspaceFrench[source] ?? french[source] ?? source
     : language === "ar"
-      ? carrierOverviewArabic[source] ?? groupageArabic[source] ?? reviewArabic[source] ?? arabic[source] ?? workspaceFrench[source] ?? french[source] ?? source
+      ? carrierOverviewArabic[source] ?? workspaceArabic[source] ?? reviewArabic[source] ?? arabic[source] ?? workspaceFrench[source] ?? french[source] ?? source
       : source;
   if (language === "fr" && translated === source) {
     for (const item of frenchInterpolatedTranslations) {

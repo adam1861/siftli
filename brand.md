@@ -2,9 +2,11 @@
 
 ## Brand idea
 
-**Positioning:** A clear, practical freight marketplace that helps Moroccan businesses price shipments fairly and helps carriers find useful return loads.
+**Positioning:** A clear, practical freight marketplace that helps Moroccan businesses understand shipment prices and helps carriers manage truck availability.
 
 **Tagline:** Freight that moves both ways.
+
+The tagline expresses the long-term brand ambition. Automatic return-load matching is not a current product capability.
 
 **Personality:** Capable, direct, transparent, and grounded in the day-to-day realities of shipping. The identity should feel trustworthy to B2B operators without looking like legacy logistics software.
 
@@ -44,7 +46,7 @@ Use Ink or Route Teal for text on light surfaces. Keep Signal Teal and Opportuni
 
 Use short operational language. Explain what a price includes, why a return load is suggested, and what action happens next. Avoid promises of guaranteed savings or legal route safety until they are measured and verified.
 
-Example labels: “Suggested price”, “Compatible truck”, “Return opportunity”, “Available after 15:00”.
+Example labels: “Suggested price”, “Compatible truck”, “Available after 15:00”.
 
 ## Implementation note
 

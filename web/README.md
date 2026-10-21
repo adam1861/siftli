@@ -2,41 +2,39 @@
 
 The web application is a Morocco-focused freight marketplace in French, English, and Arabic. French is the default language. Guests can browse the public marketplace; a shipper account is required to create a request. Authenticated workspaces support shipper, carrier, and admin roles.
 
-This describes the repository code as of 20 October 2026. Provider credentials, remote database history, scheduled jobs, and production behavior were not re-verified during this documentation update.
+This snapshot describes the local code and migrations on 21 October 2026. Provider credentials, remote database history, scheduled jobs, and production behavior were not re-verified.
 
 ## Run locally
 
-From this directory, install dependencies with npm install, copy .env.example to .env.local, configure the values you need, and run npm run dev. Open http://localhost:3000. The app redirects to /fr.
+From this directory, install dependencies with `npm install`, copy `.env.example` to `.env.local`, configure the values you need, and run `npm run dev`. Open `http://localhost:3000`; the app redirects to `/fr`.
 
-The public pages can render without Supabase configuration, but marketplace data and authenticated workspaces require Supabase. Route estimates, route geometry, and payments each require their own server-side credentials.
+Public pages can render without Supabase configuration, but marketplace data and authenticated workspaces require Supabase. Route estimates and road geometry require their own server-side credentials.
 
 ## Environment variables
 
-- NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY — browser-safe Supabase project configuration.
-- TOMTOM_API_KEY — server-only truck route distance and traffic duration.
-- OPENROUTESERVICE_API_KEY — server-only road geometry for published carrier routes.
-- SUPABASE_SECRET_KEY — server-only Supabase access for checkout and signed payment reconciliation. Never expose it to the browser.
-- CHARIPAY_API_KEY and CHARIPAY_WEBHOOK_SECRET — server-only ChariPay checkout and webhook verification. CHARIPAY_WEBHOOK_SECRET_NEXT is optional during secret rotation.
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — browser-safe Supabase project configuration.
+- `TOMTOM_API_KEY` — server-only truck route distance and traffic duration.
+- `OPENROUTESERVICE_API_KEY` — server-only road geometry for published carrier routes.
 
-Never prefix server secrets with NEXT_PUBLIC_. The client code uses the publishable key and Supabase row-level security; the secret key is only used by server code.
+Never prefix server secrets with `NEXT_PUBLIC_`. Client code uses the publishable key and Supabase row-level security.
 
 ## Product workflows
 
-- Shippers create requests, compare offers, counter or decline, select an offer, start checkout, track bookings, and review a participant after delivery.
-- Carriers manage trucks, availability, documents, multi-stop trips, shipment offers, and trip status.
-- Admins review carrier profiles and required documents, inspect marketplace records, and update price assumptions.
+- Shippers create requests, compare offers, counter or decline, confirm one offer, track bookings, and review a participant after delivery.
+- Carriers manage trucks and availability, offer on compatible shipments, manage required documents, and update booking status.
+- Admins review carrier profiles and required documents, inspect marketplace records, update price assumptions, and track carrier commission settlement.
 
-Offer selection creates one payment-pending booking while the shipment remains open. A successful signed ChariPay webhook confirms the booking and closes competing offers. Checkout code exists, but no recent end-to-end provider validation is recorded. Treat live payment readiness as unverified.
+An accepted offer creates a confirmed booking immediately and closes competing offers. One compatible truck is assigned to the complete shipment route; the app has no shared-load option or multi-stop carrier trip planning. The shipper pays the agreed freight price directly to the carrier in cash. Siftli's commission is recorded separately as due from the carrier and can be marked received by an admin.
 
-Carrier trips can include multiple stops. Compatible groupage bookings reserve capacity on each route segment. The repository does not implement automatic return-load matching, live GPS tracking, or a native carrier app.
+The latest local migrations retire the earlier shared-route fields and online-payment database functions/tables. Checkout and webhook route handlers have been removed. Historical online-payment attempts remain archived for accounting history but are not used by the product. Automatic return-load matching, live GPS tracking, and a native carrier app are not implemented.
 
 ## Maps and route estimates
 
-The public map requests OpenRouteService road geometry for origin/destination pairs published by available, approved trucks. It caches road geometry for one week and shows OpenRouteService and OpenStreetMap attribution. If OPENROUTESERVICE_API_KEY is absent, road corridors are not drawn; the code does not substitute straight-line routes.
+The public map requests OpenRouteService road geometry for origin/destination pairs published by available, approved trucks. It caches road geometry for one week and shows OpenRouteService and OpenStreetMap attribution. If `OPENROUTESERVICE_API_KEY` is absent, road corridors are not drawn; the code does not substitute straight-line routes.
 
 Price estimates call TomTom's truck-routing API from the server with traffic enabled and a representative semi-trailer profile: 40 tonnes, five axles, 16.5 × 2.55 × 4 metres. The estimate describes traffic at calculation time, not the traffic forecast for a future pickup. Full truck dimensions are not consistently collected for each carrier.
 
-The cost model uses editable Supabase pricing assumptions, diesel reference data, and ADM toll tariffs/mappings. See docs/moteur-tarification.md for the calculation and limitations. Diesel refresh is configured by SQL migration; successful scheduled execution must be confirmed in the target Supabase project.
+The cost model uses editable Supabase pricing assumptions, diesel reference data, and ADM toll tariffs/mappings. See `docs/moteur-tarification.md` for the calculation and limitations. Diesel refresh is configured by SQL migration; successful scheduled execution must be confirmed in the target Supabase project.
 
 ## Carrier document verification
 
@@ -46,36 +44,37 @@ Files are stored in the private carrier-documents bucket. Required document reco
 
 ## Supabase schema and demo data
 
-The repository contains twenty ordered migrations under supabase/migrations. Together they define profiles, shipments, trucks, carrier trips, offers, bookings, shipment events, documents, pricing, diesel reference metadata, shipment frequency, ChariPay payment records, ADM toll data, reviews, groupage capacity checks, and truck options.
+The repository contains twenty-five ordered migrations under `supabase/migrations`. Together they define profiles, shipments, trucks, offers, dedicated-truck bookings, shipment events, documents, pricing, diesel reference metadata, shipment frequency, archived online-payment records, ADM toll data, reviews, and truck options. The latest migration archives historical route and allocation data in the private schema and removes the former route-planning fields from the app-facing schema.
 
-For a fresh local Supabase database, use the Supabase CLI workflow: start the local stack, then run npx supabase db reset. This applies the local migrations and supabase/seed.sql. Docker is required by the local Supabase stack.
+For a fresh local Supabase database, use the Supabase CLI workflow: start the local stack, then run `npx supabase db reset`. This applies the local migrations and `supabase/seed.sql`. Docker is required by the local Supabase stack.
 
-The seed expects Demo Shipper, Demo Carrier, and Demo Admin profiles to have been created through Supabase Auth. It does not create auth users or passwords. It uses named profiles and fixed fixture IDs for repeatable sample records. See the repository-level general.md for demo-data handling; passwords and secrets are intentionally not stored in the repository.
+The seed expects Demo Shipper, Demo Carrier, and Demo Admin profiles to have been created through Supabase Auth. It does not create auth users or passwords. It uses named profiles and fixed fixture IDs for repeatable sample records. See the repository-level `general.md` for demo-data handling; passwords and secrets are intentionally not stored in the repository.
 
-The last recorded production audit (19 October 2026) found that local migration files and the remote migration history did not match. The local directory has since grown to twenty files. The current remote history has not been rechecked. Before pushing to a linked project, inspect the remote schema and migration list, compare them with every local migration, and repair migration history only after confirming what has already been applied. Do not use a fresh-database reset against production.
+The last recorded production audit (19 October 2026) found that local migration files and remote migration history did not match. The local directory now has twenty-five files. Current remote history and whether the latest migration has been applied have not been checked. Before changing a linked project, inspect the remote schema and migration list, compare them with every local migration, and reconcile history only after confirming what has already been applied. Do not use a fresh-database reset against production.
 
 ## Provision the first admin
 
 Admin access cannot be self-assigned through the app. After creating the trusted operations user, run this in the Supabase SQL Editor, replacing the email:
 
-    update public.profiles as profile
-    set role = 'admin'
-    from auth.users as account
-    where profile.id = account.id
-      and lower(account.email) = lower('operations@example.com');
+```sql
+update public.profiles as profile
+set role = 'admin'
+from auth.users as account
+where profile.id = account.id
+  and lower(account.email) = lower('operations@example.com');
+```
 
 Then sign in with that account. Its saved profile role opens the admin workspace.
 
 ## Deployment notes
 
-The last recorded deployment documentation identifies the private repository adam1861/siftli and production URL https://siftli-xi.vercel.app, with web/ as the Vercel project root and main deploying to production. These settings were not checked during this documentation update.
-
-A 19 October note recorded that OPENROUTESERVICE_API_KEY was not configured in Vercel. Recheck the current Vercel environment before treating this historical observation as current. Supabase auth redirects must include the deployed domain and its /auth/callback route.
+Earlier deployment notes identify the private repository `adam1861/siftli` and production URL `https://siftli-xi.vercel.app`, with `web/` as the Vercel project root and `main` deploying to production. These settings were not checked for this snapshot. Supabase auth redirects must include the deployed domain and its `/auth/callback` route.
 
 ## Related documentation
 
-- Repository overview and local changes: ../README.md
-- Product and architecture status: ../plan.md
-- Product context: ../context.md
-- Pricing model: docs/moteur-tarification.md
-- Historical production observations and code-level follow-up: docs/rapport-test-global.md
+- Repository overview: `../README.md`
+- Product and architecture status: `../plan.md`
+- Product context: `../context.md`
+- Demo data and operational notes: `../general.md`
+- Pricing model: `docs/moteur-tarification.md`
+- Historical production observations and current local-code status: `docs/rapport-test-global.md`

@@ -1,36 +1,35 @@
 # Siftli — implementation status and product plan
 
-**Current code reviewed: 20 October 2026.** This status summary describes the repository, not a fresh production audit. Provider credentials, scheduled jobs, remote migration history, and live payment behavior were not checked during this update.
+**Current code reviewed: 21 October 2026.** This status summary describes the repository and local migrations, not a fresh production audit. Provider credentials, scheduled jobs, remote migration history, and production behavior were not checked during this update.
 
 ## What is implemented in this repository
 
 | Area | Current source state | Readiness boundary |
 |---|---|---|
 | Public marketplace | Guest search, route map, public information pages, French/English/Arabic UI | Live results and road geometry depend on configured services. |
-| Shipper workspace | Shipment requests and recurring schedules, offer negotiation, one selected offer per shipment, selections across multiple shipments, payment initiation, bookings, reviews, profile | Selected offers are grouped above the offer feed with payment actions. Latest selection-flow changes are not end-to-end tested. |
-| Carrier workspace | Fleet, availability, planned multi-stop trips, compatible load board, offers, documents, earnings, reviews, trip status | No native mobile app or live GPS tracking. |
+| Shipper workspace | Shipment requests and recurring schedules, offer negotiation, booking confirmation, bookings, reviews, profile | One offer is confirmed per shipment; the shipper pays the carrier directly in cash. |
+| Carrier workspace | Fleet, availability, compatible load board, offers, documents, earnings, reviews, booking status | A booking assigns one truck to the shipment's full route. No native mobile app or live GPS tracking. |
 | Admin workspace | Carrier and document review, operations, pricing controls, operational indicators | Admin role is assigned to a trusted account outside signup. |
 | Pricing | Deterministic cost estimates using TomTom truck routes, editable assumptions, diesel reference data, and mapped ADM tolls | Representative truck dimensions; no future-traffic forecast, learned pricing model, or calibrated carrier-specific costs. |
-| Booking/payment | Payment-pending offer reservation, ChariPay hosted checkout route, signed webhook reconciliation | Source code and migrations exist; provider setup and success/failure flows have not been verified here. |
-| Carrier trip capacity | Multi-stop trip routes, lane-linked offers/bookings, per-segment groupage capacity checks | This is not automatic empty-return matching or load optimization. |
+| Booking/settlement | Offer acceptance confirms a booking; the shipper pays the carrier in cash and the carrier commission is tracked separately | Current local migrations retire the earlier online-payment schema and shared-route booking model. The old ChariPay route handlers have been removed locally; production state was not checked. |
 | Data and access | Supabase Auth, PostgreSQL, RLS, private document storage, database workflow functions | Production policies, storage, secrets, and migration history need environment-level checks. |
 
 The implementation is a single Next.js 16.4.2 App Router application using React 19, TypeScript, Tailwind CSS 4, Leaflet, and Supabase. No separate FastAPI service, React Native app, Redis service, or PostGIS routing service is present. See web/README.md for local setup and server-side environment variables.
 
-The migration directory contains twenty ordered SQL files. The last recorded production audit (19 October) found migration-history drift when only ten local migrations existed. The present remote history has not been rechecked. Compare the remote schema and history with all local migrations before a future remote migration.
+The migration directory contains twenty-five ordered SQL files. The latest local migration retires shared-route fields and assigns accepted shipments to a dedicated truck. The last recorded production audit (19 October) found migration-history drift when ten local migrations existed. The remote schema and migration history have not been rechecked, and the latest local migration has not been confirmed as applied remotely. Reconcile both before any production migration.
 
 ## Current workflow summary
 
-A shipper creates a request with an indicative price. Verified carriers can offer against it. Selecting an offer creates one payment-pending booking for that shipment while leaving the shipment open; the shipper can select offers for other shipments at the same time. Payment actions appear in the selected-offers section above the offer feed. Competing offers for a shipment remain open until successful payment. A verified ChariPay webhook then confirms and assigns the booking and closes competing offers. Carriers can progress confirmed trips to in-transit and delivered; participants can review after delivery.
+A shipper creates a request with an indicative price. Verified carriers with a compatible truck can offer against the full route. The shipper may accept an offer or counter it; accepting the offer confirms one booking immediately and closes competing offers. The shipper pays the agreed freight price directly to the carrier in cash. Siftli records the carrier's commission separately for manual settlement tracking. Carriers can update confirmed bookings to in-transit and delivered; participants can review after delivery.
 
-Carrier trips support multi-stop routes and capacity reservations for compatible groupage lanes. The application does not yet find, score, or automatically propose return loads. See web/docs/moteur-tarification.md for pricing details and web/docs/rapport-test-global.md for dated production observations versus code-level status.
+The app does not create carrier trip plans or shared-route allocations. Each accepted shipment is assigned to one compatible truck for its complete route. Automatic return-load discovery and ranking are also future work. See web/docs/moteur-tarification.md for pricing details and web/docs/rapport-test-global.md for dated production observations versus code-level status.
 
 ## Next priorities
 
-1. Validate the grouped-offers UI against payment-pending, cancellation, expiry, and payment-success states.
-2. Run the full workflow, webhook idempotency, RLS, document storage, trip capacity, and review checks in a dedicated non-production environment.
+1. Validate the request, offer negotiation, immediate booking confirmation, cancellation, commission tracking, and delivery workflow in a dedicated non-production environment.
+2. Run the full workflow, RLS, document storage, dedicated-truck availability, and review checks in a dedicated non-production environment.
 3. Reconcile Supabase migration history and verify deployment secrets and scheduled jobs before another remote schema change.
-4. Design and measure a backhaul matching policy before describing trip planning as automatic return optimization.
+4. Design and measure a backhaul matching policy before describing automatic return-load optimization as a product capability.
 5. Validate real carrier costs, truck restrictions, document expiry operations, legal responsibilities, insurance, invoicing, and settlement before a broad launch.
 
 ## Original product and architecture proposal
@@ -83,7 +82,7 @@ Booking	Confirm driver and truck	MVP
 Shipment status	Pickup, in transit, delivered	MVP
 Reviews	Rate carriers after delivery	V1.1
 Live tracking	Follow truck position on map	V1.1
-Online payment	Pay through the platform	V1.1
+Payment and settlement	Shipper pays the carrier directly; Siftli tracks commission separately	Current implementation
 Platform B — Carrier
 One carrier organization can own multiple trucks and employ multiple drivers. We should not assume the driver owns the truck.
 Feature	Description	Priority
@@ -382,7 +381,7 @@ x_{ij}\in\{0,1\}
 
 where \(V_{ij}\) is the incremental economic value of assigning shipment \(j\) to truck \(i\). Infeasible pairs are excluded.
 This is a maximum-weight bipartite matching problem and can be solved using OR-Tools, SciPy, or an appropriate integer-programming solver.
-Multi-stop return loads, partial capacity sharing, and dynamic route replanning can follow in later versions.
+Return-load discovery and dynamic route replanning can follow in later versions.
 
 6. Database design
 Use PostgreSQL as the source of truth, with PostGIS for geographic points and route-based queries.
@@ -564,7 +563,7 @@ Original proposal checklist; current repository status is summarized at the begi
 
 [x] Booking states and carrier delivery updates are present in source.
 
-[ ] Automatic return-load matching remains future work; multi-stop trips and groupage capacity are implemented separately.
+[ ] Automatic return-load matching remains future work; the current app books one shipment on one dedicated truck for its full route.
 
 [x] Admin workspace, carrier/document review, operations, and pricing controls are present in source.
 
@@ -572,13 +571,13 @@ Live GPS tracking
 
 LATER
 
-Hosted ChariPay checkout and webhook code are present; provider setup and end-to-end payment validation remain unverified.
+Direct cash settlement and separate carrier commission tracking are defined in the latest local migration. The former ChariPay handlers were removed from the local source; remote database and deployment state were not checked.
 
 ML-trained dynamic pricing
 
 LATER
 
-Multi-stop fleet optimization
+Automatic return-load matching
 
 LATER
 
@@ -723,7 +722,7 @@ Return matching V1
 Feasibility filters + incremental contribution ranking
 
 
-Original proposal: off-platform settlement. The repository now includes ChariPay checkout/webhook code; production activation and legal settlement arrangements remain unverified.
+Current local flow: the shipper pays the carrier directly in cash, and the carrier settles Siftli's commission separately. Remote deployment and legal settlement arrangements remain unverified.
 
 
 Launch approach
