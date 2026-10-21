@@ -3007,6 +3007,9 @@ const simpleFrench: Record<string, string> = {
   "Review every booking transaction and its Siftli commission.": "Consultez chaque réservation et la commission Siftli associée.",
   "Request details": "Détails de la demande",
   "Offer details": "Détails de l’offre",
+  "Truck documents": "Documents du camion",
+  "For the carrier company account": "Pour le compte de l’entreprise de transport",
+  "These files are not linked to a truck.": "Ces documents ne sont liés à aucun camion.",
   "Response details": "Détails de votre réponse",
   "Cargo types": "Types de marchandises",
   "Any cargo": "Toutes les marchandises",
@@ -3202,6 +3205,9 @@ const simpleFrench: Record<string, string> = {
 
 const simpleEnglish: Record<string, string> = {
   "Offer details": "Offer details",
+  "Truck documents": "Truck documents",
+  "For the carrier company account": "For the carrier company account",
+  "These files are not linked to a truck.": "These files are not linked to a truck.",
   "Request details": "Request details",
   "Response details": "Your response details",
   "Route and timing": "Route and timing",
@@ -3358,6 +3364,9 @@ const simpleEnglish: Record<string, string> = {
 
 const simpleArabic: Record<string, string> = {
   "Offer details": "تفاصيل العرض",
+  "Truck documents": "وثائق الشاحنة",
+  "For the carrier company account": "لحساب شركة النقل",
+  "These files are not linked to a truck.": "هذه الملفات غير مرتبطة بأي شاحنة.",
   "Cargo types": "أنواع البضائع",
   "Any cargo": "جميع أنواع البضائع",
   "Verification": "التحقق",

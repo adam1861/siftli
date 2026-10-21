@@ -1076,9 +1076,21 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .document-scope-tab { display: inline-flex; align-items: center; gap: 8px; padding: 11px 13px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #667085; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
 .document-scope-tab.active { border-bottom-color: #2459e8; color: #2459e8; }
 .document-truck-select { display: grid; gap: 7px; margin: 0 20px 14px; color: #526071; font-size: 12px; font-weight: 650; }
-.carrier-admin-document-groups { display: grid; gap: 16px; }
-.carrier-admin-document-groups > section > h4 { margin: 0 0 7px; color: #263445; font-size: 12px; }
-.carrier-admin-document-groups .carrier-doc-list { margin-bottom: 6px; }
+.carrier-admin-document-groups { display: grid; gap: 12px; margin-top: 4px; }
+.carrier-admin-document-group { display: grid; min-width: 0; gap: 9px; padding: 13px; border: 1px solid #e2e7ef; border-radius: 11px; background: #fbfcfe; }
+.carrier-admin-company-document-group { border-color: #d5e1f8; background: #f6f9ff; }
+.carrier-admin-truck-document-group { background: #ffffff; }
+.carrier-admin-document-heading { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.carrier-admin-document-heading > div { display: grid; min-width: 0; flex: 1; gap: 3px; }
+.carrier-admin-document-heading h4 { margin: 0; color: #263445; font-size: 13px; }
+.carrier-admin-document-heading small { color: #788397; font-size: 11px; line-height: 1.4; }
+.carrier-admin-document-heading > .market-status { flex: 0 0 auto; }
+.carrier-admin-document-icon { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; border-radius: 9px; background: #eaf0fc; color: #285bc4; }
+.carrier-admin-document-subgroups { display: grid; min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.carrier-admin-document-subgroups > section { min-width: 0; padding: 10px; border: 1px solid #e9edf3; border-radius: 8px; background: #fff; }
+.carrier-admin-document-subgroups h5 { display: flex; align-items: center; gap: 6px; margin: 0; color: #36435d; font-size: 11px; }
+.carrier-admin-document-subgroups h5 svg { color: #5974a5; }
+.carrier-admin-document-groups .carrier-doc-list { margin-bottom: 0; }
 .document-upload-hint { grid-column: 1 / -1; color: #3d5a94; font-size: 11px; }
 .carrier-document-requirements { margin: 0 20px 4px; padding: 14px 16px; border: 1px solid #e2e6ed; border-radius: 9px; background: #f7f8fb; color: #626262; font-size: 12px; line-height: 1.5; }
 .carrier-document-requirements > strong { color: #23314d; font-size: 12px; }
@@ -1254,6 +1266,10 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
   .verification-banner > span { min-width: calc(100% - 35px); }
   .verification-banner .text-action { margin-left: 27px; }
   .carrier-review-card > .functional-actions { align-items: flex-start; flex-direction: row; }
+  .carrier-admin-document-heading { align-items: flex-start; flex-wrap: wrap; }
+  .carrier-admin-document-heading > div { flex-basis: calc(100% - 46px); }
+  .carrier-admin-document-heading > .market-status { margin-left: 42px; }
+  .carrier-admin-document-subgroups { grid-template-columns: minmax(0, 1fr); }
   .functional-earnings-total strong { font-size: 25px; }
   .functional-alert { align-items: flex-start; flex-wrap: wrap; }
   .functional-alert .button { margin-left: 0; }

@@ -2349,9 +2349,32 @@ function CarrierReviewList(props: { carriers: AdminProfile[]; trucks: TruckRow[]
         <span>{carrier.full_name} · {carrier.phone || t("Phone not provided")}</span>
         <StatusTag value={carrier.verification_status} />
         <div className="carrier-admin-document-groups">
-          <section><h4>{t("Company documents")}</h4><CarrierAdminDocumentRows files={companyFiles} onOpenDocument={props.onOpenDocument} onReviewDocument={props.onReviewDocument} busy={props.busy} />{companyMissing.length > 0 && <small className="carrier-review-rule">{t("Company dossier is missing or awaiting approval of {count} required files.", { count: companyMissing.length })}</small>}</section>
-          {truckGroups.map(({ truck, files: truckFiles, missing }) => <section key={truck.id}><h4>{t("Truck and driver documents")} · {truck.label} · {truck.driver_name}</h4><CarrierAdminDocumentRows files={truckFiles} onOpenDocument={props.onOpenDocument} onReviewDocument={props.onReviewDocument} busy={props.busy} />{missing.length > 0 && <small className="carrier-review-rule">{t("{count} truck or driver files still need approval.", { count: missing.length })}</small>}</section>)}
-          {unlinkedDriverFiles.length > 0 && <section><h4>{t("Unassigned legacy driver files")}</h4><CarrierAdminDocumentRows files={unlinkedDriverFiles} onOpenDocument={props.onOpenDocument} onReviewDocument={props.onReviewDocument} busy={props.busy} reviewable={false} /></section>}
+          <section className="carrier-admin-document-group carrier-admin-company-document-group">
+            <div className="carrier-admin-document-heading">
+              <span className="carrier-admin-document-icon"><Building2 size={16} /></span>
+              <div><h4>{t("Company documents")}</h4><small>{t("For the carrier company account")}</small></div>
+              <StatusTag value={companyMissing.length > 0 ? "pending" : "approved"} label={companyMissing.length > 0 ? "Company documents need attention" : "Approved"} />
+            </div>
+            <CarrierAdminDocumentRows files={companyFiles} onOpenDocument={props.onOpenDocument} onReviewDocument={props.onReviewDocument} busy={props.busy} />
+            {companyMissing.length > 0 && <small className="carrier-review-rule">{t("Company dossier is missing or awaiting approval of {count} required files.", { count: companyMissing.length })}</small>}
+          </section>
+          {truckGroups.map(({ truck, files: truckFiles, missing }) => {
+            const vehicleFiles = truckFiles.filter((document) => document.document_type !== "driver_documents");
+            const driverFiles = truckFiles.filter((document) => document.document_type === "driver_documents");
+            return <section className="carrier-admin-document-group carrier-admin-truck-document-group" key={truck.id}>
+              <div className="carrier-admin-document-heading">
+                <span className="carrier-admin-document-icon"><Truck size={16} /></span>
+                <div><h4>{truck.label}</h4><small>{t(truck.vehicle_type)} · {truck.capacity_tonnes} {t("tonnes")} · {t(truck.home_city)}</small><small>{t("Assigned driver")}: {truck.driver_name || t("Name not provided")} · {truck.driver_phone || t("Phone not provided")}</small></div>
+                <StatusTag value={missing.length > 0 ? "pending" : "approved"} label={missing.length > 0 ? "Truck documents pending" : "Approved"} />
+              </div>
+              <div className="carrier-admin-document-subgroups">
+                <section><h5><Truck size={13} />{t("Truck documents")}</h5><CarrierAdminDocumentRows files={vehicleFiles} onOpenDocument={props.onOpenDocument} onReviewDocument={props.onReviewDocument} busy={props.busy} /></section>
+                <section><h5><UserRound size={13} />{t("Driver documents")}</h5><CarrierAdminDocumentRows files={driverFiles} onOpenDocument={props.onOpenDocument} onReviewDocument={props.onReviewDocument} busy={props.busy} /></section>
+              </div>
+              {missing.length > 0 && <small className="carrier-review-rule">{t("{count} truck or driver files still need approval.", { count: missing.length })}</small>}
+            </section>;
+          })}
+          {unlinkedDriverFiles.length > 0 && <section className="carrier-admin-document-group carrier-admin-unassigned-document-group"><div className="carrier-admin-document-heading"><span className="carrier-admin-document-icon"><UserRound size={16} /></span><div><h4>{t("Unassigned legacy driver files")}</h4><small>{t("These files are not linked to a truck.")}</small></div></div><CarrierAdminDocumentRows files={unlinkedDriverFiles} onOpenDocument={props.onOpenDocument} onReviewDocument={props.onReviewDocument} busy={props.busy} reviewable={false} /></section>}
         </div>
       </div>
       <div className="functional-actions">
