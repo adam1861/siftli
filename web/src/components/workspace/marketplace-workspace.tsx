@@ -1204,9 +1204,7 @@ function CarrierOverview({ loads, trucks, bookings, realtimeConnected, onBrowseL
             <span className="carrier-timeline-connector" aria-hidden="true" />
             <article className="carrier-timeline-step"><span className="carrier-timeline-icon"><Check size={16} /></span><div><strong>{t("Delivery estimate")}</strong><small>{estimatedDelivery ?? t("Estimate pending")}{estimatedDelivery && ` · ${t(selected.destination)}`}</small></div></article>
           </div> : <EmptyState title="Select a request" detail="Select a live shipment request to see its pickup, route duration and estimated delivery." />}
-          <div className="carrier-timeline-note"><CircleHelp size={14} /><span>{t("Trip progress starts after the shipper chooses you and the booking is confirmed.")}</span></div>
         </section>
-        <footer className="carrier-route-note"><MapPin size={14} /><span>{t("The road line follows the mapped route. Delivery time is an estimate; trucks are not GPS-tracked live.")}</span></footer>
       </section>
     </div>
   </>;
