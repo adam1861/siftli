@@ -1,18 +1,22 @@
 @import "tailwindcss";
 
 :root {
-  --ink: #12313b;
-  --teal: #0b7f74;
-  --teal-bright: #20b8a5;
-  --amber: #eba13b;
-  --paper: #f5f7f4;
+  --ink: #151722;
+  --brand-blue: #303bea;
+  --brand-blue-hover: #2632d2;
+  --brand-blue-tint: #edf0ff;
+  --brand-blue-border: #cdd3ff;
+  --teal: var(--brand-blue);
+  --teal-bright: #6371ff;
+  --amber: #efa62e;
+  --paper: #f2f3f7;
   --white: #fff;
-  --slate: #63787e;
-  --border: #dce6e3;
-  --teal-tint: #e4f5f1;
-  --amber-tint: #fff3dd;
-  --muted: #87989b;
-  --shadow: 0 8px 28px rgba(18, 49, 59, .045);
+  --slate: #687181;
+  --border: #e0e3eb;
+  --teal-tint: var(--brand-blue-tint);
+  --amber-tint: #fff4df;
+  --muted: #8992a1;
+  --shadow: 0 10px 30px rgba(25, 31, 53, .055);
 }
 
 @theme inline {
@@ -20,13 +24,13 @@
   --color-teal: var(--teal);
   --color-paper: var(--paper);
   --color-slate: var(--slate);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
 }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-inter), Arial, Helvetica, sans-serif; font-size: 15px; -webkit-font-smoothing: antialiased; }
 html[lang="ar"] { direction: rtl; }
 html[lang="ar"] body { font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif; line-height: 1.55; }
 html[lang="ar"] * { letter-spacing: normal; }
@@ -36,7 +40,7 @@ button, input, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 a { color: inherit; text-decoration: none; }
 button { color: inherit; }
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid rgba(11, 127, 116, .35); outline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid rgba(48, 59, 234, .32); outline-offset: 3px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .dashboard-shell { min-height: 100vh; }
 
@@ -142,10 +146,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .admin-overview-chart-heading p { margin: 5px 0 0; color: #879799; font-size: 9px; line-height: 1.5; }
 .admin-overview-chart-year { padding: 5px 9px; border: 1px solid #deebe6; border-radius: 99px; background: #f3faf7; color: #287e72; font-size: 9px; font-weight: 720; }
 .admin-overview-chart-plot { position: relative; padding: 7px 17px 12px; }
-.admin-payments-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.admin-commission-chart { display: block; width: 100%; height: auto; overflow: visible; }
 .admin-chart-gridline { stroke: #e6eeeb; stroke-width: 1; }
 .admin-chart-axis-label, .admin-chart-month-label { fill: #879799; font-family: inherit; font-size: 11px; }
-.admin-chart-area { fill: url(#admin-payment-area); }
+.admin-chart-area { fill: url(#admin-commission-area); }
 .admin-chart-line { fill: none; stroke: #0b8278; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .admin-overview-chart-empty { margin: -9px 0 4px; color: #879799; font-size: 9px; text-align: center; }
 .functional-content:has(.admin-overview-metrics) { gap: 16px; }
@@ -162,9 +166,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .admin-transaction-id { color: #708387; font-weight: 650; letter-spacing: .02em; }
 .admin-transaction-amount { color: #193a43; font-weight: 700; white-space: nowrap; }
 .admin-transaction-cut { color: #0b8278; font-weight: 700; white-space: nowrap; }
-.market-status-paid { background: #e9f6f0; color: #27816d; }
-.market-status-failed, .market-status-expired { background: #f9eded; color: #a95858; }
-.market-status-creating { background: #fff5e6; color: #a57430; }
+.market-status-due, .market-status-received { background: #e9f6f0; color: #27816d; }
 @media (max-width: 540px) {
   .admin-overview-metrics { gap: 8px; }
   .admin-overview-metric { min-height: 114px; padding: 12px 11px; border-radius: 13px; }
@@ -957,18 +959,6 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .functional-form-grid input, .functional-form-grid select, .functional-pricing-grid input, .functional-upload-form input, .functional-upload-form select, .functional-panel > select, .functional-card select, .shipment-table select { min-width: 0; min-height: 39px; padding: 8px 10px; border: 1px solid #dfe9e5; border-radius: 8px; outline: 0; background: #fff; color: #294b4d; font: inherit; font-size: 11px; }
 .functional-form-grid input:focus, .functional-form-grid select:focus, .functional-pricing-grid input:focus, .functional-upload-form input:focus, .functional-upload-form select:focus { border-color: #51a89b; box-shadow: 0 0 0 3px #e4f4ef; }
 .shipment-frequency-picker { display: grid; grid-column: 1 / -1; gap: 8px; min-width: 0; margin: 0; padding: 12px 13px; border: 1px solid #e3ece8; border-radius: 9px; background: #fbfdfc; }
-.shipment-groupage-option { display: flex !important; grid-column: 1 / -1; align-items: flex-start; gap: 10px !important; padding: 12px 13px; border: 1px solid #dcece6; border-radius: 9px; background: #f5fbf8; }
-.shipment-groupage-option > input { flex: 0 0 auto; width: 16px; min-height: 16px !important; margin: 2px 0 0; accent-color: #0b8278; }
-.shipment-groupage-option > span { display: grid; gap: 4px; }
-.shipment-groupage-option strong { color: #294b4d; font-size: 11px; }
-.shipment-groupage-option small, .carrier-trip-stops > small { color: #788f8d; font-size: 10px; font-weight: 450; line-height: 1.5; }
-.groupage-status { color: #0b8278 !important; font-size: 10px; font-weight: 650; }
-.carrier-trip-stops { display: grid; gap: 10px; margin: 0 0 15px; padding: 12px 13px; border: 1px solid #e3ece8; border-radius: 9px; background: #fbfdfc; }
-.carrier-trip-stops legend { padding: 0 4px; color: #536f71; font-size: 10px; font-weight: 650; }
-.carrier-trip-stop { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
-.carrier-trip-stop label { display: grid; gap: 6px; color: #536f71; font-size: 10px; font-weight: 650; }
-.carrier-trip-stop select, .carrier-trip-form input, .carrier-trip-form select { min-width: 0; min-height: 39px; padding: 8px 10px; border: 1px solid #dfe9e5; border-radius: 8px; outline: 0; background: #fff; color: #294b4d; font: inherit; font-size: 11px; }
-.carrier-trip-form .functional-form-grid { padding-inline: 0; }
 .shipment-frequency-picker legend { padding: 0 4px; color: #536f71; font-size: 10px; font-weight: 650; }
 .shipment-frequency-picker > select { width: min(420px, 100%); min-height: 39px; padding: 8px 10px; border: 1px solid #dfe9e5; border-radius: 8px; outline: 0; background: #fff; color: #294b4d; font: inherit; font-size: 11px; }
 .shipment-frequency-picker > select:focus { border-color: #51a89b; box-shadow: 0 0 0 3px #e4f4ef; }
@@ -1071,12 +1061,6 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .shipper-schedule-options { display: grid; gap: 8px; margin-top: 9px; padding: 13px; border: 1px solid #e3ece8; border-radius: 11px; background: #fbfdfc; }
 .shipper-schedule-options select { max-width: 280px; min-height: 40px; }
 .shipper-frequency-error { color: #ae6335; font-size: 10px; }
-.shipper-advanced-options { margin-top: 11px; border-top: 1px solid #edf2ef; }
-.shipper-advanced-options summary { display: flex; min-height: 40px; align-items: center; justify-content: space-between; gap: 10px; color: #637b78; cursor: pointer; font-size: 10px; font-weight: 650; list-style: none; }
-.shipper-advanced-options summary::-webkit-details-marker { display: none; }
-.shipper-advanced-options[open] summary > svg { transform: rotate(180deg); }
-.shipper-advanced-options summary > svg { transition: transform .16s ease; }
-.shipper-advanced-options .shipment-groupage-option { margin-bottom: 8px; padding: 11px 12px; }
 .shipper-request-summary { display: flex; flex-direction: column; }
 .shipper-request-summary-header { display: grid; gap: 8px; padding: 22px 22px 20px; background: #0b8278; color: #fff; }
 .shipper-request-summary-header > span { color: #cde9e3; font-size: 11px; font-weight: 600; }
@@ -1131,8 +1115,6 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
   .shipper-truck-option-copy { min-height: 62px; gap: 4px; padding-inline-start: 8px; }
   .shipper-truck-option-copy strong { font-size: 13px; }
   .shipper-load-fields { gap: 8px; margin-top: 12px; }
-  .shipper-advanced-options { margin-top: 5px; }
-  .shipper-advanced-options summary { min-height: 32px; }
   .shipper-request-summary-header { gap: 6px; padding: 17px 18px 15px; }
   .shipper-request-summary-content { padding: 10px 16px 14px; }
   .shipper-cost-rows > div { min-height: 32px; }
@@ -1222,7 +1204,6 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .carrier-request-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid #edf2ef; color: #8b9a97; font-size: 10px; }
 .carrier-request-footer strong { color: #176f64; font-size: 12px; font-weight: 760; white-space: nowrap; }
 .carrier-request-footer strong small { color: #7d918d; font-size: 9px; }
-.carrier-request-groupage { justify-self: start; padding: 3px 6px; border-radius: 99px; background: #edf7f1; color: #3c806c; font-size: 10px; }
 .carrier-requests-empty { display: grid; min-height: 175px; align-content: center; justify-items: center; gap: 6px; padding: 16px 10px; color: #869895; text-align: center; }
 .carrier-requests-empty svg { color: #7eaaa0; }
 .carrier-requests-empty strong { color: #526d6d; font-size: 13px; }
@@ -1251,7 +1232,6 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .carrier-route-facts > div { display: flex; min-width: 0; align-items: flex-start; justify-content: space-between; gap: 9px; padding: 7px 0; border-bottom: 1px solid #edf2ef; }
 .carrier-route-facts span { color: #82938f; font-size: 11px; }
 .carrier-route-facts strong { overflow: hidden; color: #3a5a5a; font-size: 11px; font-weight: 700; text-align: end; text-overflow: ellipsis; }
-.carrier-route-segment { margin: 8px 0; color: #71908a; font-size: 10px; line-height: 1.5; }
 .carrier-route-price { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding: 10px 0 8px; color: #768c87; font-size: 11px; }
 .carrier-route-price strong { color: #166d63; font-size: 16px; font-weight: 780; white-space: nowrap; }
 .carrier-route-price small { color: #778b87; font-size: 10px; }
@@ -1278,4 +1258,153 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
   html[dir="rtl"] .public-header-actions { margin-right: auto; margin-left: 0; }
   html[dir="rtl"] .public-toast { right: 12px; left: 12px; padding-inline: 10px; }
   html[dir="rtl"] .no-truck-results > button { margin-right: 48px; margin-left: 0; }
+}
+
+/* Siftli visual identity: indigo blue, cool neutrals, and Inter typography. */
+:root {
+  color-scheme: light;
+  --brand-blue: #303bea;
+  --brand-blue-hover: #2632d2;
+  --brand-blue-tint: #edf0ff;
+  --brand-blue-border: #cdd3ff;
+  --paper: #f2f3f7;
+  --border: #e0e3eb;
+  --ink: #151722;
+  --slate: #687181;
+  --muted: #8992a1;
+  --teal: var(--brand-blue);
+  --teal-bright: #6371ff;
+  --teal-tint: var(--brand-blue-tint);
+  --shadow: 0 10px 30px rgba(25, 31, 53, .055);
+}
+
+body { font-family: var(--font-inter), Arial, Helvetica, sans-serif; font-size: 15px; }
+h1, h2, h3, h4 { color: var(--ink); font-family: inherit; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline-color: rgba(48, 59, 234, .38); }
+
+.sidebar { border-color: var(--border); }
+.workspace-switcher, .sidebar-help-card { border-color: var(--border); background: #fafbfe; }
+.sidebar-help-card { background: linear-gradient(145deg, #fafbff, #f2f4ff); }
+.nav-item-active { background: var(--brand-blue-tint); color: var(--brand-blue); }
+.nav-item:hover { background: #f4f5f9; }
+.topbar { border-color: var(--border); }
+.welcome-row h1 { color: var(--ink); font-size: clamp(25px, 2.35vw, 32px); font-weight: 720; letter-spacing: -.055em; }
+.welcome-row p { font-size: 14px; }
+.eyebrow { color: #8a91a0; font-size: 10px; }
+.button { min-height: 42px; border-radius: 11px; font-size: 13px; }
+.button-primary { background: var(--brand-blue); box-shadow: 0 7px 18px rgba(48, 59, 234, .16); }
+.button-primary:hover { background: var(--brand-blue-hover); }
+.button-secondary { border-color: var(--border); }
+.button-secondary:hover { border-color: #c7cbe0; background: #f9f9fc; }
+.metric-card, .panel, .functional-panel, .functional-card, .price-card,
+.admin-overview-metric, .admin-transactions-panel, .marketplace-grid > *,
+.carrier-live-requests, .carrier-route-panel, .carrier-delivery-timeline {
+  border-color: var(--border);
+}
+.metric-card, .panel, .functional-panel { border-radius: 16px; }
+.panel-heading h2, .functional-panel > .panel-heading h2 { font-size: 16px; }
+.panel-heading p, .functional-panel > .panel-heading p { font-size: 12px; }
+.metric-icon-teal, .admin-overview-metric-icon, .activity-icon-teal,
+.carrier-avatar-teal { background: var(--brand-blue-tint); color: var(--brand-blue); }
+.metric-icon-lilac { background: #f1efff; color: #7067d8; }
+.metric-value, .admin-overview-metric-value, .admin-transaction-amount { color: var(--ink); }
+.admin-chart-line { stroke: var(--brand-blue); }
+.admin-transaction-cut, .offers-count, .metric-link, .panel-link,
+.functional-panel-foot a, .functional-panel-foot button { color: var(--brand-blue); }
+.metric-link:hover, .offer-summary a:hover, .price-card-foot a:hover,
+.panel-link:hover { color: var(--brand-blue-hover); }
+.admin-overview-chart-year { border-color: var(--brand-blue-border); background: var(--brand-blue-tint); color: var(--brand-blue); }
+.price-card { border-color: #dfe2f3; background: #fafaff; }
+.price-eyebrow, .price-card-icon, .map-route-title svg, .map-caption span svg { color: var(--brand-blue); }
+.price-card h2, .price-estimate strong { color: #262f87; }
+.price-card-foot { border-color: #e5e7f5; background: #f4f5fc; }
+.offer-count, .offers-count { color: var(--brand-blue); }
+.search-field:focus-within, .market-input-wrap:focus-within, .market-select-wrap:focus-within {
+  border-color: #929bf5;
+  box-shadow: 0 0 0 3px rgba(48, 59, 234, .1);
+}
+.market-input-wrap, .market-select-wrap { border-color: var(--border); }
+.market-input-wrap > svg, .market-select-wrap > svg { color: #555fe0; }
+.market-input-wrap input, .market-select-wrap select, .market-field > input { color: #202538; font-size: 14px; }
+.form-field { color: #50596b; font-size: 12px; }
+.form-field input, .form-field select { border-color: var(--border); font-size: 13px; }
+.shipment-dialog { border-color: var(--border); box-shadow: 0 24px 70px rgba(25, 31, 53, .2); }
+.shipment-frequency-picker, .auth-booking-summary { border-color: var(--border); background: #fafbfe; }
+.shipment-frequency-picker legend, .shipper-route-fields label, .shipper-load-fields label,
+.shipper-schedule-options > label { color: #50596b; font-size: 12px; }
+.shipment-frequency-picker > select, .shipper-route-fields input, .shipper-route-fields select,
+.shipper-load-fields input, .shipper-load-fields select, .shipper-schedule-options select {
+  border-color: var(--border);
+  background: #fafbfe;
+  color: #202538;
+  font-size: 14px;
+}
+.shipment-frequency-picker > select:focus, .shipper-route-fields input:focus,
+.shipper-route-fields select:focus, .shipper-load-fields input:focus,
+.shipper-load-fields select:focus, .shipper-schedule-options select:focus,
+.review-comment-label textarea:focus {
+  border-color: #929bf5;
+  box-shadow: 0 0 0 3px rgba(48, 59, 234, .1);
+}
+.shipment-frequency-days label.is-selected, .shipper-truck-option.is-selected {
+  border-color: var(--brand-blue);
+  background: var(--brand-blue-tint);
+  color: var(--brand-blue);
+  box-shadow: 0 0 0 2px rgba(48, 59, 234, .09);
+}
+.shipment-frequency-days input { accent-color: var(--brand-blue); }
+.shipment-cadence, .shipper-truck-option-copy strong,
+.shipper-truck-selected, .shipper-estimate-total > strong { color: var(--brand-blue); }
+.shipper-truck-option:hover { border-color: #a8aff5; }
+.shipper-truck-option:has(> input:focus-visible) { outline-color: #cdd3ff; }
+.shipper-request-summary-header { background: var(--brand-blue); }
+.shipper-request-schedule { border-color: var(--brand-blue) !important; color: var(--brand-blue) !important; }
+.shipper-route-spinner { border-top-color: var(--brand-blue); }
+.account-reviews-toggle { border-color: var(--brand-blue-border); color: var(--brand-blue); }
+.account-reviews-toggle:hover { border-color: #a8aff5; background: var(--brand-blue-tint); }
+.account-reviews-toggle:focus-visible { outline-color: var(--brand-blue-border); }
+.public-header { border-color: var(--border); }
+.public-hero { background: var(--paper); color: var(--ink); }
+.public-kicker { color: var(--brand-blue); }
+.public-kicker > span { background: var(--amber); }
+.public-hero h1 { color: var(--ink); font-size: clamp(30px, 3.1vw, 44px); font-weight: 740; }
+.public-hero-copy > p { color: var(--slate); }
+.public-trust-row { color: var(--slate); }
+.public-trust-row > span > svg { color: var(--brand-blue); }
+.public-content { color: var(--ink); }
+.public-search-card, .public-map-card, .public-results { border-color: var(--border); }
+.public-search-heading h2, .public-results-heading h2 { color: var(--ink); }
+.public-fuel-note a, .public-fuel-note svg, .auth-booking-summary > span svg,
+.auth-booking-summary > strong svg { color: var(--brand-blue); }
+.public-info-hero { background: var(--brand-blue); }
+.public-info-hero-copy > p { color: #e1e4ff; }
+.public-text-link { color: #e1e4ff; }
+.public-info-visual { border-color: rgba(255,255,255,.22); background: radial-gradient(circle at 76% 22%, rgba(255,255,255,.2), transparent 35%), linear-gradient(145deg, rgba(255,255,255,.12), rgba(255,255,255,.035)); }
+.info-visual-node { background: #fff; color: var(--brand-blue); }
+.info-visual-node-end { background: var(--amber); color: #fff; }
+.info-visual-route { border-color: rgba(255,255,255,.72); }
+.info-visual-card { border-color: rgba(255,255,255,.2); background: rgba(25, 31, 150, .85); color: #e1e4ff; }
+.info-visual-card strong { color: #fff; }
+.public-info-card-number { background: var(--brand-blue-tint); color: var(--brand-blue); }
+.public-info-card-link { color: var(--brand-blue); }
+.public-info-card-link:hover { color: var(--brand-blue-hover); }
+.freight-route-direction path { fill: var(--route-arrow-color, var(--brand-blue)); }
+.freight-map-canvas .leaflet-overlay-pane path.leaflet-interactive[stroke="#303bea"] { stroke-width: 1.25px !important; }
+.adm-tariff-source a, .adm-toll-inline a { color: var(--brand-blue); }
+.auth-booking-summary > strong { color: #202538; }
+.price-breakdown .saving-value { color: #28816d; }
+.carrier-live-heading .eyebrow, .carrier-route-heading .eyebrow, .carrier-route-analysis .eyebrow { color: var(--brand-blue); }
+.carrier-live-heading h2, .carrier-route-heading h2 { color: var(--ink); }
+.carrier-live-count, .carrier-route-analysis-icon { background: var(--brand-blue-tint); color: var(--brand-blue); }
+.carrier-request-option:hover { border-color: #b7bdf5; background: #fafaff; }
+.carrier-request-option-selected { border-color: #737ff0; background: #f1f2ff; box-shadow: 0 0 0 2px rgba(48, 59, 234, .08); }
+.carrier-request-route, .carrier-route-analysis-title h3 { color: #292f4a; }
+.carrier-request-footer strong, .carrier-route-price strong { color: #303bea; }
+.carrier-live-browse { border-color: var(--border); background: #fafbfe; }
+.carrier-live-browse:hover { background: var(--brand-blue-tint); }
+
+@media (max-width: 560px) {
+  .welcome-row h1 { font-size: 26px; }
+  .public-hero h1 { font-size: 32px; }
+  .panel-heading h2, .functional-panel > .panel-heading h2 { font-size: 15px; }
 }

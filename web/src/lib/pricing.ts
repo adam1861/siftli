@@ -10,7 +10,6 @@ export type PricingParameters = {
   driver_cost_per_hour_mad: number;
   vehicle_cost_per_km_mad: number;
   toll_reserve_per_km_mad: number;
-  loading_cost_mad: number;
   carrier_margin_percent: number;
   platform_fee_percent: number;
   road_distance_factor: number;
@@ -54,10 +53,9 @@ export type PriceEstimate = {
   tollLegs: AdmTollLeg[];
   tollSourceUrl: string | null;
   tollSourceCheckedAt: string | null;
-  loadingMad: number;
   carrierCostMad: number;
   carrierPriceMad: number;
-  platformFeeMad: number;
+  carrierCommissionMad: number;
   recommendedPriceMad: number;
   lowPriceMad: number;
   highPriceMad: number;
@@ -102,7 +100,6 @@ export function sanitizePricingParameters(parameters?: Partial<PricingParameters
     driver_cost_per_hour_mad: value("driver_cost_per_hour_mad", defaultPricingParameters.driver_cost_per_hour_mad, 0, 100_000),
     vehicle_cost_per_km_mad: value("vehicle_cost_per_km_mad", defaultPricingParameters.vehicle_cost_per_km_mad, 0, 100_000),
     toll_reserve_per_km_mad: value("toll_reserve_per_km_mad", defaultPricingParameters.toll_reserve_per_km_mad, 0, 100_000),
-    loading_cost_mad: value("loading_cost_mad", defaultPricingParameters.loading_cost_mad, 0, 1_000_000),
     carrier_margin_percent: value("carrier_margin_percent", defaultPricingParameters.carrier_margin_percent, 0, 89.99),
     platform_fee_percent: value("platform_fee_percent", defaultPricingParameters.platform_fee_percent, 0, 100),
     road_distance_factor: value("road_distance_factor", defaultPricingParameters.road_distance_factor, 0.01, 20),
@@ -183,12 +180,11 @@ export function calculateTransportPrice(
     && Number.isFinite(Number(admTollQuote.total_amount_mad))
     && Number(admTollQuote.total_amount_mad) >= 0;
   const tollMad = tollKnown ? Number(admTollQuote?.total_amount_mad) : 0;
-  const loadingMad = safeParameters.loading_cost_mad;
-  const carrierCostMad = fuelMad + driverMad + vehicleMad + tollMad + loadingMad;
+  const carrierCostMad = fuelMad + driverMad + vehicleMad + tollMad;
   const margin = safeParameters.carrier_margin_percent / 100;
-  const carrierPriceMad = carrierCostMad / (1 - margin);
-  const platformFeeMad = carrierPriceMad * (safeParameters.platform_fee_percent / 100);
-  const recommendedPriceMad = Math.round((carrierPriceMad + platformFeeMad) / 50) * 50;
+  const carrierPriceMad = Math.round((carrierCostMad / (1 - margin)) / 50) * 50;
+  const carrierCommissionMad = carrierPriceMad * (safeParameters.platform_fee_percent / 100);
+  const recommendedPriceMad = carrierPriceMad;
 
   return {
     distanceKm: safeDistance,
@@ -202,10 +198,9 @@ export function calculateTransportPrice(
     tollLegs: admTollQuote?.legs ?? [],
     tollSourceUrl: admTollQuote?.source_url ?? null,
     tollSourceCheckedAt: admTollQuote?.source_checked_at ?? null,
-    loadingMad: Math.round(loadingMad),
     carrierCostMad: Math.round(carrierCostMad),
     carrierPriceMad: Math.round(carrierPriceMad),
-    platformFeeMad: Math.round(platformFeeMad),
+    carrierCommissionMad: Math.round(carrierCommissionMad),
     recommendedPriceMad,
     lowPriceMad: Math.round((recommendedPriceMad * 0.94) / 50) * 50,
     highPriceMad: Math.round((recommendedPriceMad * 1.06) / 50) * 50,
@@ -222,7 +217,6 @@ export const defaultPricingParameters: PricingParameters = {
   driver_cost_per_hour_mad: 45,
   vehicle_cost_per_km_mad: 3.5,
   toll_reserve_per_km_mad: 1.3,
-  loading_cost_mad: 250,
   carrier_margin_percent: 20,
   platform_fee_percent: 8,
   road_distance_factor: 1.28,

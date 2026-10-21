@@ -1,6 +1,6 @@
 # Rapport de contrôle — Siftli
 
-**Note de lecture :** la dernière navigation de production décrite ici date du 19 octobre 2026. Le bloc ci-dessous ajoute une revue du code local au 20 octobre; aucune nouvelle navigation, écriture de données, vérification de paiement ni vérification des réglages de production n’a été faite. Les mesures et constats détaillés plus bas restent des observations historiques du 19 octobre.
+**Note de lecture :** la dernière navigation de production décrite ici date du 19 octobre 2026. La revue du code local a été actualisée au 21 octobre; aucune nouvelle navigation, écriture de données, vérification de paiement ni vérification des réglages de production n’a été faite. Les mesures et constats détaillés plus bas restent des observations historiques du 19 octobre.
 
 **Date du contrôle :** 19 octobre 2026<br>
 **Environnement :** production, https://siftli-xi.vercel.app<br>
@@ -8,16 +8,17 @@
 **Méthode :** navigation dans Edge avec le contrôleur navigateur; consultation des pages et des données sans soumettre d’opération métier en production.
 
 
-## État du code au 20 octobre 2026 — lecture seule
+## État du code local au 21 octobre 2026 — lecture seule
 
 Les points suivants proviennent de la lecture des composants et migrations locaux, pas d’une nouvelle session navigateur ou d’une validation de production :
 
 - Le calcul de prix vérifie que l’estimation est finie avant d’enregistrer une demande; les valeurs d’entrée sont normalisées et les références de demande utilisent un identifiant plus long.
 - Les composants comprennent les raccourcis transporteur, les détails de documents manquants, les données de provenance diesel, les liaisons de péage ADM et les chaînes ajoutées aux dictionnaires de langue. Leur rendu de production n’a pas été recontrôlé.
-- Les migrations incluent les réservations paiement-pending, les tentatives ChariPay, la vérification de signature webhook, les avis, les trips transporteur et les vérifications de capacité par segment.
-- L’acceptation d’une offre garde la demande ouverte pendant le paiement. Le webhook de succès confirme la réservation puis ferme les offres concurrentes.
-- L’écran expéditeur regroupe les offres par expédition. Il permet une sélection par expédition, avec plusieurs sélections sur des expéditions distinctes et les actions de paiement dans la section supérieure. Cette interaction n’a pas été flow-testée dans le navigateur.
-- Le rapport du 19 octobre n’a enregistré aucun paiement/webhook réel. La configuration ChariPay et son cycle complet restent donc à vérifier dans un environnement dédié.
+- Le dossier local contient vingt-cinq migrations. La dernière retire du schéma applicatif les anciennes routes transporteur et affectations par tronçon, tout en archivant ces données dans le schéma privé. Cette migration locale n’a pas été vérifiée ni déclarée appliquée sur la base distante.
+- Accepter une offre confirme immédiatement une réservation sur un camion compatible pour tout le trajet et ferme les offres concurrentes. L’expéditeur paie le transporteur en espèces; la commission due à Siftli est suivie séparément.
+- L’écran expéditeur présente les offres par expédition et permet d’en confirmer une pour chaque demande. Cette interaction n’a pas été testée dans le navigateur depuis les changements de code.
+- Les anciens gestionnaires API ChariPay ont été retirés du code local; les fonctions et tables de paiement sont remplacées ou archivées par les migrations de règlement direct. La base distante n’a pas été vérifiée.
+- Aucun état de production, réglage Vercel, cycle de paiement ou migration distante n’a été revérifié depuis le contrôle du 19 octobre.
 
 ## Synthèse
 
@@ -34,9 +35,9 @@ Les points suivants proviennent de la lecture des composants et migrations locau
 | F-09 — chaînes françaises et arabes | Les boutons, titres et libellés relevés dans le rapport, ainsi que les états de documents incomplets et de données manquantes, ont été ajoutés aux dictionnaires FR/AR. | Corrigé pour les chaînes relevées; couverture globale à poursuivre. |
 | F-10 — flux sur la carte | Le code local affiche les couloirs routiers publiés par les transporteurs; le défaut de tuiles vides sur la capture production n’a pas été reproduit depuis. | Flux présents dans le code local; rendu production à confirmer après déploiement. |
 | F-11 — offres et réservations incomplètes | Les cartes indiquent explicitement quand l’itinéraire, le poids, la date, la fréquence ou le camion manque. | Affichage corrigé localement; les enregistrements Supabase n’ont pas été réécrits. |
-| ChariPay et migrations | Aucun paiement de test ni réconciliation d’historique n’a été fait. | À traiter après configuration sandbox et audit de l’historique des migrations. |
+| Règlement et migrations | Le règlement direct et la commission séparée sont codés dans les dernières migrations locales; l’historique distant et le déploiement ne sont pas vérifiés. Les gestionnaires ChariPay ont été retirés du code local. | Réconcilier les migrations et vérifier le parcours en staging. |
 
-La compilation de production Next.js et le contrôle TypeScript ont été déclarés réussis le 19 octobre 2026. Ce résultat est historique; aucun build ni contrôle TypeScript n’a été exécuté lors de la mise à jour documentaire du 20 octobre. Aucun parcours métier n’a été soumis en production pendant la remédiation.
+La compilation de production Next.js et le contrôle TypeScript ont été déclarés réussis le 19 octobre 2026. Ce résultat est historique; aucun build ni contrôle TypeScript n’a été exécuté lors de la mise à jour du code et des documents du 21 octobre. Aucun parcours métier n’a été soumis en production pendant cette mise à jour.
 
 Les trois espaces authentifiés sont reliés à Supabase et affichent des comptes, expéditions, offres, camions, réservations, documents et paramètres de prix enregistrés. La recherche publique trouve au moins un camion compatible, et la réservation d’un invité ouvre bien la connexion expéditeur.
 
@@ -53,7 +54,7 @@ Les interactions susceptibles de créer ou modifier des données (création d’
 | Transporteur | Vue d’ensemble, tableau de chargements, formulaire d’offre, flotte, formulaire d’ajout, documents, revenus, profil | Pages et formulaires visibles; aucune offre, modification, suppression ou pièce n’a été envoyée |
 | Administration | Vue d’ensemble, transporteurs, expéditions/offres et tarification | Données cohérentes avec les agrégats Supabase; aucune approbation ni modification de prix |
 | Supabase | Tables publiques, activation RLS, migrations, données de référence | Tables et données présentes; historique local/distant désynchronisé |
-| ChariPay | Code de checkout/webhook et tables associées; texte de la page Revenus | Aucun paiement ni événement webhook enregistré; parcours de paiement réel non validé |
+| Règlement | Les observations du 19 octobre portaient sur l’ancien code de checkout/webhook. Le code local prévoit désormais un paiement en espèces au transporteur et une commission séparée. | Aucun nouveau règlement ni aucune nouvelle vérification du fournisseur n’ont été réalisés |
 
 ## Constats détaillés
 
@@ -69,7 +70,7 @@ Le message affiché était : null value in column "indicative_price_mad" of rela
 **Priorité : P1 tant que non expliqué; P2 après le contrôle actuel**<br>
 **État :** observé auparavant sur l’espace expéditeur; non reproduit après une nouvelle connexion.
 
-Le montant conseillé et plusieurs lignes de ventilation étaient alors affichés comme NaN. Dans le contrôle actuel, Casablanca–Marrakech produit une estimation finie de 4 450 MAD pour le plateau : carburant 1 365, chauffeur 320, véhicule 984, péages et chargement 615, montant transporteur 4 105 et frais Siftli 328 MAD. Le résultat varie aussi avec le type de camion. L’incident reste à diagnostiquer, car une estimation invalide empêche de faire confiance au prix même si le problème est intermittent.
+Le montant conseillé et plusieurs lignes de ventilation étaient alors affichés comme NaN. Lors du contrôle ultérieur, Casablanca–Marrakech produit une estimation finie de 4 450 MAD pour le plateau. Le résultat varie aussi avec le type de camion. L’incident reste à diagnostiquer, car une estimation invalide empêche de faire confiance au prix même si le problème est intermittent.
 
 ### F-03 — Références d’expédition dupliquées dans les espaces admin et transporteur
 
@@ -97,7 +98,7 @@ La page Documents indique que le compte transporteur est approuvé et le tableau
 **Priorité : P2**<br>
 **État :** reproduit dans le guide expéditeur.
 
-Le guide montre un montant total « Péages et chargement » (615 MAD pour Casablanca–Marrakech et 392 MAD pour Casablanca–Rabat dans l’essai), mais aucune gare d’entrée/sortie, classe ADM, liaison, source ou détail par péage. La ligne carburant montre le coût total estimé, sans préciser le prix diesel unitaire ni sa date/source dans cet écran. Les paramètres de prix admin donnent une référence diesel, mais l’expéditeur ne voit pas comment le montant est obtenu. Ajouter le détail ADM par liaison/classe et le prix/litre, sa source et sa date de référence.
+Le guide ne détaille pas les péages ADM par gare d’entrée et de sortie, classe du véhicule, liaison, source ou montant par péage. La ligne carburant montre le coût total estimé, sans préciser le prix diesel unitaire ni sa date/source dans cet écran. Les paramètres de prix admin donnent une référence diesel, mais l’expéditeur ne voit pas comment le montant est obtenu. Ajouter le détail ADM par liaison/classe et le prix/litre, sa source et sa date de référence.
 
 ### F-07 — L’interface admin conserve un ancien paramètre de péage au kilomètre
 
@@ -156,7 +157,7 @@ Certaines cartes affichent le type de marchandise mais pas l’itinéraire, la d
 - La page expéditions/offres affiche 13 demandes et 7 offres; plusieurs demandes héritent de l’identifiant court dupliqué décrit en F-03.
 - La page tarification affiche la référence diesel et les paramètres de coût; elle conserve aussi l’ancien champ de provision de péage au kilomètre décrit en F-07.
 
-## Vérification Supabase en lecture seule
+## Vérification Supabase en lecture seule — observations du 19 octobre, avant les migrations locales récentes
 
 ### Tables et volumes
 
@@ -192,7 +193,7 @@ Les tables de péages sont remplies. Le contrôle a retrouvé Casablanca–Rabat
 
 ### Désynchronisation de l’historique de migrations
 
-Au contrôle du 19 octobre, le dossier local contenait 10 fichiers SQL et l’historique distant consulté 8 entrées; les migrations de fondation et les versions ChariPay semblaient désynchronisées. Le dossier local contient maintenant 20 migrations. L’historique distant actuel n’a pas été vérifié. Le constat d’octobre reste un avertissement historique : comparer le schéma et l’historique distants au jeu local complet avant toute prochaine migration production.
+Au contrôle du 19 octobre, le dossier local contenait 10 fichiers SQL et l’historique distant consulté 8 entrées; les migrations de fondation et les versions de paiement semblaient désynchronisées. La note du 20 octobre indiquait 20 migrations; le dépôt en contient maintenant 25. L’historique distant actuel n’a pas été vérifié. Comparer le schéma et l’historique distants au jeu local complet avant toute prochaine migration de production.
 
 ## Ce qui est réellement relié et ce qui reste démo ou non vérifié
 
@@ -205,7 +206,7 @@ Au contrôle du 19 octobre, le dossier local contenait 10 fichiers SQL et l’hi
 | Documents transporteur | 19 métadonnées/statuts en base; fichiers privés non ouverts et aucun nouveau fichier téléversé |
 | Prix carburant | Une référence diesel à 15,30 MAD/L, source et dates stockées; cadence réellement exécutée jour après jour non vérifiée |
 | Péages ADM | Grille et liaisons stockées; détails par péage absents de l’écran expéditeur |
-| ChariPay | Code de checkout/webhook présent; le contrôle du 19 octobre a observé 0 paiement et 0 webhook. Le comportement du fournisseur reste non vérifié. |
+| Règlement | Le flux local confirme la réservation immédiatement et suit la commission transporteur séparément. Les gestionnaires API ChariPay ont été retirés du code et l’historique de paiement est archivé par les migrations locales. Le déploiement de ces migrations n’a pas été vérifié. |
 | Carte | Aperçu du trajet sélectionné; pas de suivi GPS temps réel du camion. La vue demandée de tous les flux reste à confirmer/implémenter |
 
 Les données Atlas Transport Demo et les dossiers d’expédition/offre associés sont bien présents dans Supabase et alimentent l’interface; leur persistance ne les transforme pas en dossiers commerciaux réels.
@@ -225,4 +226,4 @@ Aucune demande expéditeur n’a été créée; aucune offre n’a été envoyé
 7. Compléter les traductions FR, EN et AR pour tous les écrans et états vides.
 8. Corriger les références incomplètes des données de démonstration et aligner les statuts.
 9. Réconcilier les migrations locales et distantes, puis valider leurs déploiements en environnement de staging.
-10. Configurer ChariPay en sandbox et tester le cycle complet (checkout, webhook, statut de réservation) avant de présenter le paiement comme fonctionnel.
+10. Vérifier en staging la confirmation d’une réservation par règlement direct et le suivi de la commission séparée.

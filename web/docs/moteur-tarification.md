@@ -1,6 +1,6 @@
 # Moteur de tarification Siftli
 
-**État du code relu le 20 octobre 2026.** Cette note décrit le modèle du dépôt, pas une vérification de la configuration de production. Les valeurs diesel et l’exécution planifiée doivent être lues dans Supabase; les secrets TomTom restent côté serveur. Les tarifs ADM du dépôt doivent être confirmés auprès de la source officielle avant usage opérationnel.
+**État du code relu le 21 octobre 2026.** Cette note décrit le modèle du dépôt, pas une vérification de la configuration de production. Les valeurs diesel et l’exécution planifiée doivent être lues dans Supabase; les secrets TomTom restent côté serveur. Les tarifs ADM du dépôt doivent être confirmés auprès de la source officielle avant usage opérationnel. Le prix accepté est réglé directement en espèces au transporteur; la commission Siftli est suivie séparément.
 
 ## Objet
 
@@ -21,9 +21,8 @@ Le calcul principal est dans [`src/lib/pricing.ts`](../src/lib/pricing.ts). Les 
 | Coût du véhicule (`vehicle_cost_per_km_mad`) | Hypothèse de coût au kilomètre Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | MAD par kilomètre estimé | 3,50 MAD/km |
 | Distance et durée routières | API [TomTom Calculate Route](https://docs.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route), appelée côté serveur avec un profil commercial poids lourd (`truck`), les restrictions routières disponibles et `traffic=true`. Le profil de référence est un semi-remorque de 40 t, 5 essieux, 16,5 × 2,55 × 4 m. | Calcul à la demande ; résultat réutilisé jusqu’à 5 minutes dans le cache mémoire du navigateur. L’API est appelée avec `departAt=now` : le trafic décrit les conditions au moment du calcul. | Distance pour le carburant et le véhicule ; durée avec trafic pour le coût chauffeur | Selon l’itinéraire |
 | Péage ADM (`adm_toll_tariffs`) | Grille officielle ADM, importée par gare d’entrée, gare de sortie et classe du véhicule. La classe est enregistrée sur chaque camion. | Contrôle manuel lorsque ADM modifie sa grille ; dernière grille intégrée le 19/10/2026. Aucune vérification quotidienne. | Somme des péages des tronçons ADM associés au trajet | Casablanca–Rabat : 25 / 36 / 43 MAD pour les classes 1 / 2 / 3 |
-| Chargement (`loading_cost_mad`) | Forfait de chargement défini par Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Forfait par course | 250 MAD |
 | Marge transporteur (`carrier_margin_percent`) | Paramètre commercial défini par Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Marge incluse dans le prix transporteur | 20 % |
-| Frais Siftli (`platform_fee_percent`) | Paramètre commercial défini par Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Frais calculés sur le prix transporteur | 8 % |
+| Commission transporteur (`platform_fee_percent`) | Paramètre commercial défini par Siftli, configurable par un Admin. | Pas de synchronisation automatique ; changement manuel par un Admin. | Commission due par le transporteur à Siftli, en dehors du montant payé en espèces par l’expéditeur | 8 % |
 | Facteur routier (`road_distance_factor`) et vitesse moyenne (`average_speed_kmh`) | Anciens paramètres de l’estimation à vol d’oiseau et à vitesse fixe. | Conservés en base pour compatibilité historique ; non utilisés dans les estimations actuelles. | Aucun dans le calcul courant | 1,28 et 55 km/h (valeurs historiques) |
 
 Les valeurs de la dernière colonne sont les replis définis dans le code et la migration initiale. En production, la ligne `id = 1` de Supabase fournit les valeurs courantes. Le prix du diesel réellement utilisé peut donc différer de 12 MAD/L. Les paramètres non synchronisés sont des hypothèses du modèle, et non des mesures télématiques de camions individuels. La clé TomTom est la variable serveur `TOMTOM_API_KEY`; elle ne doit jamais être exposée au navigateur. Les tarifs ADM restent indépendants de TomTom.
@@ -68,13 +67,12 @@ coût véhicule (MAD) = distance × coût véhicule par km
 
 Les deux heures ajoutées représentent une provision fixe pour les temps hors conduite dans ce modèle simplifié. Le prix du carburant et le coût du véhicule utilisent la distance routière TomTom, pas une distance directe corrigée. Si TomTom ne calcule pas l’itinéraire, la recherche publique et la création d’une demande ne remplacent pas la route par une distance approximative. Dans le formulaire d’offre transporteur, l’estimation automatique est alors indisponible, mais le transporteur peut toujours saisir une offre manuelle à partir du prix indicatif de l’expéditeur.
 
-### 4. Péages et chargement
+### 4. Péages ADM
 
 Le péage n’est plus estimé au kilomètre. Siftli applique d’abord les correspondances ville-gare vérifiées. Pour les autres villes, le calcul part des accès ADM associés à la ville et cherche le parcours le moins cher dans le réseau des liaisons publiées par ADM. Les liaisons sans tarif sont exclues du calcul; seuls les tronçons tarifés apparaissent dans le détail :
 
 ```text
 péage ADM (MAD) = somme des tarifs ADM des tronçons gare d’entrée → gare de sortie retenus
-chargement (MAD) = forfait de chargement
 ```
 
 La classe ADM dépend des caractéristiques physiques de l’ensemble (hauteur au niveau de l’essieu avant, nombre d’essieux et longueur), pas de sa carrosserie (« plateau », « bâché » ou « frigorifique »). Selon [la classification officielle ADM](https://www.adm.co.ma/fr/votre-classe-de-vehicule), les véhicules ou ensembles de plus de deux essieux et de plus de 1,30 m de haut au niveau de l’essieu avant relèvent de la classe 3. C’est le cas de référence préselectionné dans Siftli pour les semi-remorques standards. Le transporteur doit confirmer la classe de l’ensemble tracteur-remorque; les autres configurations peuvent relever d’une autre classe. Cette règle s’applique aux nouveaux camions et à l’estimation type; les classes des camions déjà enregistrés ne sont pas modifiées automatiquement.
@@ -87,15 +85,15 @@ Le graphe est recherché avec les tarifs de classe 3, puis le tarif de chaque tr
 
 Si aucune route ADM plausible ne peut être établie, si un tarif manque ou si la classe du camion n’est pas renseignée, le péage n’est pas remplacé par une valeur au kilomètre. Le calcul met le péage à zéro dans son modèle, affiche le prix comme **provisoire, péage exclu**, et invite à confirmer le montant. Les offres finales restent décidées par le transporteur et l’expéditeur.
 
-### 5. Prix transporteur et frais Siftli
+### 5. Prix transporteur et commission Siftli
 
 Le coût de base additionne les composantes non arrondies :
 
 ```text
-coût transporteur = carburant + chauffeur + véhicule + péage ADM confirmé + chargement
-prix transporteur = coût transporteur ÷ (1 − marge transporteur / 100)
-frais Siftli = prix transporteur × frais Siftli / 100
-prix conseillé = arrondi au multiple de 50 MAD le plus proche (prix transporteur + frais Siftli)
+coût transporteur = carburant + chauffeur + véhicule + péage ADM confirmé
+prix transporteur = arrondi au multiple de 50 MAD de (coût transporteur ÷ (1 − marge transporteur / 100))
+commission Siftli = prix accepté × commission transporteur / 100 (due séparément par le transporteur)
+prix indicatif payé par l’expéditeur = prix transporteur, réglé en espèces au transporteur
 ```
 
 La marge de 20 % est une marge sur le prix transporteur : le moteur divise le coût par `0,80`. Elle ne correspond pas à l’ajout de 20 % au coût.
@@ -114,11 +112,10 @@ Exemple illustratif d’une réponse TomTom de **281 km** et **5,1 h**, avec un 
 | Chauffeur | `(5,1 + 2) × 45` | 320 MAD |
 | Véhicule | `281 × 3,50` | 984 MAD |
 | Péage ADM | `Nouaceur → Marrakech Palmeraie, classe 1` | 83 MAD |
-| Chargement | Forfait | 250 MAD |
-| Coût de base non arrondi | Somme des valeurs non arrondies | 2 706,95 MAD |
-| Prix transporteur | `2 706,95 ÷ (1 − 0,20)` | 3 384 MAD |
-| Frais Siftli | `3 383,68 × 0,08` | 271 MAD |
-| Prix conseillé | `3 383,68 + 270,69`, arrondi à 50 | **3 650 MAD** |
+| Coût de base non arrondi | Somme des valeurs non arrondies | 2 456,95 MAD |
+| Prix transporteur | `2 456,95 ÷ (1 − 0,20)`, arrondi à 50 | **3 050 MAD** |
+| Commission due à Siftli | `3 050 × 0,08` | 244 MAD |
+| Montant indicatif payé en espèces au transporteur | Égal au prix transporteur ; la commission n’est pas ajoutée | **3 050 MAD** |
 
 Les valeurs de l’exemple sont illustratives. Le prix réel dépend de la distance obtenue et des paramètres présents dans Supabase au moment du calcul.
 
