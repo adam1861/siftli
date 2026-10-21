@@ -291,7 +291,6 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   const [query, setQuery] = useState("");
   const [offerShipmentId, setOfferShipmentId] = useState<string | null>(null);
   const [pricingDraft, setPricingDraft] = useState<Record<string, string>>({});
-  const translatedToday = new Date().toLocaleDateString(currentLocale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   useEffect(() => {
     try {
@@ -525,7 +524,6 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   const activeBookings = bookings.filter((booking) => booking.status === "confirmed" || booking.status === "in_transit");
   const pendingCarriers = carrierProfiles.filter((carrier) => carrier.verification_status === "pending");
   const roleLabel = role === "shipper" ? "Shipper" : role === "carrier" ? "Carrier" : "Admin";
-  const company = profile?.company_name || (role === "admin" ? "Siftli Operations" : t("Your company"));
   const person = profile?.full_name || t("Account owner");
 
   const pageItems: PageItem[] = role === "shipper" ? [
@@ -903,7 +901,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     return matchesQuery && (statusFilter === "all" || shipment.status === statusFilter);
   });
   return (
-    <div className={`dashboard-shell functional-workspace ${role === "admin" ? "workspace-admin-no-topbar" : ""} ${sidebarCollapsed ? "workspace-sidebar-collapsed" : ""}`} id={`workspace-${role}`} data-language={language}>
+    <div className={`dashboard-shell functional-workspace workspace-no-topbar ${sidebarCollapsed ? "workspace-sidebar-collapsed" : ""}`} id={`workspace-${role}`} data-language={language}>
       <aside className={`sidebar ${mobileNavOpen ? "sidebar-open" : ""}`}>
         <div className="sidebar-brand-row">
           <button className="brand-lockup functional-brand" type="button" onClick={onBackToMarketplace} title={t("Siftli workspace home")}>
@@ -917,10 +915,6 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
           </button>
           <button className="icon-button mobile-close" aria-label={t("Close navigation")} onClick={() => setMobileNavOpen(false)}><X size={18} /></button>
         </div>
-        {role !== "admin" && <div className="functional-account" title={sidebarCollapsed ? `${company} ${t(roleLabel)} ${t("workspace")}` : undefined}>
-          <span className={`company-monogram company-monogram-${role}`}>{initials(company)}</span>
-          <span className="workspace-copy"><strong>{t(company)}</strong><small>{t(roleLabel)} {t("workspace")}</small></span>
-        </div>}
         <div className="nav-label">{t("WORKSPACE")}</div>
         <nav className="side-nav" aria-label={`${t(roleLabel)} ${t("Navigation")}`}>
           {pageItems.map(({ id, label, icon: Icon }) => {
@@ -946,16 +940,18 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
             );
           })}
         </nav>
-        {role === "admin" && <div className="sidebar-language"><LanguageToggle /></div>}
+        <div className="sidebar-controls">
+          <div className="sidebar-language"><LanguageToggle /></div>
+          <button className="icon-button sidebar-refresh" type="button" aria-label={t("Refresh workspace data")} title={t("Refresh workspace data")} disabled={loading || busy} onClick={() => setReloadKey((key) => key + 1)}><RefreshCw size={16} /></button>
+        </div>
         <div className="sidebar-spacer" />
         <div className="sidebar-help-card"><div className="help-icon"><CircleHelp size={17} /></div><strong>{t("Need a hand?")}</strong><p>{t("Contact Siftli operations if you need help with your account.")}</p><a href="mailto:hello@siftli.ma">{t("Contact support")} <ArrowRight size={13} /></a></div>
         <div className="sidebar-profile"><div className="avatar">{initials(person)}</div><span className="profile-copy"><strong>{person}</strong><small>{t(roleLabel)} {t("account")}</small></span><button type="button" className="functional-signout" onClick={signOut} aria-label={t("Sign out")}><X size={15} /></button></div>
       </aside>
       {mobileNavOpen && <button className="sidebar-scrim" aria-label={t("Close navigation")} onClick={() => setMobileNavOpen(false)} />}
       <main className="dashboard-main">
-        {role !== "admin" && <header className="topbar"><button className="icon-button mobile-menu" aria-label={t("Open navigation")} onClick={() => setMobileNavOpen(true)}><span className="mobile-menu-bars">☰</span></button><div className="breadcrumb"><span>{t(roleLabel)}</span><span className="breadcrumb-slash">/</span><strong>{t(pageItems.find((item) => item.id === activePage)?.label ?? "Overview")}</strong></div><div className="topbar-actions"><span className="today-label"><CalendarDays size={15} /> {translatedToday}</span><button className="icon-button functional-refresh" type="button" aria-label={t("Refresh workspace data")} title={t("Refresh workspace data")} disabled={loading || busy} onClick={() => setReloadKey((key) => key + 1)}><RefreshCw size={16} /></button><LanguageToggle /><span className="topbar-avatar">{initials(person)}</span></div></header>}
         <div className="dashboard-content functional-content">
-          {role === "admin" && <button className="icon-button admin-mobile-menu" type="button" aria-label={t("Open navigation")} onClick={() => setMobileNavOpen(true)}><Menu size={18} /></button>}
+          <button className="icon-button workspace-mobile-menu" type="button" aria-label={t("Open navigation")} onClick={() => setMobileNavOpen(true)}><Menu size={18} /></button>
           {loading && <div className="functional-empty"><span className="empty-icon"><CircleHelp size={19} /></span><strong>{t("Loading your workspace…")}</strong></div>}
           {!loading && pageError && (pageErrorPage === "workspace" || pageErrorPage === activePage) && <div className="functional-alert" role="alert"><CircleHelp size={16} />{t(pageError)}{pageError.includes("Sign in") && <Button variant="secondary" onClick={onBackToMarketplace}>{t("Back to Siftli")}</Button>}</div>}
           {!loading && profile && (!pageError || (pageErrorPage !== "workspace" && pageErrorPage !== activePage)) && <>

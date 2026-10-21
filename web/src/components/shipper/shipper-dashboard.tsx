@@ -255,12 +255,6 @@ export function ShipperDashboard({ onRoleChange, onBackToMarketplace }: { onRole
         </nav>
 
         <div className="sidebar-spacer" />
-        <div className="sidebar-help-card">
-          <div className="help-icon"><CircleHelp size={17} /></div>
-          <strong>{t("Need a hand?")}</strong>
-          <p>{t("Our team can help with your first shipment.")}</p>
-          <a href="mailto:hello@siftli.ma">{t("Talk to Siftli")} <ArrowRight size={13} /></a>
-        </div>
         <button className={`nav-item nav-button sidebar-settings ${activePage === "company" ? "nav-item-active" : ""}`} type="button" aria-current={activePage === "company" ? "page" : undefined} onClick={() => { setActivePage("company"); setMobileNavOpen(false); }}><Settings2 size={17} />{t("Company settings")}</button>
         <div className="sidebar-profile">
           <div className="avatar">{t("AB")}</div>

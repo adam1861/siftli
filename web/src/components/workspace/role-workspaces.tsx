@@ -80,12 +80,6 @@ function WorkspaceLayout({
           ))}
         </nav>
         <div className="sidebar-spacer" />
-        <div className="sidebar-help-card">
-          <div className="help-icon"><CircleHelp size={17} /></div>
-          <strong>{t("Need a hand?")}</strong>
-          <p>{t("Talk to the Siftli team about your workspace.")}</p>
-          <a href="mailto:hello@siftli.ma">{t("Contact support")} <ArrowRight size={13} /></a>
-        </div>
         <button className={`nav-item nav-button sidebar-settings ${activePage === "profile" ? "nav-item-active" : ""}`} type="button" aria-current={activePage === "profile" ? "page" : undefined} onClick={() => { onNavigate("profile"); setMobileNavOpen(false); }}><Building2 size={17} />{t("Workspace profile")}</button>
         <div className="sidebar-profile" id={`workspace-profile-${role}`}>
           <div className="avatar">{details.initials}</div>
