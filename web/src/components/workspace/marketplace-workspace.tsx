@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { LanguageToggle, currentLocale, t, useLanguage } from "@/lib/language";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { fetchAdmTollQuote } from "@/lib/adm-tolls";
-import { calculateTransportPrice, canonicalCity, cityNames, defaultPricingParameters, sanitizePricingParameters, type AdmTollQuote, type PricingParameters } from "@/lib/pricing";
+import { calculateTransportPrice, canonicalCity, cityNames, commissionIncludedInGrossPrice, defaultPricingParameters, sanitizePricingParameters, type AdmTollQuote, type PricingParameters } from "@/lib/pricing";
 import { fetchRouteEstimate, formatRouteDuration, useRouteEstimate } from "@/lib/route-estimates";
 import { FreightMap, type FreightMapRoute } from "@/components/marketplace/freight-map";
 import {
@@ -29,7 +29,7 @@ type BookingStatus = "confirmed" | "in_transit" | "delivered";
 type ShipmentRow = { id: string; shipper_id: string; origin: string; destination: string; cargo_type: string; pickup_date: string; frequency: ShipmentFrequency; frequency_days: number[]; weight_tonnes: number; vehicle_type: string; indicative_price_mad: number; selected_truck_id: string | null; selected_carrier_name: string | null; selected_truck_label: string | null; target_carrier_id: string | null; target_truck_id: string | null; distance_km: number | null; status: ShipmentStatus; created_at: string; shipper?: { company_name?: string } | null };
 type OfferRow = { id: string; shipment_id: string; carrier_id: string; truck_id: string; offered_price_mad: number; note?: string | null; status: "pending" | "accepted" | "declined" | string; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "frequency" | "frequency_days" | "weight_tonnes" | "indicative_price_mad"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: { company_name?: string; verification_status?: string } | null };
 type BookingContact = { full_name?: string; company_name?: string; phone?: string };
-type BookingRow = { id: string; shipment_id: string; offer_id: string; shipper_id: string; carrier_id: string; truck_id: string; accepted_price_mad: number; siftli_commission_percent: number; siftli_commission_mad: number; siftli_commission_status: "legacy" | "due" | "received"; cash_due_from_shipper: boolean; status: BookingStatus; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "frequency" | "frequency_days" | "weight_tonnes"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: BookingContact | null; shipper?: BookingContact | null };
+type BookingRow = { id: string; shipment_id: string; offer_id: string; shipper_id: string; carrier_id: string; truck_id: string; accepted_price_mad: number; siftli_commission_percent: number; siftli_commission_mad: number; siftli_commission_included_in_total?: boolean; siftli_commission_status: "legacy" | "due" | "received"; cash_due_from_shipper: boolean; status: BookingStatus; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "frequency" | "frequency_days" | "weight_tonnes"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: BookingContact | null; shipper?: BookingContact | null };
 type BookingReviewRow = { id: string; booking_id: string; reviewer_id: string; reviewee_id: string; rating: number; comment: string; is_demo: boolean; created_at: string };
 type RatingSummary = { average: number; count: number };
 
@@ -232,7 +232,7 @@ function AdminCommissionChart({ bookings }: { bookings: BookingRow[] }) {
 
   return <section className="panel admin-overview-chart">
     <header className="admin-overview-chart-heading">
-      <div><h2>{t("Carrier commissions by month")}</h2><p>{t("Commission amounts recorded on confirmed bookings; carriers pay Siftli separately.")}</p></div>
+      <div><h2>{t("Carrier commissions by month")}</h2><p>{t("Commissions are included in shipper totals and remitted to Siftli periodically by carriers.")}</p></div>
       <span className="admin-overview-chart-year">{year}</span>
     </header>
     <div className="admin-overview-chart-plot">
@@ -1359,7 +1359,7 @@ function CarrierPages(props: {
         </article>)}</div> : <EmptyState title="No verification files yet" detail="Upload the requested company and transport documents." />}
       </section>
     </>}
-    {activePage === "earnings" && <><PageTitle kicker="CARRIER WORKSPACE" title="Completed trips" description="See the value of bookings marked delivered by your fleet." /><section className="panel functional-panel"><div className="functional-earnings-total"><span>{t("Delivered booking value")}</span><strong>{completed.reduce((sum, booking) => sum + booking.accepted_price_mad, 0).toLocaleString(currentLocale())} {t("MAD")}</strong><small>{t("The shipper pays you directly in cash. Pay your Siftli commission separately.")}</small></div>{completed.length ? <div className="functional-list">{completed.map((booking) => <BookingCard key={booking.id} booking={booking} onUpdate={props.onUpdateTrip} busy={props.busy} />)}</div> : <EmptyState title="No delivered trips" detail="Completed bookings will appear here after you mark them delivered." />}</section></>}
+    {activePage === "earnings" && <><PageTitle kicker="CARRIER WORKSPACE" title="Completed trips" description="See the value of bookings marked delivered by your fleet." /><section className="panel functional-panel"><div className="functional-earnings-total"><span>{t("Cash received from shippers")}</span><strong>{completed.reduce((sum, booking) => sum + booking.accepted_price_mad, 0).toLocaleString(currentLocale())} {t("MAD")}</strong><small>{t("These delivered totals include Siftli commissions that you remit periodically.")}</small></div>{completed.length ? <div className="functional-list">{completed.map((booking) => <BookingCard key={booking.id} booking={booking} onUpdate={props.onUpdateTrip} busy={props.busy} />)}</div> : <EmptyState title="No delivered trips" detail="Completed bookings will appear here after you mark them delivered." />}</section></>}
     {activePage === "profile" && <><PageTitle kicker="CARRIER WORKSPACE" title="Company profile" description="Maintain the company and contact details for this carrier account." /><form className="panel functional-panel functional-profile-form" onSubmit={props.onSaveProfile}><PanelHeader title="Organization details" description="These details are saved to your Supabase profile." /><ProfileForm profile={profile} /><div className="functional-save-row"><Button disabled={props.busy}>{t("Save profile")}</Button>{props.profileSaved && <span>{t("Profile saved")}</span>}</div></form></>}
   </>;
 }
@@ -1401,10 +1401,10 @@ function AdminPages(props: {
       </div>
       <AdminCommissionChart bookings={commissionBookings} />
       <section className="panel functional-panel admin-transactions-panel">
-        <PanelHeader title="Recent carrier commissions" description="The shipper pays the carrier directly in cash. Record each commission when the carrier pays Siftli." />
+        <PanelHeader title="Recent carrier commissions" description="The shipper pays the full total to the carrier in cash. Commission is included; record it when the carrier remits it to Siftli." />
         <div className="shipment-table-wrap admin-transactions-table-wrap">
           <table className="shipment-table admin-transactions-table">
-            <thead><tr><th>{t("ID")}</th><th>{t("Shipper")}</th><th>{t("Carrier")}</th><th>{t("Agreed freight price")}</th><th>{t("Siftli commission")}</th><th>{t("STATUS")}</th><th>{t("Action")}</th></tr></thead>
+            <thead><tr><th>{t("ID")}</th><th>{t("Shipper")}</th><th>{t("Carrier")}</th><th>{t("Total paid by shipper")}</th><th>{t("Siftli commission")}</th><th>{t("STATUS")}</th><th>{t("Action")}</th></tr></thead>
             <tbody>{recentCommissions.map((booking) => {
               return <tr key={booking.id}>
                 <td><strong className="admin-transaction-id">{shipmentReference(booking.shipment_id)}</strong></td>
@@ -1674,8 +1674,8 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
           <div className="shipper-estimate-groups">
             {truckGroups.map((group, index) => <div key={group.id}><span><strong>{group.quantity} × {t(group.vehicleType)}</strong><small>{t(group.cargo)} · {group.weight} {t("t")}</small></span><b>{(lineEstimates[index].recommendedPriceMad * Number(group.quantity)).toLocaleString(currentLocale())} {t("MAD")}</b></div>)}
           </div>
-          <section className="shipper-carrier-breakdown" aria-label={t("Carrier charge")}>
-            <div className="shipper-carrier-breakdown-total"><span><Wallet size={17} aria-hidden="true" />{t("Carrier charge")}</span><strong>{estimate.carrierPriceMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
+          <section className="shipper-carrier-breakdown" aria-label={t("Carrier freight before Siftli commission")}>
+            <div className="shipper-carrier-breakdown-total"><span><Wallet size={17} aria-hidden="true" />{t("Carrier freight before Siftli commission")}</span><strong>{estimate.carrierPriceMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
             <p className="shipper-carrier-breakdown-note">{t(estimate.tollKnown ? "Cost details are included in the carrier amount and are not added again." : "Toll is excluded until confirmed; the other costs are included in the carrier amount.")}</p>
             <div className="shipper-cost-rows shipper-cost-rows-included">
               <div><span><Fuel size={17} aria-hidden="true" />{t("Fuel")} ({fuelPrice} MAD/L)</span><strong>{estimate.fuelMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
@@ -1686,13 +1686,13 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
           </section>
           <section className="shipper-platform-commission" aria-label={t("Siftli commission")}>
             <div className="shipper-carrier-breakdown-total"><span><Wallet size={17} aria-hidden="true" />{t("Siftli commission")} ({pricing.platform_fee_percent}%)</span><strong>{estimate.carrierCommissionMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
-            <p className="shipper-carrier-breakdown-note">{t("The carrier pays this commission separately; it is not added to the shipper's cash price.")}</p>
+            <p className="shipper-carrier-breakdown-note">{t("This commission is included in the total paid to the carrier; the carrier remits it to Siftli periodically.")}</p>
           </section>
           <div className="shipper-estimate-total">
-            <span>{t(estimate.tollKnown ? "Fixed recommended price" : "Fixed recommended price (ADM toll excluded)")}</span>
+            <span>{t(estimate.tollKnown ? "Total price paid to carrier" : "Total price paid to carrier (ADM toll excluded)")}</span>
             <strong>{estimate.recommendedPriceMad.toLocaleString(currentLocale())} <small>{t("MAD")}</small></strong>
           </div>
-          <p className="shipper-request-disclaimer">{t("Pay the agreed transport price in cash directly to the carrier at delivery. Siftli collects its commission separately from the carrier.")} {t(estimate.tollKnown ? "Toll estimated with default ADM class 3; confirm the truck's actual class before booking." : "The price estimate excludes ADM toll because no tariff is available for this route.")}</p>
+          <p className="shipper-request-disclaimer">{t("Pay the total recommended amount to the carrier in cash at delivery. It includes Siftli's commission, which the carrier remits periodically.")} {t(estimate.tollKnown ? "Toll estimated with default ADM class 3; confirm the truck's actual class before booking." : "The price estimate excludes ADM toll because no tariff is available for this route.")}</p>
         </> : <div className="shipper-route-status" role="status">{routeState.loading ? <><span className="shipper-route-spinner" />{t("Calculating truck route and current traffic…")}</> : routeState.error ? t("TomTom could not calculate this truck route. Try again in a moment.") : t("Choose two different supported Moroccan cities to get a route estimate.")}</div>}
         <Button className="shipper-request-submit" type="submit" disabled={busy || !estimate || !truckGroupsValid || Boolean(frequencyError)}><Plus size={18} aria-hidden="true" />{busy ? t("Saving…") : t("Create shipment request")}<ArrowRight size={18} aria-hidden="true" /></Button>
         <Button className="shipper-request-schedule" variant="secondary" type="button" aria-expanded={scheduleOpen} aria-controls="shipper-schedule-options" onClick={() => {
@@ -1726,7 +1726,7 @@ function LoadCard(props: {
       && booking.shipment?.pickup_date === shipment.pickup_date);
   });
   if (!matchingTruck) return null;
-  const commission = Math.round(shipment.indicative_price_mad * props.pricing.platform_fee_percent / 100);
+  const commission = commissionIncludedInGrossPrice(shipment.indicative_price_mad, props.pricing.platform_fee_percent);
   return <article className="functional-card load-functional-card">
     <div className="functional-card-main">
       <span className="eyebrow">{t("SHIPMENT REQUEST")} {"\u00b7"} {shipmentReference(shipment.id)}</span>
@@ -1740,7 +1740,7 @@ function LoadCard(props: {
     <div className="functional-card-price">
       <strong>{shipment.indicative_price_mad.toLocaleString(currentLocale())} <small>MAD</small></strong>
       <span>{t("Recommended shipper price per trip")}</span>
-      <small>{t("Siftli commission")}: {commission.toLocaleString(currentLocale())} {t("MAD")} {"\u00b7"} {t("Paid separately by the carrier; not added to the shipper's cash price.")}</small>
+      <small>{t("Siftli commission")}: {commission.toLocaleString(currentLocale())} {t("MAD")} {"\u00b7"} {t("This commission is included in the shipper's cash payment. Remit it to Siftli periodically.")}</small>
       <div className="functional-actions">
         <Button disabled={props.busy || !props.canRespond} title={!props.canRespond ? t("Carrier documents need attention") : undefined} onClick={() => props.onRespond(shipment, matchingTruck, true)}>{t("Accept at this price")}</Button>
         <button className="text-action text-action-danger" disabled={props.busy || !props.canRespond} title={!props.canRespond ? t("Carrier documents need attention") : undefined} onClick={() => props.onRespond(shipment, matchingTruck, false)}>{t("Decline")}</button>
@@ -1831,6 +1831,7 @@ function AccountReviewsPanel({ profileId, reviews, bookings, summaries }: {
 
 function BookingCashCard({ booking, documents, onOpenDocument }: { booking: BookingRow; documents: CarrierDocument[]; onOpenDocument: (document: CarrierDocument) => void }) {
   const cashDue = booking.cash_due_from_shipper;
+  const commissionIncluded = booking.siftli_commission_included_in_total === true;
   return <article className="functional-card">
     <div className="functional-card-main">
       <strong>{shipmentRouteLabel(booking.shipment)}</strong>
@@ -1838,7 +1839,8 @@ function BookingCashCard({ booking, documents, onOpenDocument }: { booking: Book
       <small>{shipmentDetailsLabel(booking.shipment)}</small>
       <StatusTag value={booking.status} />
       <CarrierOfferDocumentsDisclosure carrierId={booking.carrier_id} carrierName={booking.carrier?.company_name ?? t("Carrier")} truckId={booking.truck_id} truckLabel={booking.truck?.label ?? t("Truck unavailable")} truckType={booking.truck?.vehicle_type ?? ""} documents={documents} onOpenDocument={onOpenDocument} />
-      <small>{cashDue ? t("Pay the carrier directly in cash at delivery. Siftli collects its commission separately from the carrier.") : t("Settlement for this booking is not recorded in Siftli.")}</small>
+      <small>{cashDue ? commissionIncluded ? t("Pay the total recommended amount to the carrier in cash at delivery. It includes Siftli's commission, which the carrier remits periodically.") : t("Pay the carrier directly in cash at delivery. Siftli collects its commission separately from the carrier.") : t("Settlement for this booking is not recorded in Siftli.")}</small>
+      {cashDue && commissionIncluded && <small>{t("Siftli commission included in this total: {amount} MAD. The carrier remits it periodically.", { amount: Number(booking.siftli_commission_mad || 0).toLocaleString(currentLocale()) })}</small>}
     </div>
     <div className="functional-card-price">
       <strong>{booking.accepted_price_mad.toLocaleString(currentLocale())} <small>MAD</small></strong>
@@ -1848,6 +1850,7 @@ function BookingCashCard({ booking, documents, onOpenDocument }: { booking: Book
 }
 
 function BookingCard({ booking, onUpdate, busy }: { booking: BookingRow; onUpdate: (booking: BookingRow, status: "in_transit" | "delivered") => void; busy: boolean }) {
+  const commissionIncluded = booking.siftli_commission_included_in_total === true;
   return <article className="functional-card">
     <div className="functional-card-main">
       <strong>{shipmentRouteLabel(booking.shipment)}</strong>
@@ -1857,6 +1860,7 @@ function BookingCard({ booking, onUpdate, busy }: { booking: BookingRow; onUpdat
       <small className="booking-shipper-contact"><strong>{t("Shipper contact")}:</strong> {booking.shipper?.full_name || booking.shipper?.company_name || t("Shipper")} {"\u00b7"} {booking.shipper?.phone || t("Phone not provided")}</small>
       <StatusTag value={booking.status} />
       {booking.siftli_commission_status === "legacy" ? <small>{t("Commission settlement needs an operations review.")}</small> : <small>{t("Siftli commission")}: {Number(booking.siftli_commission_mad || 0).toLocaleString(currentLocale())} {t("MAD")} {"\u00b7"} {t(booking.siftli_commission_status)}</small>}
+      {commissionIncluded && <small>{t("The shipper pays you this total in cash; remit the included Siftli commission periodically.")}</small>}
     </div>
     <div className="functional-card-price">
       <strong>{booking.accepted_price_mad.toLocaleString(currentLocale())} <small>MAD</small></strong>
