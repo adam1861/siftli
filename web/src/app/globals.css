@@ -51,7 +51,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .brand-mark { width: 36px; height: 36px; object-fit: contain; }
 .brand-copy { display: flex; flex-direction: column; gap: 2px; }
 .brand-name { font-size: 21px; line-height: 1; font-weight: 760; letter-spacing: -.075em; }
-.brand-descriptor { color: var(--slate); font-size: 7px; font-weight: 760; letter-spacing: .13em; }
+.brand-descriptor { color: var(--slate); font-size: 10px; font-weight: 760; letter-spacing: .13em; }
 .workspace-switcher { display: flex; align-items: center; gap: 10px; margin: 27px 0 28px; padding: 10px 9px; border: 1px solid #eaeaea; border-radius: 11px; background: #fcfcfc; }
 .workspace-switcher > svg { margin-left: auto; color: var(--muted); }
 .company-monogram, .avatar, .topbar-avatar, .carrier-avatar { display: grid; flex: 0 0 auto; place-items: center; font-weight: 760; }
