@@ -193,7 +193,7 @@ export function calculateTransportPrice(
   const carrierPriceMad = Math.round((carrierCostMad / (1 - margin)) / 50) * 50;
   const estimatedCommissionMad = Math.round(carrierPriceMad * (safeParameters.platform_fee_percent / 100));
   const recommendedPriceMad = carrierPriceMad + estimatedCommissionMad;
-  const carrierCommissionMad = commissionIncludedInGrossPrice(recommendedPriceMad, safeParameters.platform_fee_percent);
+  const carrierCommissionMad = estimatedCommissionMad;
 
   return {
     distanceKm: safeDistance,

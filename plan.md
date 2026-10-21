@@ -11,16 +11,16 @@
 | Carrier workspace | Fleet, availability, compatible fixed-price requests, accept/decline responses, documents, earnings, reviews, booking status | A booking assigns one truck to the shipment's full route. No native mobile app or live GPS tracking. |
 | Admin workspace | Carrier and document review, operations, pricing controls, operational indicators | Admin role is assigned to a trusted account outside signup. |
 | Pricing | Deterministic cost estimates using TomTom truck routes, editable assumptions, diesel reference data, and mapped ADM tolls | Representative truck dimensions; no future-traffic forecast, learned pricing model, or calibrated carrier-specific costs. |
-| Booking/settlement | Offer acceptance confirms a booking; the shipper pays the carrier in cash and the carrier commission is tracked separately | Current local migrations retire the earlier online-payment schema and shared-route booking model. The old ChariPay route handlers have been removed locally; production state was not checked. |
+| Booking/settlement | Carrier acceptance is a response for shipper review; the shipper confirms the booking by choosing an accepted offer after checking documents. The shipper pays the gross recommended total in cash to the carrier, including Siftli's commission, which the carrier remits periodically | New requests snapshot the commission rate and amount; older requests retain their previous calculation. The old ChariPay route handlers have been removed locally. |
 | Data and access | Supabase Auth, PostgreSQL, RLS, private document storage, database workflow functions | Production policies, storage, secrets, and migration history need environment-level checks. |
 
 The implementation is a single Next.js 16.4.2 App Router application using React 19, TypeScript, Tailwind CSS 4, Leaflet, and Supabase. No separate FastAPI service, React Native app, Redis service, or PostGIS routing service is present. See web/README.md for local setup and server-side environment variables.
 
-The migration directory contains twenty-six ordered SQL files. The latest local migrations retire shared-route fields, assign accepted shipments to a dedicated truck, allow removal of unbooked requests, and remove shipment/booking cancellation states and legacy demo rows. The last recorded production audit (19 October) found migration-history drift when ten local migrations existed. The remote schema and migration history have not been rechecked, and the latest local migrations have not been confirmed as applied remotely. Reconcile both before any production migration.
+The latest local migrations retire shared-route fields, assign accepted shipments to a dedicated truck, allow removal of unbooked requests, and remove shipment/booking cancellation states and legacy demo rows. The last recorded production audit (19 October) found migration-history drift when ten local migrations existed. Supabase was rechecked on 21 October, and the commission inclusion and quote snapshot migrations are applied remotely; reconcile any older migration-history drift before applying other migrations.
 
 ## Current workflow summary
 
-A shipper creates a request with the calculated recommended price, which is fixed for that request. The shipper can remove the request while it is still open and unbooked; this also removes its carrier responses. Verified carriers with a compatible truck can accept or decline it; acceptance confirms one booking immediately and closes competing responses. Booked shipments cannot be cancelled or removed in the app. The shipper pays the agreed freight price directly to the carrier in cash. Siftli records the carrier's commission separately for manual settlement tracking. Carriers can update confirmed bookings to in-transit and delivered; participants can review after delivery.
+A shipper creates a request with the calculated recommended total, including Siftli's commission, which is fixed for that request. The shipper can remove the request while it is still open and unbooked; this also removes its carrier responses. Verified carriers with a compatible truck can accept or decline it. Accepted responses remain available for the shipper to compare, including the carrier documents; choosing one response creates the single booking and reserves the request. Booked shipments cannot be cancelled or removed in the app. The shipper pays the full total directly to the carrier in cash. The carrier receives the full amount and remits Siftli's included commission periodically. Carriers can update confirmed bookings to in-transit and delivered; participants can review after delivery.
 
 The app does not create carrier trip plans or shared-route allocations. Each accepted shipment is assigned to one compatible truck for its complete route. Automatic return-load discovery and ranking are also future work. See web/docs/moteur-tarification.md for pricing details and web/docs/rapport-test-global.md for dated production observations versus code-level status.
 
@@ -82,7 +82,7 @@ Booking	Confirm driver and truck	MVP
 Shipment status	Pickup, in transit, delivered	MVP
 Reviews	Rate carriers after delivery	V1.1
 Live tracking	Follow truck position on map	V1.1
-Payment and settlement	Shipper pays the carrier directly; Siftli tracks commission separately	Current implementation
+Payment and settlement	Shipper pays the gross total to the carrier; carrier remits included commission to Siftli	Current implementation
 Platform B — Carrier
 One carrier organization can own multiple trucks and employ multiple drivers. We should not assume the driver owns the truck.
 Feature	Description	Priority
@@ -722,7 +722,7 @@ Return matching V1
 Feasibility filters + incremental contribution ranking
 
 
-Current local flow: the shipper pays the carrier directly in cash, and the carrier settles Siftli's commission separately. Remote deployment and legal settlement arrangements remain unverified.
+Current local flow for new requests: the shipper pays the gross total in cash to the carrier, including Siftli's commission. The carrier remits the included commission to Siftli periodically. Older requests retain the previous calculation. Remote deployment and legal settlement arrangements remain unverified.
 
 
 Launch approach
