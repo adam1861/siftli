@@ -128,7 +128,7 @@ export function FreightMap({ routes, label, routeLabel, zoomInLabel, zoomOutLabe
         if (route.coordinates.length < 2 || routeLayers.has(route.id)) return;
         const routeLayer = L.layerGroup().addTo(layers);
         const points = route.coordinates.map(({ lat, lon }) => L.latLng(lat, lon));
-        const color = "#303bea";
+        const color = "#2563eb";
         const line = L.polyline(points, {
           color,
           weight: 1.25,

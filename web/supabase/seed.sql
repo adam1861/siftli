@@ -1,6 +1,18 @@
 -- Re-runnable Siftli demo data for the Supabase-backed workspaces.
--- Base fixtures use named demo accounts; expanded fixtures include Efaix when present.
--- Fixed IDs make reruns update this fixture instead of duplicating it.
+-- Refreshes fixture rows for named demo accounts while preserving customer data.
+-- Fixed IDs make reruns deterministic instead of duplicating fixtures.
+
+begin;
+
+-- Clear the previous fixture set before rebuilding it. Shipment foreign keys
+-- cascade to fixture offers, bookings, and activity events. Keep the demo fleet:
+-- live non-demo records can reference these fixed truck IDs.
+delete from public.booking_reviews where is_demo = true;
+delete from public.carrier_documents where storage_path like 'demo-seed/%';
+delete from public.shipments
+where id::text like 'd1000000-%'
+   or id::text like 'f1000000-%'
+   or id::text like 'e5000000-%';
 
 do $seed$
 declare
@@ -51,10 +63,6 @@ begin
   if v_shipper is null or v_carrier is null or v_admin is null then
     raise exception 'Seed requires the Demo Shipper, Demo Carrier and Demo Admin accounts created in Supabase Auth.';
   end if;
-
-  -- Remove the former demo booking fixture; it is no longer part of this workflow.
-  delete from public.bookings where id = 'd3000000-0000-4000-8000-000000000004';
-  delete from public.shipments where id = 'd1000000-0000-4000-8000-000000000008';
 
   -- Make this demo fleet searchable. Only the named demo carrier is affected.
   update public.profiles
@@ -224,12 +232,10 @@ $seed$;
 
 -- Expanded, re-runnable fixtures for exercising the larger marketplace.
 -- Adds 24 trucks and 60 shipments with offers and booking states across Morocco.
--- Shipments are split evenly between the named demo shipper and the Efaix test
--- account when it exists (otherwise all shipments stay with the demo shipper).
+-- Every generated shipment belongs to the named demo shipper.
 do $expanded_demo_seed$
 declare
   v_demo_shipper uuid;
-  v_efaix_shipper uuid;
   v_carrier uuid;
   v_cities text[] := array[
     'Casablanca', 'Rabat', 'Marrakech', 'Fes', 'Tangier', 'Agadir', 'Oujda',
@@ -285,14 +291,6 @@ begin
   order by created_at
   limit 1;
 
-  select id into v_efaix_shipper
-  from public.profiles
-  where role = 'shipper'
-    and full_name = 'Adam Lachkar'
-    and company_name = 'Efaix'
-  order by created_at
-  limit 1;
-
   select id into v_carrier
   from public.profiles
   where role = 'carrier'
@@ -304,8 +302,6 @@ begin
   if v_demo_shipper is null or v_carrier is null then
     raise exception 'Expanded demo seed requires the Demo Shipper and Demo Carrier accounts.';
   end if;
-  v_efaix_shipper := coalesce(v_efaix_shipper, v_demo_shipper);
-
   -- Give the demo carrier broad city coverage and a realistic vehicle mix.
   for i in 1..24 loop
     v_origin_index := ((i - 1) % cardinality(v_cities)) + 1;
@@ -351,7 +347,7 @@ begin
     v_weight := 2 + ((i % 9) * 1.4);
     v_distance := 90 + ((i * 137) % 1500);
     v_vehicle_type := 'Any compatible truck';
-    v_shipper_id := case when i % 2 = 0 then v_efaix_shipper else v_demo_shipper end;
+    v_shipper_id := v_demo_shipper;
     v_shipment_id := ('f1000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid;
     v_offer_id := ('f2000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid;
     v_booking_id := ('f3000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid;
@@ -550,7 +546,7 @@ begin
 end;
 $expanded_demo_seed$;
 
--- Clearly labeled sample feedback for the Efaix shipper and demo carrier.
+-- Clearly labeled sample feedback for the demo shipper and demo carrier.
 -- Create only enough demo completed bookings to give each profile 12 received reviews.
 -- Every review is marked is_demo so it cannot be mistaken for customer feedback.
 do $demo_review_seed$
@@ -577,15 +573,8 @@ declare
 begin
   select id into v_shipper
   from public.profiles
-  where role = 'shipper' and full_name = 'Adam Lachkar' and company_name = 'Efaix'
+  where role = 'shipper' and full_name = 'Demo Shipper' and company_name = 'Atlas Steel Trading'
   order by created_at limit 1;
-
-  if v_shipper is null then
-    select id into v_shipper
-    from public.profiles
-    where role = 'shipper' and full_name = 'Demo Shipper' and company_name = 'Atlas Steel Trading'
-    order by created_at limit 1;
-  end if;
 
   select id into v_carrier
   from public.profiles
@@ -735,3 +724,5 @@ begin
   on conflict (booking_id, reviewer_id) do nothing;
 end;
 $demo_review_seed$;
+
+commit;
