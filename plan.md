@@ -7,7 +7,7 @@
 | Area | Current source state | Readiness boundary |
 |---|---|---|
 | Public marketplace | Guest search, route map, public information pages, French/English/Arabic UI | Live results and road geometry depend on configured services. |
-| Shipper workspace | Shipment requests at a calculated fixed recommended price, removal of open unbooked requests, carrier accept/decline responses, booking confirmation, bookings, reviews, profile | A request can be removed only before booking; confirmation locks it into the delivery workflow. The shipper pays the carrier directly in cash. |
+| Shipper workspace | Shipment requests at a calculated fixed recommended price, removal of open unbooked requests, carrier accept/decline responses, shipper selection after document review, bookings, reviews, profile | A request can be removed only before booking; choosing an accepted response creates the booking and reserves it. The shipper pays the carrier directly in cash. |
 | Carrier workspace | Fleet, availability, compatible fixed-price requests, accept/decline responses, documents, earnings, reviews, booking status | A booking assigns one truck to the shipment's full route. No native mobile app or live GPS tracking. |
 | Admin workspace | Carrier and document review, operations, pricing controls, operational indicators | Admin role is assigned to a trusted account outside signup. |
 | Pricing | Deterministic cost estimates using TomTom truck routes, editable assumptions, diesel reference data, and mapped ADM tolls | Representative truck dimensions; no future-traffic forecast, learned pricing model, or calibrated carrier-specific costs. |
@@ -26,7 +26,7 @@ The app does not create carrier trip plans or shared-route allocations. Each acc
 
 ## Next priorities
 
-1. Validate open-request removal before booking, blocked removal after booking, fixed-price carrier acceptance/refusal, immediate booking confirmation, commission tracking, and delivery in a dedicated non-production environment.
+1. Validate open-request removal before booking, blocked removal after booking, fixed-price carrier acceptance/refusal, shipper selection after document review, commission tracking, and delivery in a dedicated non-production environment.
 2. Run the full workflow, RLS, document storage, dedicated-truck availability, and review checks in a dedicated non-production environment.
 3. Reconcile Supabase migration history and verify deployment secrets and scheduled jobs before another remote schema change.
 4. Design and measure a backhaul matching policy before describing automatic return-load optimization as a product capability.
