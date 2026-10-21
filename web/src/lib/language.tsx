@@ -65,6 +65,10 @@ const french: Record<string, string> = {
 
   "Shipment requests": "Demandes de transport",
   "All request statuses": "Tous statuts confondus",
+  "Shippers": "Expéditeurs",
+  "Registered shipper accounts": "Comptes expéditeurs enregistrés",
+  "Reserved loads": "Demandes réservées",
+  "Shipment requests accepted by a carrier": "Demandes acceptées par un transporteur",
   "Approved carriers": "Transporteurs approuvés",
   "Profiles verified by Siftli": "Profils validés par Siftli",
   "Approved carrier trucks": "Camions des transporteurs approuvés",
@@ -1474,6 +1478,10 @@ const arabic: Record<string, string> = {
 
   "Shipment requests": "\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0634\u062d\u0646",
   "All request statuses": "\u062c\u0645\u064a\u0639 \u0627\u0644\u062d\u0627\u0644\u0627\u062a",
+  "Shippers": "\u0627\u0644\u0645\u0631\u0633\u0644\u0648\u0646",
+  "Registered shipper accounts": "\u062d\u0633\u0627\u0628\u0627\u062a \u0627\u0644\u0645\u0631\u0633\u0644\u064a\u0646 \u0627\u0644\u0645\u0633\u062c\u0644\u0629",
+  "Reserved loads": "\u0637\u0644\u0628\u0627\u062a \u0645\u062d\u062c\u0648\u0632\u0629",
+  "Shipment requests accepted by a carrier": "\u0637\u0644\u0628\u0627\u062a \u0648\u0627\u0641\u0642 \u0639\u0644\u064a\u0647\u0627 \u0646\u0627\u0642\u0644",
   "Approved carriers": "\u0627\u0644\u0646\u0627\u0642\u0644\u0648\u0646 \u0627\u0644\u0645\u0639\u062a\u0645\u062f\u0648\u0646",
   "Profiles verified by Siftli": "\u0645\u0644\u0641\u0627\u062a \u062a\u0645 \u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646\u0647\u0627 \u0628\u0648\u0627\u0633\u0637\u0629 Siftli",
   "Approved carrier trucks": "\u0634\u0627\u062d\u0646\u0627\u062a \u0627\u0644\u0646\u0627\u0642\u0644\u064a\u0646 \u0627\u0644\u0645\u0639\u062a\u0645\u062f\u064a\u0646",
