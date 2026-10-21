@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
-  ArrowRight, BadgeCheck, Building2, CalendarDays, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
+  ArrowRight, BadgeCheck, Building2, CalendarDays, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Menu,
   FileCheck2, FileText, Fuel, RefreshCw, LayoutDashboard, MapPin, Package, Plus, Route, ShieldCheck,
   Star, Trash2, Truck, UserRound, Wallet, X,
 } from "lucide-react";
@@ -27,7 +27,7 @@ type ShipmentFrequency = "once" | "daily" | "weekly" | "custom";
 type ShipmentStatus = "requested" | "accepted" | "in_transit" | "delivered";
 type BookingStatus = "confirmed" | "in_transit" | "delivered";
 type ShipmentRow = { id: string; shipper_id: string; origin: string; destination: string; cargo_type: string; pickup_date: string; frequency: ShipmentFrequency; frequency_days: number[]; weight_tonnes: number; vehicle_type: string; indicative_price_mad: number; selected_truck_id: string | null; selected_carrier_name: string | null; selected_truck_label: string | null; target_carrier_id: string | null; target_truck_id: string | null; distance_km: number | null; status: ShipmentStatus; created_at: string; shipper?: { company_name?: string } | null };
-type OfferRow = { id: string; shipment_id: string; carrier_id: string; truck_id: string; offered_price_mad: number; note?: string | null; status: "accepted" | "declined" | string; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "frequency" | "frequency_days" | "weight_tonnes" | "indicative_price_mad"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: { company_name?: string; verification_status?: string } | null };
+type OfferRow = { id: string; shipment_id: string; carrier_id: string; truck_id: string; offered_price_mad: number; note?: string | null; status: "pending" | "accepted" | "declined" | string; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "frequency" | "frequency_days" | "weight_tonnes" | "indicative_price_mad"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: { company_name?: string; verification_status?: string } | null };
 type BookingContact = { full_name?: string; company_name?: string; phone?: string };
 type BookingRow = { id: string; shipment_id: string; offer_id: string; shipper_id: string; carrier_id: string; truck_id: string; accepted_price_mad: number; siftli_commission_percent: number; siftli_commission_mad: number; siftli_commission_status: "legacy" | "due" | "received"; cash_due_from_shipper: boolean; status: BookingStatus; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "frequency" | "frequency_days" | "weight_tonnes"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: BookingContact | null; shipper?: BookingContact | null };
 type BookingReviewRow = { id: string; booking_id: string; reviewer_id: string; reviewee_id: string; rating: number; comment: string; is_demo: boolean; created_at: string };
@@ -182,7 +182,7 @@ function localTodayString() {
 function statusLabel(value: string) {
   const labels: Record<string, string> = {
     requested: "Matching", accepted: "Booked", confirmed: "Booked", in_transit: "In transit",
-    delivered: "Delivered", pending: "Awaiting carrier decision",
+    delivered: "Delivered", pending: "Pending review",
     declined: "Declined", approved: "Approved", rejected: "Rejected", not_required: "Not required",
     available: "Available", paused: "Paused", legacy: "Legacy settlement", due: "Commission due", received: "Commission received",
   };
@@ -317,6 +317,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
       "Some workspace data could not be loaded:",
       "Shipment request was not saved:",
       "Carrier response failed:",
+      "Carrier selection failed:",
       "Trip status was not updated:",
       "Review was not saved:",
       "Truck was not saved:",
@@ -533,7 +534,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     { id: "documents", label: "Documents", icon: FileCheck2 }, { id: "earnings", label: "Earnings", icon: Wallet }, { id: "profile", label: "Company profile", icon: Building2 },
   ] : [
     { id: "overview", label: "Overview", icon: LayoutDashboard }, { id: "carriers", label: "Carriers", icon: Truck },
-    { id: "operations", label: "Shipments & responses", icon: Package }, { id: "pricing", label: "Pricing settings", icon: Wallet },
+    { id: "operations", label: "Offers by shipment", icon: Package }, { id: "pricing", label: "Pricing settings", icon: Wallet },
   ];
 
   function ping(message: string) {
@@ -549,13 +550,25 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     const origin = String(values.get("origin") ?? "").trim();
     const destination = String(values.get("destination") ?? "").trim();
     const pickupDate = String(values.get("pickupDate") ?? "");
-    const vehicleType = String(values.get("vehicleType") ?? "");
-    const cargo = String(values.get("cargo") ?? "");
-    const weight = Number(values.get("weight"));
-    if (!pickupDate || !truckTypes.includes(vehicleType as (typeof truckTypes)[number])
-      || !cargoTypes.includes(cargo as (typeof cargoTypes)[number])
-      || !Number.isFinite(weight) || weight < 0.1 || weight > 100) {
-      setPageError(t("Enter a valid truck type, cargo type, weight and pickup date."));
+    const vehicleTypes = values.getAll("vehicleType").map(String);
+    const quantities = values.getAll("quantity").map(Number);
+    const cargos = values.getAll("cargo").map(String);
+    const weights = values.getAll("weight").map(Number);
+    if (!pickupDate || !vehicleTypes.length || vehicleTypes.length > 100
+      || quantities.length !== vehicleTypes.length || cargos.length !== vehicleTypes.length || weights.length !== vehicleTypes.length) {
+      setPageError(t("Add at least one valid truck group and a pickup date."));
+      return;
+    }
+    if (vehicleTypes.some((type) => !truckTypes.includes(type as (typeof truckTypes)[number]))
+      || cargos.some((cargo) => !cargoTypes.includes(cargo as (typeof cargoTypes)[number]))
+      || quantities.some((quantity) => !Number.isInteger(quantity) || quantity < 1 || quantity > 100)
+      || weights.some((weight) => !Number.isFinite(weight) || weight < 0.1 || weight > 100)) {
+      setPageError(t("Enter a valid truck type, quantity, cargo type and weight for every group."));
+      return;
+    }
+    const totalTrucks = quantities.reduce((total, quantity) => total + quantity, 0);
+    if (totalTrucks > 100) {
+      setPageError(t("A grouped request can include up to 100 trucks."));
       return;
     }
     const submittedFrequency = String(values.get("frequency") ?? "once");
@@ -574,24 +587,27 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     }
     const distanceKm = routeEstimate.distanceKm;
     const defaultAdmToll = await fetchAdmTollQuote(origin, destination, 3, distanceKm).catch(() => null);
-    const estimate = calculateTransportPrice(distanceKm, vehicleType as (typeof truckTypes)[number], pricing, weight, defaultAdmToll, routeEstimate.durationHours);
-    if (!Number.isSafeInteger(estimate.recommendedPriceMad) || estimate.recommendedPriceMad <= 0) {
+    const shipmentRows = vehicleTypes.flatMap((vehicleType, index) => {
+      const estimate = calculateTransportPrice(distanceKm, vehicleType as (typeof truckTypes)[number], pricing, weights[index], defaultAdmToll, routeEstimate.durationHours);
+      return Array.from({ length: quantities[index] }, () => ({
+        origin, destination, cargo_type: cargos[index], pickup_date: pickupDate, weight_tonnes: weights[index],
+        frequency: submittedFrequency, frequency_days: frequencyDays, vehicle_type: vehicleType,
+        indicative_price_mad: estimate.recommendedPriceMad, distance_km: distanceKm,
+        selected_truck_id: null, selected_carrier_name: null, selected_truck_label: null,
+      }));
+    });
+    if (shipmentRows.some((row) => !Number.isSafeInteger(row.indicative_price_mad) || row.indicative_price_mad <= 0)) {
       setBusy(false);
       setPageError("The route estimate is unavailable. Check the pricing settings and try again.");
       return;
     }
-    const { error } = await createClient().from("shipments").insert({
-      origin, destination, cargo_type: cargo, pickup_date: pickupDate, weight_tonnes: weight,
-      frequency: submittedFrequency, frequency_days: frequencyDays, vehicle_type: vehicleType,
-      indicative_price_mad: estimate.recommendedPriceMad, distance_km: distanceKm,
-      selected_truck_id: null, selected_carrier_name: null, selected_truck_label: null,
-    });
+    const { error } = await createClient().from("shipments").insert(shipmentRows);
     setBusy(false);
     if (error) { setPageError(`Shipment request was not saved: ${error.message}`); return; }
     form.reset();
     setReloadKey((key) => key + 1);
     navigateToPage("shipments");
-    ping("Shipment request created at its calculated fixed price. Carriers can accept or decline it.");
+    ping("Truck requests created at their calculated fixed prices. Carriers can accept or decline each one.");
   }
 
   async function removeShipmentRequest(shipment: ShipmentRow) {
@@ -623,7 +639,20 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     if (error) { setPageError(`Carrier response failed: ${error.message}`); return; }
     if (accept && typeof offerId !== "string") { setPageError("The offer could not be saved. Refresh the page and try again."); return; }
     setReloadKey((key) => key + 1);
-    ping(accept ? "Shipment accepted at the fixed recommended price. The booking is confirmed." : "Shipment declined.");
+    ping(accept ? "Your fixed-price response was sent. The shipper will review your documents and choose a carrier." : "Shipment declined.");
+  }
+
+  async function selectCarrierOffer(offer: OfferRow) {
+    setBusy(true);
+    const { error } = await createClient().rpc("shipper_select_carrier_offer", {
+      p_offer_id: offer.id,
+      p_documents_verified: true,
+    });
+    setBusy(false);
+    if (error) { setPageError(`Carrier selection failed: ${error.message}`); return; }
+    setReloadKey((key) => key + 1);
+    setOfferShipmentId(null);
+    ping("Carrier selected. The shipment is now booked at the fixed recommended price.");
   }
 
   async function updateTrip(booking: BookingRow, status: "in_transit" | "delivered") {
@@ -871,7 +900,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     return matchesQuery && (statusFilter === "all" || shipment.status === statusFilter);
   });
   return (
-    <div className={`dashboard-shell functional-workspace ${sidebarCollapsed ? "workspace-sidebar-collapsed" : ""}`} id={`workspace-${role}`} data-language={language}>
+    <div className={`dashboard-shell functional-workspace ${role === "admin" ? "workspace-admin-no-topbar" : ""} ${sidebarCollapsed ? "workspace-sidebar-collapsed" : ""}`} id={`workspace-${role}`} data-language={language}>
       <aside className={`sidebar ${mobileNavOpen ? "sidebar-open" : ""}`}>
         <div className="sidebar-brand-row">
           <button className="brand-lockup functional-brand" type="button" onClick={onBackToMarketplace} title={t("Siftli workspace home")}>
@@ -885,10 +914,10 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
           </button>
           <button className="icon-button mobile-close" aria-label={t("Close navigation")} onClick={() => setMobileNavOpen(false)}><X size={18} /></button>
         </div>
-        <div className="functional-account" title={sidebarCollapsed ? `${company} ${t(roleLabel)} ${t("workspace")}` : undefined}>
+        {role !== "admin" && <div className="functional-account" title={sidebarCollapsed ? `${company} ${t(roleLabel)} ${t("workspace")}` : undefined}>
           <span className={`company-monogram company-monogram-${role}`}>{initials(company)}</span>
           <span className="workspace-copy"><strong>{t(company)}</strong><small>{t(roleLabel)} {t("workspace")}</small></span>
-        </div>
+        </div>}
         <div className="nav-label">{t("WORKSPACE")}</div>
         <nav className="side-nav" aria-label={`${t(roleLabel)} ${t("Navigation")}`}>
           {pageItems.map(({ id, label, icon: Icon }) => {
@@ -914,18 +943,20 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
             );
           })}
         </nav>
+        {role === "admin" && <div className="sidebar-language"><LanguageToggle /></div>}
         <div className="sidebar-spacer" />
         <div className="sidebar-help-card"><div className="help-icon"><CircleHelp size={17} /></div><strong>{t("Need a hand?")}</strong><p>{t("Contact Siftli operations if you need help with your account.")}</p><a href="mailto:demo@example.com">{t("Contact support")} <ArrowRight size={13} /></a></div>
         <div className="sidebar-profile"><div className="avatar">{initials(person)}</div><span className="profile-copy"><strong>{person}</strong><small>{t(roleLabel)} {t("account")}</small></span><button type="button" className="functional-signout" onClick={signOut} aria-label={t("Sign out")}><X size={15} /></button></div>
       </aside>
       {mobileNavOpen && <button className="sidebar-scrim" aria-label={t("Close navigation")} onClick={() => setMobileNavOpen(false)} />}
       <main className="dashboard-main">
-        <header className="topbar"><button className="icon-button mobile-menu" aria-label={t("Open navigation")} onClick={() => setMobileNavOpen(true)}><span className="mobile-menu-bars">☰</span></button><div className="breadcrumb"><span>{t(roleLabel)}</span><span className="breadcrumb-slash">/</span><strong>{t(pageItems.find((item) => item.id === activePage)?.label ?? "Overview")}</strong></div><div className="topbar-actions"><span className="today-label"><CalendarDays size={15} /> {translatedToday}</span><button className="icon-button functional-refresh" type="button" aria-label={t("Refresh workspace data")} title={t("Refresh workspace data")} disabled={loading || busy} onClick={() => setReloadKey((key) => key + 1)}><RefreshCw size={16} /></button><LanguageToggle /><span className="topbar-avatar">{initials(person)}</span></div></header>
+        {role !== "admin" && <header className="topbar"><button className="icon-button mobile-menu" aria-label={t("Open navigation")} onClick={() => setMobileNavOpen(true)}><span className="mobile-menu-bars">☰</span></button><div className="breadcrumb"><span>{t(roleLabel)}</span><span className="breadcrumb-slash">/</span><strong>{t(pageItems.find((item) => item.id === activePage)?.label ?? "Overview")}</strong></div><div className="topbar-actions"><span className="today-label"><CalendarDays size={15} /> {translatedToday}</span><button className="icon-button functional-refresh" type="button" aria-label={t("Refresh workspace data")} title={t("Refresh workspace data")} disabled={loading || busy} onClick={() => setReloadKey((key) => key + 1)}><RefreshCw size={16} /></button><LanguageToggle /><span className="topbar-avatar">{initials(person)}</span></div></header>}
         <div className="dashboard-content functional-content">
+          {role === "admin" && <button className="icon-button admin-mobile-menu" type="button" aria-label={t("Open navigation")} onClick={() => setMobileNavOpen(true)}><Menu size={18} /></button>}
           {loading && <div className="functional-empty"><span className="empty-icon"><CircleHelp size={19} /></span><strong>{t("Loading your workspace…")}</strong></div>}
           {!loading && pageError && (pageErrorPage === "workspace" || pageErrorPage === activePage) && <div className="functional-alert" role="alert"><CircleHelp size={16} />{t(pageError)}{pageError.includes("Sign in") && <Button variant="secondary" onClick={onBackToMarketplace}>{t("Back to Siftli")}</Button>}</div>}
           {!loading && profile && (!pageError || (pageErrorPage !== "workspace" && pageErrorPage !== activePage)) && <>
-            {role === "shipper" && <ShipperPages activePage={activePage} onNavigate={navigateToPage} onViewOffersForShipment={navigateToShipmentOffers} onRemoveShipmentRequest={removeShipmentRequest} offerShipmentId={offerShipmentId} profile={profile} shipments={myShipments} offers={offers.filter((offer) => myShipments.some((shipment) => shipment.id === offer.shipment_id))} bookings={bookings.filter((booking) => booking.shipper_id === profile.id)} documents={documents} onOpenDocument={openDocument} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} pricing={pricing} filteredShipments={filteredShipments} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onCreateShipment={saveShipment} busy={busy} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
+            {role === "shipper" && <ShipperPages activePage={activePage} onNavigate={navigateToPage} onViewOffersForShipment={navigateToShipmentOffers} onRemoveShipmentRequest={removeShipmentRequest} onSelectCarrierOffer={selectCarrierOffer} offerShipmentId={offerShipmentId} profile={profile} shipments={myShipments} offers={offers.filter((offer) => myShipments.some((shipment) => shipment.id === offer.shipment_id))} bookings={bookings.filter((booking) => booking.shipper_id === profile.id)} documents={documents} onOpenDocument={openDocument} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} pricing={pricing} filteredShipments={filteredShipments} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onCreateShipment={saveShipment} busy={busy} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
             {role === "carrier" && <CarrierPages activePage={activePage} profile={profile} trucks={trucks.filter((truck) => truck.carrier_id === profile.id)} loads={matchingShipments} offers={myOffers} bookings={bookings.filter((booking) => booking.carrier_id === profile.id)} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} documents={documents} pricing={pricing} busy={busy} realtimeConnected={carrierRealtimeConnected} onNavigate={navigateToPage} onRespondToShipment={respondToShipment} onUpdateTrip={updateTrip} onAddTruck={addTruck} onSetTruckAdmClass={updateTruckAdmClass} newTruckOpen={newTruckOpen} setNewTruckOpen={setNewTruckOpen} onToggleTruck={toggleTruck} onRemoveTruck={removeTruck} docFile={docFile} setDocFile={setDocFile} docType={docType} setDocType={setDocType} docDetail={docDetail} setDocDetail={setDocDetail} docTruckId={docTruckId} setDocTruckId={setDocTruckId} docDriverName={docDriverName} setDocDriverName={setDocDriverName} docIssueDate={docIssueDate} setDocIssueDate={setDocIssueDate} onUploadDocument={uploadDocument} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
             {role === "admin" && <AdminPages activePage={activePage} pendingCarriers={pendingCarriers} carriers={carrierProfiles} trucks={trucks} documents={documents} shipments={shipments} offers={offers} bookings={bookings} pricing={pricing} pricingDraft={pricingDraft} setPricingDraft={setPricingDraft} busy={busy} onReviewCarrier={reviewCarrier} onOpenDocument={openDocument} onReviewDocument={reviewDocument} onUpdateShipment={updateAdminShipment} onSavePricing={savePricing} onSetCommissionReceived={setCommissionReceived} />}
           </>}
@@ -952,7 +983,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
 }
 
 function ShipperPages(props: {
-  activePage: string; onNavigate: (page: WorkspacePage) => void; onViewOffersForShipment: (shipmentId: string) => void; onRemoveShipmentRequest: (shipment: ShipmentRow) => void; offerShipmentId: string | null; profile: Profile; shipments: ShipmentRow[]; offers: OfferRow[]; bookings: BookingRow[]; documents: CarrierDocument[]; onOpenDocument: (document: CarrierDocument) => void; bookingReviews: BookingReviewRow[]; ratingSummaries: Record<string, RatingSummary>; onSubmitReview: (bookingId: string, rating: number, comment: string) => void; pricing: PricingParameters; filteredShipments: ShipmentRow[];
+  activePage: string; onNavigate: (page: WorkspacePage) => void; onViewOffersForShipment: (shipmentId: string) => void; onRemoveShipmentRequest: (shipment: ShipmentRow) => void; onSelectCarrierOffer: (offer: OfferRow) => void; offerShipmentId: string | null; profile: Profile; shipments: ShipmentRow[]; offers: OfferRow[]; bookings: BookingRow[]; documents: CarrierDocument[]; onOpenDocument: (document: CarrierDocument) => void; bookingReviews: BookingReviewRow[]; ratingSummaries: Record<string, RatingSummary>; onSubmitReview: (bookingId: string, rating: number, comment: string) => void; pricing: PricingParameters; filteredShipments: ShipmentRow[];
   query: string; setQuery: (value: string) => void; statusFilter: string; setStatusFilter: (value: string) => void;
   onCreateShipment: (event: FormEvent<HTMLFormElement>) => void; busy: boolean;
   onSaveProfile: (event: FormEvent<HTMLFormElement>) => void; profileSaved: boolean;
@@ -964,9 +995,9 @@ function ShipperPages(props: {
     ? confirmedBookings.filter((booking) => booking.shipment_id === props.offerShipmentId)
     : confirmedBookings;
   const activeShipmentIds = new Set(shipments.filter((shipment) => shipment.status === "requested").map((shipment) => shipment.id));
-  const openOffers = offers.filter((offer) => activeShipmentIds.has(offer.shipment_id));
+  const openOffers = offers.filter((offer) => activeShipmentIds.has(offer.shipment_id) && offer.status === "pending");
   const offersToDisplay = props.offerShipmentId
-    ? offers.filter((offer) => offer.shipment_id === props.offerShipmentId)
+    ? openOffers.filter((offer) => offer.shipment_id === props.offerShipmentId)
     : openOffers;
   const groupedOffers = new Map<string, OfferRow[]>();
   for (const offer of offersToDisplay) groupedOffers.set(offer.shipment_id, [...(groupedOffers.get(offer.shipment_id) ?? []), offer]);
@@ -989,31 +1020,18 @@ function ShipperPages(props: {
     </>}
     {activePage === "shipments" && <>
       <PageTitle kicker="SHIPPER WORKSPACE" title={t("Good to see you, {name}", { name: profile.full_name || profile.company_name })} description="Create shipment requests, review carrier responses and track confirmed trips." action={<Button onClick={() => props.onNavigate("overview")}><Plus size={16} />{t("New shipment")}</Button>} />
-      <div className="metrics-grid"><Metric label="Open shipments" value={shipments.filter((item) => item.status === "requested").length} detail="Waiting for carrier decisions" icon={Package} /><Metric label="Awaiting carrier decisions" value={pendingOfferCount} detail="Carriers can accept or decline the fixed price" icon={FileText} /><Metric label="Confirmed trips" value={confirmed.length} detail="Bookings linked to your company" icon={Truck} /><Metric label="Completed freight" value={`${bookings.filter((item) => item.status === "delivered").reduce((sum, item) => sum + item.accepted_price_mad, 0).toLocaleString(currentLocale())} MAD`} detail="Delivered booking value" icon={Wallet} /></div>
+      <div className="metrics-grid"><Metric label="Open shipments" value={shipments.filter((item) => item.status === "requested").length} detail="Waiting for carrier decisions" icon={Package} /><Metric label="Offers awaiting your choice" value={pendingOfferCount} detail="Review documents, then choose a carrier" icon={FileText} /><Metric label="Confirmed trips" value={confirmed.length} detail="Bookings linked to your company" icon={Truck} /><Metric label="Completed freight" value={`${bookings.filter((item) => item.status === "delivered").reduce((sum, item) => sum + item.accepted_price_mad, 0).toLocaleString(currentLocale())} MAD`} detail="Delivered booking value" icon={Wallet} /></div>
       <section className="panel functional-panel"><PanelHeader title="Your shipments" description="Search your requests, check carrier responses and follow each trip." /><ShipmentToolbar query={props.query} setQuery={props.setQuery} status={props.statusFilter} setStatus={props.setStatusFilter} /><ShipmentTable shipments={props.filteredShipments} showCompany={false} offerCountByShipment={offerCountByShipment} bookedShipmentIds={new Set(bookings.map((booking) => booking.shipment_id))} busy={props.busy} onViewOffers={props.onViewOffersForShipment} onRemoveRequest={props.onRemoveShipmentRequest} /><div className="functional-panel-foot"><span>{props.filteredShipments.length} {t("shipments shown")}</span><button type="button" onClick={() => props.onNavigate("overview")}>{t("Create shipment")} <ArrowRight size={13} /></button></div></section>
     </>}
     {activePage === "offers" && <>
-      <PageTitle kicker="SHIPPER WORKSPACE" title="Carrier responses" description="See which carriers accepted or declined your fixed-price requests." />
+      <PageTitle kicker="SHIPPER WORKSPACE" title="Carrier responses" description="Review the documents of carriers who accepted your fixed price, then choose one to book." />
       <section className="panel functional-panel" id="selected-offers">
-        <PanelHeader title="Confirmed shipments" description="The first verified carrier to accept reserves the shipment at the recommended price." />
-        {groupedBookings.size ? <div className="shipment-offer-groups">{[...groupedBookings].map(([shipmentId, shipmentBookings]) => { const shipment = shipments.find((item) => item.id === shipmentId); return <section className="shipment-offer-group" key={shipmentId}><div className="shipment-offer-group-heading"><div><strong>{shipment ? `${shipmentReference(shipment.id)} · ${shipmentRouteLabel(shipment)}` : t("Shipment unavailable")}</strong>{shipment && <small>{shipmentDetailsLabel(shipment)}</small>}</div><span className="count-badge">{shipmentBookings.length}</span></div><div className="functional-list">{shipmentBookings.map((booking) => <BookingCashCard key={booking.id} booking={booking} documents={props.documents} onOpenDocument={props.onOpenDocument} />)}</div></section>; })}</div> : <EmptyState title="No confirmed shipments yet" detail="A shipment appears here as soon as a carrier accepts its fixed price." />}
+        <PanelHeader title="Booked shipments" description="A shipment is booked only after you choose one of the carriers who accepted." />
+        {groupedBookings.size ? <div className="shipment-offer-groups">{[...groupedBookings].map(([shipmentId, shipmentBookings]) => { const shipment = shipments.find((item) => item.id === shipmentId); return <section className="shipment-offer-group" key={shipmentId}><div className="shipment-offer-group-heading"><div><strong>{shipment ? `${shipmentReference(shipment.id)} · ${shipmentRouteLabel(shipment)}` : t("Shipment unavailable")}</strong>{shipment && <small>{shipmentDetailsLabel(shipment)}</small>}</div><span className="count-badge">{shipmentBookings.length}</span></div><div className="functional-list">{shipmentBookings.map((booking) => <BookingCashCard key={booking.id} booking={booking} documents={props.documents} onOpenDocument={props.onOpenDocument} />)}</div></section>; })}</div> : <EmptyState title="No confirmed shipments yet" detail="Your chosen carriers and bookings will appear here." />}
       </section>
       <section className="panel functional-panel">
-        <PanelHeader title={focusedShipment ? "Responses for this shipment" : "Responses for open shipments"} description={focusedShipment ? `${shipmentReference(focusedShipment.id)} · ${shipmentRouteLabel(focusedShipment)}` : "Carrier decisions are grouped by shipment request."} action={focusedShipment ? <Button variant="secondary" onClick={() => props.onNavigate("offers")}>{t("View all responses")}</Button> : <span className="count-badge">{pendingOfferCount}</span>} />
-        {groupedOffers.size ? <div className="shipment-offer-groups">{[...groupedOffers].map(([shipmentId, shipmentOffers]) => { const shipment = shipments.find((item) => item.id === shipmentId); return <section className="shipment-offer-group" key={shipmentId}><div className="shipment-offer-group-heading"><div><strong>{shipment ? `${shipmentReference(shipment.id)} · ${shipmentRouteLabel(shipment)}` : t("Shipment unavailable")}</strong>{shipment && <small>{shipmentDetailsLabel(shipment)} · {shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</small>}</div><span className="count-badge">{shipmentOffers.length}</span></div><div className="functional-list">{shipmentOffers.map((offer) => <article className="functional-card" key={offer.id}>
-          <div className="functional-card-main">
-            <strong>{offer.carrier?.company_name || t("Carrier")}</strong>
-            <span>{shipmentRouteLabel(offer.shipment)}</span>
-            <small>{shipmentDetailsLabel(offer.shipment)} · {offer.truck?.label ?? t("Truck unavailable")} · {offer.shipment ? shipmentFrequencyLabel(offer.shipment.frequency, offer.shipment.frequency_days) : t("Schedule unavailable")}</small>
-            {offer.note && <small>{offer.note}</small>}
-            <StatusTag value={offer.status} />
-            {offer.status === "accepted" && <CarrierOfferDocumentsDisclosure carrierId={offer.carrier_id} carrierName={offer.carrier?.company_name ?? t("Carrier")} truckId={offer.truck_id} truckLabel={offer.truck?.label ?? t("Truck unavailable")} truckType={offer.truck?.vehicle_type ?? ""} documents={props.documents} onOpenDocument={props.onOpenDocument} />}
-          </div>
-          <div className="functional-card-price">
-            <strong>{(offer.shipment?.indicative_price_mad ?? offer.offered_price_mad).toLocaleString(currentLocale())} <small>MAD</small></strong>
-            <small>{t("Fixed recommended price")}</small>
-          </div>
-        </article>)}</div></section>; })}</div> : <EmptyState title={props.offerShipmentId ? "No carrier responses for this shipment" : "No carrier responses on active requests"} detail={props.offerShipmentId ? "Carrier decisions will appear here." : "Carrier decisions will appear here as they accept or decline your fixed-price requests."} />}
+        <PanelHeader title={focusedShipment ? "Responses for this shipment" : "Offers awaiting your choice"} description={focusedShipment ? `${shipmentReference(focusedShipment.id)} · ${shipmentRouteLabel(focusedShipment)}` : "Review every carrier's documents before booking one for each shipment."} action={focusedShipment ? <Button variant="secondary" onClick={() => props.onNavigate("offers")}>{t("View all responses")}</Button> : <span className="count-badge">{pendingOfferCount}</span>} />
+        {groupedOffers.size ? <div className="shipment-offer-groups">{[...groupedOffers].map(([shipmentId, shipmentOffers]) => { const shipment = shipments.find((item) => item.id === shipmentId); if (!shipment) return null; return <section className="shipment-offer-group" key={shipmentId}><div className="shipment-offer-group-heading"><div><strong>{`${shipmentReference(shipment.id)} · ${shipmentRouteLabel(shipment)}`}</strong><small>{shipmentDetailsLabel(shipment)} · {shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</small></div><span className="count-badge">{shipmentOffers.length}</span></div><div className="functional-list">{shipmentOffers.map((offer) => <CarrierResponseCard key={offer.id} offer={offer} documents={props.documents} onOpenDocument={props.onOpenDocument} onSelect={props.onSelectCarrierOffer} busy={props.busy} />)}</div></section>; })}</div> : <EmptyState title={props.offerShipmentId ? "No carrier responses for this shipment" : "No offers waiting for your choice"} detail={props.offerShipmentId ? "Carriers who accept the fixed price will appear here." : "Carriers who accept your fixed price will appear here. Review their documents and select the carrier you prefer."} />}
       </section>
     </>}
     {activePage === "profile" && <><PageTitle kicker="SHIPPER WORKSPACE" title="Company profile" description="Update the contact details for your shipper account." /><form className="panel functional-panel functional-profile-form" onSubmit={props.onSaveProfile}><PanelHeader title="Account details" description="Changes are saved to your Supabase profile." /><ProfileForm profile={profile} /><div className="functional-save-row"><Button disabled={props.busy}>{t("Save profile")}</Button>{props.profileSaved && <span>{t("Profile saved")}</span>}</div></form></>}
@@ -1174,7 +1192,7 @@ function CarrierOverview({ loads, trucks, bookings, realtimeConnected, onBrowseL
         <span className="carrier-timeline-connector" aria-hidden="true" />
         <article className="carrier-timeline-step"><span className="carrier-timeline-icon"><Check size={16} /></span><div><strong>{t("Delivery estimate")}</strong><small>{estimatedDelivery ?? t("Estimate pending")}{estimatedDelivery && ` · ${t(selected.destination)}`}</small></div></article>
       </div> : <EmptyState title="Select a request" detail="Select a live shipment request to see its pickup, route duration and estimated delivery." />}
-      <div className="carrier-timeline-note"><CircleHelp size={14} /><span>{t("Estimates use the current route and traffic data. Conditions can change before the pickup date.")}</span></div>
+      <div className="carrier-timeline-note"><CircleHelp size={14} /><span>{t("Trip progress starts after the shipper chooses you and the booking is confirmed.")}</span></div>
     </section>
   </>;
 }
@@ -1234,16 +1252,21 @@ function CarrierPages(props: {
       </div>
     </>}
     {activePage === "offers" && <>
-      <PageTitle kicker="CARRIER WORKSPACE" title="Request responses" description="See the fixed-price requests you accepted or declined and manage confirmed shipments." />
+      <PageTitle kicker="CARRIER WORKSPACE" title="Request responses" description="Track responses awaiting a shipper's choice, declined requests and confirmed shipments." />
       <section className="panel functional-panel">
         <PanelHeader title="Your responses" description={`${offers.length} ${t("requests answered by this account")}`} />
         {offers.length ? <div className="functional-list">{offers.map((offer) => {
           const selectedBooking = bookings.find((booking) => booking.offer_id === offer.id);
+          const responseLabel = selectedBooking
+            ? "Selected and booked"
+            : offer.status === "pending"
+              ? "Waiting for shipper choice"
+              : offer.note?.includes("Another carrier was selected by the shipper") ? "Another carrier was selected" : "Declined by you";
           return <article className="functional-card" key={offer.id}>
             <div className="functional-card-main">
               <strong>{shipmentRouteLabel(offer.shipment)}</strong>
               <span>{shipmentDetailsLabel(offer.shipment)} {"\u00b7"} {offer.truck?.label ?? t("Truck unavailable")} {"\u00b7"} {offer.shipment ? shipmentFrequencyLabel(offer.shipment.frequency, offer.shipment.frequency_days) : t("Schedule unavailable")}</span>
-              <StatusTag value={offer.status} label={selectedBooking ? "Accepted and booked" : "Declined"} />
+              <StatusTag value={selectedBooking ? "accepted" : offer.status} label={responseLabel} />
               {selectedBooking && <small className="booking-shipper-contact"><strong>{t("Shipper contact")}:</strong> {selectedBooking.shipper?.full_name || t("Name not provided")} {"\u00b7"} {selectedBooking.shipper?.company_name || t("Company not provided")} {"\u00b7"} {selectedBooking.shipper?.phone || t("Phone not provided")}</small>}
             </div>
             <div className="functional-card-price">
@@ -1253,7 +1276,7 @@ function CarrierPages(props: {
           </article>;
         })}</div> : <EmptyState title="No responses yet" detail="Accepted or declined shipment requests will appear here." />}
       </section>
-      <section className="panel functional-panel"><PanelHeader title="Confirmed shipments" description="Update a booking as you collect and deliver the cargo." />{props.bookings.length ? <div className="functional-list">{props.bookings.map((booking) => <BookingCard key={booking.id} booking={booking} onUpdate={props.onUpdateTrip} busy={props.busy} />)}</div> : <EmptyState title="No bookings yet" detail="A booking is created as soon as you accept a request at its recommended price." />}</section>
+      <section className="panel functional-panel"><PanelHeader title="Confirmed shipments" description="Update a booking as you collect and deliver the cargo." />{props.bookings.length ? <div className="functional-list">{props.bookings.map((booking) => <BookingCard key={booking.id} booking={booking} onUpdate={props.onUpdateTrip} busy={props.busy} />)}</div> : <EmptyState title="No bookings yet" detail="A booking is created after the shipper chooses your fixed-price response." />}</section>
     </>}
     {activePage === "fleet" && <>
       <PageTitle kicker="CARRIER WORKSPACE" title="Fleet and availability" description="Register trucks with their capacity, current city, destinations and availability." action={<Button onClick={() => props.setNewTruckOpen(!props.newTruckOpen)}><Plus size={16} />{t("Add truck")}</Button>} />
@@ -1395,10 +1418,85 @@ function AdminPages(props: {
       </section>
     </>}
     {activePage === "carriers" && <><PageTitle kicker="SIFTLI OPERATIONS" title="Carrier verification" description="Review private documents and approve or reject carrier profiles." /><section className="panel functional-panel"><PanelHeader title="All carrier accounts" description={`${carriers.length} ${t("registered carrier profiles")}`} />{carriers.length ? <CarrierReviewList carriers={carriers} trucks={trucks} documents={documents} onReview={props.onReviewCarrier} onOpenDocument={props.onOpenDocument} onReviewDocument={props.onReviewDocument} busy={props.busy} /> : <EmptyState title="No carriers registered" detail="Carrier signups create a pending profile here." />}</section></>}
-    {activePage === "operations" && <><PageTitle kicker="SIFTLI OPERATIONS" title="Shipments and responses" description="Monitor active requests, fixed-price carrier decisions, bookings and delivery status." /><section className="panel functional-panel"><PanelHeader title="Shipment queue" description={`${shipments.length} ${t("shipment requests in Supabase")}`} /><div className="shipment-table-wrap"><table className="shipment-table"><thead><tr><th>{t("SHIPMENT")}</th><th>{t("ROUTE")}</th><th>{t("CARGO")}</th><th>{t("COMPANY")}</th><th>{t("STATUS")}</th><th>{t("RESPONSES")}</th><th>{t("PRICE")}</th><th>{t("Update")}</th></tr></thead><tbody>{shipments.map((shipment) => <tr key={shipment.id}><td><strong className="shipment-id">{shipmentReference(shipment.id)}</strong><span className="shipment-cargo">{dateLabel(shipment.pickup_date)}</span><small className="shipment-cadence">{shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</small></td><td><span className="table-route">{t(shipment.origin)}<ArrowRight size={12} />{t(shipment.destination)}</span></td><td>{t(shipment.cargo_type)} · {shipment.weight_tonnes} {t("t")}</td><td>{shipment.shipper?.company_name ?? t("Shipper")}</td><td><StatusTag value={shipment.status} /></td><td>{offers.filter((offer) => offer.shipment_id === shipment.id).length}</td><td>{shipment.indicative_price_mad.toLocaleString(currentLocale())} {t("MAD")}</td><td><select aria-label={t("Update shipment status")} value={shipment.status} onChange={(event) => props.onUpdateShipment(shipment, event.target.value)}>{adminStatusesFor(shipment).map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></td></tr>)}</tbody></table>{!shipments.length && <EmptyState title="No shipment requests yet" detail="New requests appear when a shipper submits one." />}</div></section><section className="panel functional-panel"><PanelHeader title="Recent carrier responses" description={`${offers.length} ${t("fixed-price decision records")}`} />{offers.length ? <div className="functional-list">{offers.map((offer) => <article key={offer.id} className="functional-card"><div className="functional-card-main"><strong>{offer.carrier?.company_name ?? t("Carrier")}</strong><span>{shipmentRouteLabel(offer.shipment)} · {offer.truck?.label ?? t("Truck unavailable")}</span><StatusTag value={offer.status} /></div><strong className="functional-money">{(offer.shipment?.indicative_price_mad ?? offer.offered_price_mad).toLocaleString(currentLocale())} {t("MAD")}</strong></article>)}</div> : <EmptyState title="No carrier responses" detail="Accept or decline decisions at the fixed price will appear here." />}</section></>}
+    {activePage === "operations" && <AdminOperationsView shipments={shipments} offers={offers} bookings={bookings} busy={props.busy} onUpdateShipment={props.onUpdateShipment} adminStatusesFor={adminStatusesFor} />}
     {activePage === "pricing" && <><PageTitle kicker="SIFTLI OPERATIONS" title="Pricing model" description="Edit the assumptions used by public search and calculated shipment prices." /><form className="panel functional-panel" onSubmit={props.onSavePricing}><PanelHeader title="Cost inputs" description="Changes apply to future estimates and shipment requests." /><div className="functional-pricing-grid">{[
       ["diesel_price_mad", "Diesel price (MAD/L)"], ["flatbed_consumption_l_per_100km", "Container truck fuel (L/100 km)"], ["curtainsider_consumption_l_per_100km", "Curtainsider fuel (L/100 km)"], ["box_truck_consumption_l_per_100km", "Tanker truck fuel (L/100 km)"], ["refrigerated_consumption_l_per_100km", "Refrigerated fuel (L/100 km)"], ["driver_cost_per_hour_mad", "Driver cost (MAD/hour)"], ["vehicle_cost_per_km_mad", "Vehicle cost (MAD/km)"], ["carrier_margin_percent", "Carrier margin (%)"], ["platform_fee_percent", "Carrier commission (%)"],
     ].map(([key, label]) => <label key={key}>{t(label)}<input type="number" step="0.01" min="0" required value={props.pricingDraft[key] ?? String(pricing[key as keyof PricingParameters] ?? "")} onChange={(event) => props.setPricingDraft({ ...props.pricingDraft, [key]: event.target.value })} /></label>)}</div><div className="functional-note"><ShieldCheck size={15} />{t("Toll costs now come from the ADM gate tariff grid by vehicle class. The old per-kilometre reserve is no longer used.")}</div><div className="functional-note"><Fuel size={15} /><div><strong>{t("Daily fuel price check")}</strong><br />{t("Siftli checks the source daily; the publication date shows when its price was last updated.")}<br />{t(pricing.diesel_price_sync_status === "error" ? "Fuel source check failed; the last saved price is kept." : pricing.diesel_price_sync_status === "manual" ? "The diesel price was entered manually; daily source checks continue." : pricing.diesel_price_sync_status === "fresh" ? "Source check succeeded." : "Waiting for the first source check")}<br />{t("Last check")}: {pricing.diesel_price_last_checked_at ? new Date(pricing.diesel_price_last_checked_at).toLocaleString(currentLocale()) : "—"}{pricing.diesel_price_data_as_of && <> · {t("Data as of")} {new Date(pricing.diesel_price_data_as_of).toLocaleDateString(currentLocale())}</>}{pricing.diesel_price_source && <> · {pricing.diesel_price_source_url ? <a href={pricing.diesel_price_source_url} target="_blank" rel="noreferrer">{pricing.diesel_price_source}</a> : pricing.diesel_price_source}</>}</div></div><div className="functional-note"><CircleHelp size={15} />{t("TomTom calculates commercial truck routes using road restrictions and current traffic. Route details may differ when a carrier vehicle has other dimensions.")}</div><Button disabled={props.busy}>{t("Save pricing parameters")}</Button><p className="functional-updated">{pricing.updated_at ? `${t("Last updated")} ${new Date(pricing.updated_at).toLocaleString(currentLocale())}` : ""}</p></form></>}
+  </>;
+}
+
+function AdminOperationsView({
+  shipments, offers, bookings, busy, onUpdateShipment, adminStatusesFor,
+}: {
+  shipments: ShipmentRow[];
+  offers: OfferRow[];
+  bookings: BookingRow[];
+  busy: boolean;
+  onUpdateShipment: (shipment: ShipmentRow, status: string) => void;
+  adminStatusesFor: (shipment: ShipmentRow) => string[];
+}) {
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const offersByShipment = useMemo(() => {
+    const grouped = new Map<string, OfferRow[]>();
+    for (const offer of offers) grouped.set(offer.shipment_id, [...(grouped.get(offer.shipment_id) ?? []), offer]);
+    return grouped;
+  }, [offers]);
+  const filteredShipments = shipments.filter((shipment) => {
+    const shipmentOffers = offersByShipment.get(shipment.id) ?? [];
+    const searchText = [
+      shipmentReference(shipment.id), shipment.origin, shipment.destination, shipment.cargo_type,
+      shipment.shipper?.company_name ?? "",
+      ...shipmentOffers.flatMap((offer) => [offer.carrier?.company_name ?? "", offer.truck?.label ?? ""]),
+    ].join(" ").toLocaleLowerCase();
+    return (!query || searchText.includes(query.toLocaleLowerCase()))
+      && (statusFilter === "all" || shipment.status === statusFilter);
+  });
+
+  return <>
+    <PageTitle kicker="SIFTLI OPERATIONS" title="Offers by shipment" description="Review carrier offers alongside each shipment request, its status, pickup date and fixed price." />
+    <section className="panel functional-panel admin-shipment-offers-panel">
+      <PanelHeader title="Offers grouped by shipment" description={`${shipments.length} ${t("shipment requests")} · ${offers.length} ${t("carrier responses")}`} />
+      <ShipmentToolbar query={query} setQuery={setQuery} status={statusFilter} setStatus={setStatusFilter} />
+      <div className="admin-shipment-offer-groups">
+        {filteredShipments.length ? filteredShipments.map((shipment) => {
+          const shipmentOffers = offersByShipment.get(shipment.id) ?? [];
+          const booking = bookings.find((item) => item.shipment_id === shipment.id);
+          return <details className="admin-shipment-offer-group" key={shipment.id} open={shipmentOffers.length > 0}>
+            <summary className="admin-shipment-offer-summary">
+              <div className="admin-shipment-summary-main">
+                <strong>{shipmentReference(shipment.id)}</strong>
+                <span>{shipmentRouteLabel(shipment)}</span>
+                <small>{shipment.shipper?.company_name ?? t("Shipper")} · {dateLabel(shipment.pickup_date)}</small>
+              </div>
+              <div className="admin-shipment-summary-meta">
+                <StatusTag value={shipment.status} />
+                {booking && <StatusTag value={booking.status} label="Booked" />}
+                <span className="count-badge">{shipmentOffers.length} {t("carrier responses")}</span>
+                <strong>{Math.round(shipment.indicative_price_mad).toLocaleString(currentLocale())} {t("MAD")}</strong>
+                <ChevronDown size={17} aria-hidden="true" />
+              </div>
+            </summary>
+            <div className="admin-shipment-offer-content">
+              <div className="admin-shipment-offer-context">
+                <span><small>{t("CARGO")}</small><strong>{t(shipment.cargo_type)} · {shipment.weight_tonnes} {t("t")}</strong></span>
+                <span><small>{t("PICKUP")}</small><strong>{dateLabel(shipment.pickup_date)} · {shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</strong></span>
+                <label><span>{t("Update shipment status")}</span><select aria-label={t("Update shipment status")} disabled={busy} value={shipment.status} onChange={(event) => onUpdateShipment(shipment, event.target.value)}>{adminStatusesFor(shipment).map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>
+              </div>
+              {shipmentOffers.length ? <div className="admin-carrier-offers">{shipmentOffers.map((offer) => <article className="admin-carrier-offer" key={offer.id}>
+                <div className="admin-carrier-offer-main">
+                  <strong>{offer.carrier?.company_name ?? t("Carrier")} <StatusTag value={offer.status} label={offer.status === "pending" ? "Awaiting shipper choice" : undefined} /></strong>
+                  <span><Truck size={14} />{offer.truck?.label ?? t("Truck unavailable")} · {offer.truck?.vehicle_type ?? ""}</span>
+                  <small>{t("Response received")}: {dateLabel(offer.created_at)}</small>
+                  {offer.note && <p>{offer.note}</p>}
+                </div>
+                <strong className="admin-carrier-offer-price">{Math.round(Number(offer.offered_price_mad || shipment.indicative_price_mad)).toLocaleString(currentLocale())} <small>{t("MAD")}</small></strong>
+              </article>)}</div> : <p className="admin-no-carrier-offers">{t("No carrier offers for this shipment yet.")}</p>}
+            </div>
+          </details>;
+        }) : <EmptyState title={query || statusFilter !== "all" ? "No shipment requests match this view." : "No shipment requests yet"} detail={query || statusFilter !== "all" ? "Try a different search or status." : "New requests appear when a shipper submits one."} />}
+      </div>
+    </section>
   </>;
 }
 
@@ -1420,12 +1518,18 @@ function ShipmentTable({ shipments, showCompany, offerCountByShipment, bookedShi
 }
 
 function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent<HTMLFormElement>) => void; busy: boolean; pricing: PricingParameters }) {
+  type TruckGroup = { id: number; vehicleType: (typeof truckTypes)[number]; quantity: string; cargo: (typeof cargoTypes)[number]; weight: string };
+  const truckOptions = [
+    { type: "Refrigerated", image: "/vehicles/refrigerated-cutout.webp", consumption: pricing.refrigerated_consumption_l_per_100km },
+    { type: "Curtainsider", image: "/vehicles/curtainsider-cutout.webp", consumption: pricing.curtainsider_consumption_l_per_100km },
+    { type: "Container truck", image: "/vehicles/container-truck-cutout.webp", consumption: pricing.flatbed_consumption_l_per_100km },
+    { type: "Tanker truck", image: "/vehicles/tanker-truck-cutout.webp", consumption: pricing.box_truck_consumption_l_per_100km },
+  ] as const;
   const [origin, setOrigin] = useState("Casablanca");
   const [destination, setDestination] = useState("Marrakech");
   const [pickupDate, setPickupDate] = useState("");
-  const [vehicleType, setVehicleType] = useState<(typeof truckTypes)[number]>("Container truck");
-  const [cargo, setCargo] = useState<(typeof cargoTypes)[number]>("General cargo");
-  const [weight, setWeight] = useState("10");
+  const [truckGroups, setTruckGroups] = useState<TruckGroup[]>([{ id: 1, vehicleType: "Container truck", quantity: "1", cargo: "General cargo", weight: "10" }]);
+  const [nextTruckGroupId, setNextTruckGroupId] = useState(2);
   const [frequency, setFrequency] = useState<ShipmentFrequency>("once");
   const [frequencyDays, setFrequencyDays] = useState<number[]>([]);
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -1442,12 +1546,23 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
       .catch(() => { if (active) setAdmTollQuote(null); });
     return () => { active = false; };
   }, [origin, destination, routeDistanceKm]);
-  const numericWeight = Number(weight);
-  const shipmentIsValid = truckTypes.includes(vehicleType) && cargoTypes.includes(cargo)
-    && Number.isFinite(numericWeight) && numericWeight >= 0.1 && numericWeight <= 100;
-  const estimate = routeState.route && shipmentIsValid
-    ? calculateTransportPrice(routeState.route.distanceKm, vehicleType, pricing, numericWeight, admTollQuote, routeState.route.durationHours)
-    : null;
+  const totalTruckCount = truckGroups.reduce((total, group) => total + (Number(group.quantity) || 0), 0);
+  const truckGroupsValid = truckGroups.length > 0 && truckGroups.length <= 100
+    && truckGroups.every((group) => Number.isInteger(Number(group.quantity)) && Number(group.quantity) >= 1 && Number(group.quantity) <= 100
+      && Number.isFinite(Number(group.weight)) && Number(group.weight) >= 0.1 && Number(group.weight) <= 100)
+    && totalTruckCount <= 100;
+  const lineEstimates = routeState.route && truckGroupsValid
+    ? truckGroups.map((group) => calculateTransportPrice(routeState.route!.distanceKm, group.vehicleType, pricing, Number(group.weight), admTollQuote, routeState.route!.durationHours))
+    : [];
+  const estimate = lineEstimates.length ? {
+    carrierPriceMad: lineEstimates.reduce((sum, item, index) => sum + item.carrierPriceMad * Number(truckGroups[index].quantity), 0),
+    recommendedPriceMad: lineEstimates.reduce((sum, item, index) => sum + item.recommendedPriceMad * Number(truckGroups[index].quantity), 0),
+    fuelMad: lineEstimates.reduce((sum, item, index) => sum + item.fuelMad * Number(truckGroups[index].quantity), 0),
+    driverMad: lineEstimates.reduce((sum, item, index) => sum + item.driverMad * Number(truckGroups[index].quantity), 0),
+    vehicleMad: lineEstimates.reduce((sum, item, index) => sum + item.vehicleMad * Number(truckGroups[index].quantity), 0),
+    tollMad: lineEstimates.reduce((sum, item, index) => sum + item.tollMad * Number(truckGroups[index].quantity), 0),
+    tollKnown: lineEstimates.every((item) => item.tollKnown),
+  } : null;
   const frequencyError = shipmentFrequencyError(frequency, frequencyDays);
   const usesWeekdays = frequency === "weekly" || frequency === "custom";
   const fuelPrice = Number(pricing.diesel_price_mad).toLocaleString(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -1458,12 +1573,19 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
     setOrigin("Casablanca");
     setDestination("Marrakech");
     setPickupDate(localTodayString());
-    setVehicleType("Container truck");
-    setCargo("General cargo");
-    setWeight("10");
+    setTruckGroups([{ id: 1, vehicleType: "Container truck", quantity: "1", cargo: "General cargo", weight: "10" }]);
+    setNextTruckGroupId(2);
     setFrequency("once");
     setFrequencyDays([]);
     setScheduleOpen(false);
+  }
+  function updateTruckGroup(id: number, patch: Partial<Omit<TruckGroup, "id">>) {
+    setTruckGroups((groups) => groups.map((group) => group.id === id ? { ...group, ...patch } : group));
+  }
+  function addTruckGroup() {
+    if (truckGroups.length >= 100 || totalTruckCount >= 100) return;
+    setTruckGroups((groups) => [...groups, { id: nextTruckGroupId, vehicleType: "Container truck", quantity: "1", cargo: "General cargo", weight: "10" }]);
+    setNextTruckGroupId((id) => id + 1);
   }
   return <form className="shipper-request-layout" onSubmit={onSubmit} onReset={resetForm}>
     <section className="shipper-request-main">
@@ -1478,12 +1600,32 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
         <label>{t("Pickup date")}<input type="date" name="pickupDate" min={localTodayString()} value={pickupDate} onChange={(event) => setPickupDate(event.target.value)} required /></label>
       </div>
       <fieldset className="shipper-truck-picker">
-        <legend>{t("Truck and cargo")}</legend>
-        <div className="shipper-truck-group-fields shipper-truck-fields-single">
-          <label>{t("Truck type")}<select name="vehicleType" value={vehicleType} onChange={(event) => setVehicleType(event.target.value as (typeof truckTypes)[number])}>{truckTypes.map((type) => <option key={type} value={type}>{t(type)}</option>)}</select></label>
-          <label>{t("Cargo type")}<select name="cargo" value={cargo} onChange={(event) => setCargo(event.target.value as (typeof cargoTypes)[number])}>{cargoTypes.map((item) => <option key={item} value={item}>{t(item)}</option>)}</select></label>
-          <label>{t("Weight (tonnes)")}<input name="weight" type="number" min="0.1" max="100" step="0.1" required value={weight} onChange={(event) => setWeight(event.target.value)} /></label>
+        <legend>{t("Truck groups")}</legend>
+        <div className="shipper-truck-groups">
+          {truckGroups.map((group, index) => <section className="shipper-truck-group" key={group.id}>
+            <div className="shipper-truck-group-heading"><strong>{t("Truck group {number}", { number: index + 1 })}</strong>{truckGroups.length > 1 && <button className="shipper-remove-truck-group" type="button" aria-label={t("Remove truck group")} onClick={() => setTruckGroups((groups) => groups.filter((item) => item.id !== group.id))}><Trash2 size={14} />{t("Remove")}</button>}</div>
+            <div className="shipper-truck-group-picker">
+              <span className="shipper-truck-group-label">{t("Truck type")}</span>
+              <input type="hidden" name="vehicleType" value={group.vehicleType} />
+              <div className="shipper-truck-options">
+                {truckOptions.map(({ type, image, consumption }) => <label className={`shipper-truck-option ${group.vehicleType === type ? "is-selected" : ""}`} key={type}>
+                  <input type="radio" name={`truck-type-${group.id}`} value={type} checked={group.vehicleType === type} onChange={() => updateTruckGroup(group.id, { vehicleType: type })} />
+                  <span className="shipper-truck-option-visual"><img className="shipper-truck-option-image" src={image} alt="" /><strong>{t(type)}</strong></span>
+                  <span className="shipper-truck-option-copy"><small>{t("Estimated consumption · {litres} L/100 km", { litres: consumption })}</small></span>
+                  {group.vehicleType === type && <Check className="shipper-truck-selected" size={18} aria-hidden="true" />}
+                </label>)}
+              </div>
+            </div>
+            <div className="shipper-truck-group-fields">
+              <label>{t("Quantity")}<input name="quantity" type="number" min="1" max="100" step="1" required value={group.quantity} onChange={(event) => updateTruckGroup(group.id, { quantity: event.target.value })} /></label>
+              <label>{t("Cargo type")}<select name="cargo" value={group.cargo} onChange={(event) => updateTruckGroup(group.id, { cargo: event.target.value as (typeof cargoTypes)[number] })}>{cargoTypes.map((item) => <option key={item} value={item}>{t(item)}</option>)}</select></label>
+              <label>{t("Weight per truck (tonnes)")}<input name="weight" type="number" min="0.1" max="100" step="0.1" required value={group.weight} onChange={(event) => updateTruckGroup(group.id, { weight: event.target.value })} /></label>
+            </div>
+          </section>)}
         </div>
+        <button className="shipper-add-truck-group" type="button" disabled={truckGroups.length >= 100 || totalTruckCount >= 100} onClick={addTruckGroup}><Plus size={15} />{t("Add another truck group")}</button>
+        <p className="shipper-truck-groups-note">{t("All groups share this route, pickup date and schedule.")} {t("Each truck will be sent as a separate fixed-price request. Carriers can accept or decline each one.")}</p>
+        {!truckGroupsValid && <span className="shipper-frequency-error" role="alert">{t("A grouped request can include up to 100 trucks; check each quantity and weight.")}</span>}
       </fieldset>
       {scheduleOpen && <section id="shipper-schedule-options" className="shipper-schedule-options">
         <label>{t("Frequency")}<select name="frequency" value={frequency} onChange={(event) => {
@@ -1524,7 +1666,9 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
       </div>
       <div className="shipper-request-summary-content">
         {estimate ? <>
-          <div className="shipper-estimate-item"><span><strong>{t(vehicleType)}</strong><small>{t(cargo)} · {weight} {t("t")}</small></span><b>{estimate.recommendedPriceMad.toLocaleString(currentLocale())} {t("MAD")}</b></div>
+          <div className="shipper-estimate-groups">
+            {truckGroups.map((group, index) => <div key={group.id}><span><strong>{group.quantity} × {t(group.vehicleType)}</strong><small>{t(group.cargo)} · {group.weight} {t("t")}</small></span><b>{(lineEstimates[index].recommendedPriceMad * Number(group.quantity)).toLocaleString(currentLocale())} {t("MAD")}</b></div>)}
+          </div>
           <section className="shipper-carrier-breakdown" aria-label={t("Carrier charge")}>
             <div className="shipper-carrier-breakdown-total"><span><Wallet size={17} aria-hidden="true" />{t("Carrier charge")}</span><strong>{estimate.carrierPriceMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
             <p className="shipper-carrier-breakdown-note">{t(estimate.tollKnown ? "Cost details are included in the carrier amount and are not added again." : "Toll is excluded until confirmed; the other costs are included in the carrier amount.")}</p>
@@ -1541,7 +1685,7 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
           </div>
           <p className="shipper-request-disclaimer">{t("Pay the agreed transport price in cash directly to the carrier at delivery. Siftli collects its commission separately from the carrier.")} {t(estimate.tollKnown ? "Toll estimated with default ADM class 3; confirm the truck's actual class before booking." : "The price estimate excludes ADM toll because no tariff is available for this route.")}</p>
         </> : <div className="shipper-route-status" role="status">{routeState.loading ? <><span className="shipper-route-spinner" />{t("Calculating truck route and current traffic…")}</> : routeState.error ? t("TomTom could not calculate this truck route. Try again in a moment.") : t("Choose two different supported Moroccan cities to get a route estimate.")}</div>}
-        <Button className="shipper-request-submit" type="submit" disabled={busy || !estimate || !shipmentIsValid || Boolean(frequencyError)}><Plus size={18} aria-hidden="true" />{busy ? t("Saving…") : t("Create shipment request")}<ArrowRight size={18} aria-hidden="true" /></Button>
+        <Button className="shipper-request-submit" type="submit" disabled={busy || !estimate || !truckGroupsValid || Boolean(frequencyError)}><Plus size={18} aria-hidden="true" />{busy ? t("Saving…") : t("Create shipment request")}<ArrowRight size={18} aria-hidden="true" /></Button>
         <Button className="shipper-request-schedule" variant="secondary" type="button" aria-expanded={scheduleOpen} aria-controls="shipper-schedule-options" onClick={() => {
           const opening = !scheduleOpen;
           setScheduleOpen(opening);
@@ -1749,6 +1893,39 @@ function CarrierOfferDocumentsDisclosure({ carrierId, carrierName, truckId, truc
       </section>)}
     </div>
   </details>;
+}
+
+function CarrierResponseCard({ offer, documents, onOpenDocument, onSelect, busy }: {
+  offer: OfferRow;
+  documents: CarrierDocument[];
+  onOpenDocument: (document: CarrierDocument) => void;
+  onSelect: (offer: OfferRow) => void;
+  busy: boolean;
+}) {
+  const [documentsReviewed, setDocumentsReviewed] = useState(false);
+  const carrierName = offer.carrier?.company_name ?? t("Carrier");
+  const truckLabel = offer.truck?.label ?? t("Truck unavailable");
+  const truckType = offer.truck?.vehicle_type ?? "";
+  const price = offer.shipment?.indicative_price_mad ?? offer.offered_price_mad;
+
+  return <article className="functional-card carrier-response-card">
+    <div className="functional-card-main">
+      <strong>{carrierName}</strong>
+      <span>{offer.shipment ? shipmentRouteLabel(offer.shipment) : t("Shipment unavailable")}</span>
+      <small>{shipmentDetailsLabel(offer.shipment)} · {truckLabel} · {offer.shipment ? shipmentFrequencyLabel(offer.shipment.frequency, offer.shipment.frequency_days) : t("Schedule unavailable")}</small>
+      <StatusTag value="pending" label="Awaiting your choice" />
+      <CarrierOfferDocumentsDisclosure carrierId={offer.carrier_id} carrierName={carrierName} truckId={offer.truck_id} truckLabel={truckLabel} truckType={truckType} documents={documents} onOpenDocument={onOpenDocument} />
+      <label className="carrier-documents-confirmation">
+        <input type="checkbox" checked={documentsReviewed} onChange={(event) => setDocumentsReviewed(event.target.checked)} />
+        <span>{t("I have reviewed the carrier, driver and truck documents.")}</span>
+      </label>
+    </div>
+    <div className="functional-card-price">
+      <strong>{price.toLocaleString(currentLocale())} <small>MAD</small></strong>
+      <small>{t("Fixed recommended price")}</small>
+      <Button disabled={busy || !documentsReviewed} onClick={() => onSelect(offer)}>{t("Choose this carrier")}</Button>
+    </div>
+  </article>;
 }
 
 function CarrierReviewList(props: { carriers: AdminProfile[]; trucks: TruckRow[]; documents: CarrierDocument[]; onReview: (carrier: AdminProfile, status: "approved" | "rejected" | "pending") => void; onOpenDocument: (document: CarrierDocument) => void; onReviewDocument: (document: CarrierDocument, status: "approved" | "rejected") => void; busy: boolean }) {
