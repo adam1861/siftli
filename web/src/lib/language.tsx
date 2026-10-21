@@ -3000,6 +3000,11 @@ const carrierDocumentsArabic: Record<string, string> = {
 };
 
 const simpleFrench: Record<string, string> = {
+  "Transactions": "Transactions",
+  "All transactions": "Toutes les transactions",
+  "See more": "Voir plus",
+  "Transactions are sorted from newest to oldest.": "Les transactions sont classées de la plus récente à la plus ancienne.",
+  "Review every booking transaction and its Siftli commission.": "Consultez chaque réservation et la commission Siftli associée.",
   "Request details": "Détails de la demande",
   "Response details": "Détails de votre réponse",
   "Route and timing": "Trajet et horaires",
@@ -3346,6 +3351,11 @@ const simpleEnglish: Record<string, string> = {
 };
 
 const simpleArabic: Record<string, string> = {
+  "Transactions": "المعاملات",
+  "All transactions": "جميع المعاملات",
+  "See more": "عرض المزيد",
+  "Transactions are sorted from newest to oldest.": "المعاملات مرتبة من الأحدث إلى الأقدم.",
+  "Review every booking transaction and its Siftli commission.": "راجع جميع معاملات الحجوزات وعمولة سيفتلي المرتبطة بها.",
   "Request details": "تفاصيل الطلب",
   "Response details": "تفاصيل ردك",
   "Route and timing": "المسار والمواعيد",

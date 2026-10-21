@@ -578,7 +578,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     { id: "documents", label: "Documents", icon: FileCheck2 }, { id: "earnings", label: "Earnings", icon: Wallet }, { id: "profile", label: "Company profile", icon: Building2 },
   ] : [
     { id: "overview", label: "Overview", icon: LayoutDashboard }, { id: "carriers", label: "Carriers", icon: Truck },
-    { id: "operations", label: "Offers by shipment", icon: Package }, { id: "pricing", label: "Pricing settings", icon: Wallet },
+    { id: "operations", label: "Offers by shipment", icon: Package }, { id: "transactions", label: "Transactions", icon: Wallet }, { id: "pricing", label: "Pricing settings", icon: Wallet },
   ];
 
   function ping(message: string) {
@@ -1029,7 +1029,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
           {!loading && profile && (!pageError || (pageErrorPage !== "workspace" && pageErrorPage !== activePage)) && <>
             {role === "shipper" && <ShipperPages activePage={activePage} onNavigate={navigateToPage} onViewOffersForShipment={navigateToShipmentOffers} onRemoveShipmentRequest={removeShipmentRequest} onSelectCarrierOffer={selectCarrierOffer} offerShipmentId={offerShipmentId} profile={profile} shipments={myShipments} offers={offers.filter((offer) => myShipments.some((shipment) => shipment.id === offer.shipment_id))} bookings={bookings.filter((booking) => booking.shipper_id === profile.id)} documents={documents} onOpenDocument={openDocument} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} pricing={pricing} filteredShipments={filteredShipments} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onCreateShipment={saveShipment} busy={busy} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
             {role === "carrier" && <CarrierPages activePage={activePage} profile={profile} trucks={trucks.filter((truck) => truck.carrier_id === profile.id)} shipments={shipments} loads={matchingShipments} canRespondToLoads={carrierCanRespondToLoads} offers={myOffers} bookings={bookings.filter((booking) => booking.carrier_id === profile.id)} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} documents={documents} pricing={pricing} busy={busy} realtimeConnected={carrierRealtimeConnected} onNavigate={navigateToPage} onRespondToShipment={respondToShipment} onUpdateTrip={updateTrip} onAddTruck={addTruck} onSetTruckAdmClass={updateTruckAdmClass} newTruckOpen={newTruckOpen} setNewTruckOpen={setNewTruckOpen} onToggleTruck={toggleTruck} onRemoveTruck={removeTruck} docFile={docFile} setDocFile={setDocFile} docType={docType} setDocType={setDocType} docDetail={docDetail} setDocDetail={setDocDetail} docTruckId={docTruckId} setDocTruckId={setDocTruckId} documentScope={documentScope} setDocumentScope={setDocumentScope} docIssueDate={docIssueDate} setDocIssueDate={setDocIssueDate} onUploadDocument={uploadDocument} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
-            {role === "admin" && <AdminPages activePage={activePage} pendingCarriers={pendingCarriers} carriers={carrierProfiles} shippers={shipperProfiles} trucks={trucks} documents={documents} shipments={shipments} offers={offers} bookings={bookings} pricing={pricing} pricingDraft={pricingDraft} setPricingDraft={setPricingDraft} busy={busy} onReviewCarrier={reviewCarrier} onOpenDocument={openDocument} onReviewDocument={reviewDocument} onUpdateShipment={updateAdminShipment} onSavePricing={savePricing} onSetCommissionReceived={setCommissionReceived} />}
+            {role === "admin" && <AdminPages activePage={activePage} onNavigate={navigateToPage} pendingCarriers={pendingCarriers} carriers={carrierProfiles} shippers={shipperProfiles} trucks={trucks} documents={documents} shipments={shipments} offers={offers} bookings={bookings} pricing={pricing} pricingDraft={pricingDraft} setPricingDraft={setPricingDraft} busy={busy} onReviewCarrier={reviewCarrier} onOpenDocument={openDocument} onReviewDocument={reviewDocument} onUpdateShipment={updateAdminShipment} onSavePricing={savePricing} onSetCommissionReceived={setCommissionReceived} />}
           </>}
         </div>
       </main>
@@ -1666,7 +1666,7 @@ function CarrierDetailDialog({ selection, onClose, onRespond, canRespond, busy }
 }
 
 function AdminPages(props: {
-  activePage: string; pendingCarriers: AdminProfile[]; carriers: AdminProfile[]; shippers: AdminProfile[]; trucks: TruckRow[]; documents: CarrierDocument[]; shipments: ShipmentRow[]; offers: OfferRow[]; bookings: BookingRow[];
+  activePage: string; onNavigate: (page: WorkspacePage) => void; pendingCarriers: AdminProfile[]; carriers: AdminProfile[]; shippers: AdminProfile[]; trucks: TruckRow[]; documents: CarrierDocument[]; shipments: ShipmentRow[]; offers: OfferRow[]; bookings: BookingRow[];
   pricing: PricingParameters; pricingDraft: Record<string, string>; setPricingDraft: (value: Record<string, string>) => void; busy: boolean;
   onReviewCarrier: (carrier: AdminProfile, status: "approved" | "rejected" | "pending") => void; onOpenDocument: (document: CarrierDocument) => void; onReviewDocument: (document: CarrierDocument, status: "approved" | "rejected") => void;
   onUpdateShipment: (shipment: ShipmentRow, status: string) => void; onSavePricing: (event: FormEvent<HTMLFormElement>) => void; onSetCommissionReceived: (booking: BookingRow, received: boolean) => void;
@@ -1678,10 +1678,9 @@ function AdminPages(props: {
   const madMetric = (amount: number) => <>{Math.round(amount).toLocaleString(currentLocale())}<small>{t("MAD")}</small></>;
   const approvedCarrierIds = new Set(carriers.filter((carrier) => carrier.verification_status === "approved").map((carrier) => carrier.id));
   const approvedCarrierTruckCount = trucks.filter((truck) => approvedCarrierIds.has(truck.carrier_id)).length;
-  const recentCommissions = [...commissionBookings]
+  const recentTransactions = [...bookings]
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
     .slice(0, 5);
-  const adminMoney = (amount: number) => Math.round(amount).toLocaleString(currentLocale());
   const adminStatusesFor = (shipment: ShipmentRow) => {
     const booking = bookings.find((item) => item.shipment_id === shipment.id);
     if (!booking) return ["requested"];
@@ -1702,24 +1701,15 @@ function AdminPages(props: {
       </div>
       <AdminCommissionChart bookings={commissionBookings} />
       <section className="panel functional-panel admin-transactions-panel">
-        <PanelHeader title="Recent carrier commissions" description="The shipper pays the full total to the carrier in cash. Commission is included; record it when the carrier remits it to Siftli." />
-        <div className="shipment-table-wrap admin-transactions-table-wrap">
-          <table className="shipment-table admin-transactions-table">
-            <thead><tr><th>{t("ID")}</th><th>{t("Shipper")}</th><th>{t("Carrier")}</th><th>{t("Total paid by shipper")}</th><th>{t("Siftli commission")}</th><th>{t("STATUS")}</th><th>{t("Action")}</th></tr></thead>
-            <tbody>{recentCommissions.map((booking) => {
-              return <tr key={booking.id}>
-                <td><strong className="admin-transaction-id">{shipmentReference(booking.shipment_id)}</strong></td>
-                <td>{booking.shipper?.company_name || t("Unknown shipper")}</td>
-                <td>{booking.carrier?.company_name || t("Unknown carrier")}</td>
-                <td><strong className="admin-transaction-amount">{adminMoney(Number(booking.accepted_price_mad || 0))} {t("MAD")}</strong></td>
-                <td><strong className="admin-transaction-cut">{adminMoney(Number(booking.siftli_commission_mad || 0))} {t("MAD")}</strong><small>{booking.siftli_commission_percent}% · {t(booking.siftli_commission_included_in_total ? "Commission included in total paid by shipper" : "Remitted separately by carrier")}</small></td>
-                <td><StatusTag value={booking.siftli_commission_status} /></td>
-                <td><Button variant="secondary" disabled={props.busy} onClick={() => props.onSetCommissionReceived(booking, booking.siftli_commission_status !== "received")}>{t(booking.siftli_commission_status === "received" ? "Mark commission due" : "Mark commission received")}</Button></td>
-              </tr>;
-            })}</tbody>
-          </table>
-          {!recentCommissions.length && <EmptyState title="No carrier commissions yet" detail="Commissions appear here when a carrier accepts the calculated fixed price." />}
-        </div>
+        <PanelHeader title="Recent carrier commissions" description="The shipper pays the full total to the carrier in cash. Commission is included; record it when the carrier remits it to Siftli." action={<Button variant="secondary" onClick={() => props.onNavigate("transactions")}>{t("See more")} <ArrowRight size={14} /></Button>} />
+        <AdminCommissionTransactionsTable bookings={recentTransactions} busy={props.busy} onSetCommissionReceived={props.onSetCommissionReceived} />
+      </section>
+    </>}
+    {activePage === "transactions" && <>
+      <PageTitle kicker="SIFTLI OPERATIONS" title="Transactions" description="Review every booking transaction and its Siftli commission." />
+      <section className="panel functional-panel admin-transactions-panel">
+        <PanelHeader title="All transactions" description="Transactions are sorted from newest to oldest." />
+        <AdminCommissionTransactionsTable bookings={[...bookings].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))} busy={props.busy} onSetCommissionReceived={props.onSetCommissionReceived} />
       </section>
     </>}
     {activePage === "carriers" && <><PageTitle kicker="SIFTLI OPERATIONS" title="Carrier verification" description="Review private documents and approve or reject carrier profiles." /><section className="panel functional-panel"><PanelHeader title="All carrier accounts" description={`${carriers.length} ${t("registered carrier profiles")}`} />{carriers.length ? <CarrierReviewList carriers={carriers} trucks={trucks} documents={documents} onReview={props.onReviewCarrier} onOpenDocument={props.onOpenDocument} onReviewDocument={props.onReviewDocument} busy={props.busy} /> : <EmptyState title="No carriers registered" detail="Carrier signups create a pending profile here." />}</section></>}
@@ -1728,6 +1718,28 @@ function AdminPages(props: {
       ["diesel_price_mad", "Diesel price (MAD/L)"], ["flatbed_consumption_l_per_100km", "Container truck fuel (L/100 km)"], ["curtainsider_consumption_l_per_100km", "Curtainsider fuel (L/100 km)"], ["box_truck_consumption_l_per_100km", "Tanker truck fuel (L/100 km)"], ["refrigerated_consumption_l_per_100km", "Refrigerated fuel (L/100 km)"], ["driver_cost_per_hour_mad", "Driver cost (MAD/hour)"], ["vehicle_cost_per_km_mad", "Vehicle cost (MAD/km)"], ["carrier_margin_percent", "Carrier margin (%)"], ["platform_fee_percent", "Siftli commission (%)"],
     ].map(([key, label]) => <label key={key}>{t(label)}<input type="number" step="0.01" min="0" required value={props.pricingDraft[key] ?? String(pricing[key as keyof PricingParameters] ?? "")} onChange={(event) => props.setPricingDraft({ ...props.pricingDraft, [key]: event.target.value })} /></label>)}</div><div className="functional-note"><ShieldCheck size={15} />{t("Toll costs now come from the ADM gate tariff grid by vehicle class. The old per-kilometre reserve is no longer used.")}</div><div className="functional-note"><Fuel size={15} /><div><strong>{t("Daily fuel price check")}</strong><br />{t("Siftli checks the source daily; the publication date shows when its price was last updated.")}<br />{t(pricing.diesel_price_sync_status === "error" ? "Fuel source check failed; the last saved price is kept." : pricing.diesel_price_sync_status === "manual" ? "The diesel price was entered manually; daily source checks continue." : pricing.diesel_price_sync_status === "fresh" ? "Source check succeeded." : "Waiting for the first source check")}<br />{t("Last check")}: {pricing.diesel_price_last_checked_at ? new Date(pricing.diesel_price_last_checked_at).toLocaleString(currentLocale()) : "—"}{pricing.diesel_price_data_as_of && <> · {t("Data as of")} {new Date(pricing.diesel_price_data_as_of).toLocaleDateString(currentLocale())}</>}{pricing.diesel_price_source && <> · {pricing.diesel_price_source_url ? <a href={pricing.diesel_price_source_url} target="_blank" rel="noreferrer">{pricing.diesel_price_source}</a> : pricing.diesel_price_source}</>}</div></div><div className="functional-note"><CircleHelp size={15} />{t("TomTom calculates commercial truck routes using road restrictions and current traffic. Route details may differ when a carrier vehicle has other dimensions.")}</div><Button disabled={props.busy}>{t("Save pricing parameters")}</Button><p className="functional-updated">{pricing.updated_at ? `${t("Last updated")} ${new Date(pricing.updated_at).toLocaleString(currentLocale())}` : ""}</p></form></>}
   </>;
+}
+
+function AdminCommissionTransactionsTable({ bookings, busy, onSetCommissionReceived }: {
+  bookings: BookingRow[];
+  busy: boolean;
+  onSetCommissionReceived: (booking: BookingRow, received: boolean) => void;
+}) {
+  const adminMoney = (amount: number) => Math.round(amount).toLocaleString(currentLocale());
+  return <div className="shipment-table-wrap admin-transactions-table-wrap">
+    <table className="shipment-table admin-transactions-table">
+      <thead><tr><th>{t("ID")}</th><th>{t("Shipper")}</th><th>{t("Carrier")}</th><th>{t("Total paid by shipper")}</th><th>{t("Siftli commission")}</th><th>{t("STATUS")}</th><th>{t("Action")}</th></tr></thead>
+      <tbody>{bookings.length ? bookings.map((booking) => <tr key={booking.id}>
+        <td><strong className="admin-transaction-id">{shipmentReference(booking.shipment_id)}</strong></td>
+        <td>{booking.shipper?.company_name || t("Unknown shipper")}</td>
+        <td>{booking.carrier?.company_name || t("Unknown carrier")}</td>
+        <td><strong className="admin-transaction-amount">{adminMoney(Number(booking.accepted_price_mad || 0))} {t("MAD")}</strong></td>
+        <td><strong className="admin-transaction-cut">{adminMoney(Number(booking.siftli_commission_mad || 0))} {t("MAD")}</strong><small>{booking.siftli_commission_percent}% · {t(booking.siftli_commission_included_in_total ? "Commission included in total paid by shipper" : "Remitted separately by carrier")}</small></td>
+        <td><StatusTag value={booking.siftli_commission_status} /></td>
+        <td><Button variant="secondary" disabled={busy || booking.siftli_commission_status === "legacy"} onClick={() => onSetCommissionReceived(booking, booking.siftli_commission_status !== "received")}>{t(booking.siftli_commission_status === "received" ? "Mark commission due" : "Mark commission received")}</Button></td>
+      </tr>) : <tr><td className="empty-state" colSpan={7}>{t("No carrier commissions yet")}</td></tr>}</tbody>
+    </table>
+  </div>;
 }
 
 function AdminOperationsView({
