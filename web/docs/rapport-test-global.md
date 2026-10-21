@@ -1,6 +1,6 @@
 # Rapport de contrôle — Siftli
 
-**Note de lecture :** la dernière navigation de production décrite ici date du 19 octobre 2026. La revue du code local a été actualisée au 21 octobre; aucune nouvelle navigation, écriture de données, vérification de paiement ni vérification des réglages de production n’a été faite. Les mesures et constats détaillés plus bas restent des observations historiques du 19 octobre.
+**Note de lecture :** la dernière navigation de production décrite ici date du 19 octobre 2026. La revue du code local et la vérification du schéma Supabase ont été actualisées au 21 octobre; aucune nouvelle navigation ni écriture métier n’a été faite. Les mesures et constats détaillés plus bas restent des observations historiques du 19 octobre.
 
 **Date du contrôle :** 19 octobre 2026<br>
 **Environnement :** production, https://siftli-xi.vercel.app<br>
@@ -14,11 +14,11 @@ Les points suivants proviennent de la lecture des composants et migrations locau
 
 - Le calcul de prix vérifie que l’estimation est finie avant d’enregistrer une demande; les valeurs d’entrée sont normalisées et les références de demande utilisent un identifiant plus long.
 - Les composants comprennent les raccourcis transporteur, les détails de documents manquants, les données de provenance diesel, les liaisons de péage ADM et les chaînes ajoutées aux dictionnaires de langue. Leur rendu de production n’a pas été recontrôlé.
-- Le dossier local contient vingt-six migrations. Les dernières retirent du schéma applicatif les anciennes routes transporteur et affectations par tronçon, permettent à l’expéditeur de supprimer une demande ouverte non réservée, puis retirent les états d’annulation hérités et leurs fixtures. Ces migrations locales n’ont pas été vérifiées ni déclarées appliquées sur la base distante.
-- Le transporteur peut accepter ou refuser le prix recommand? fixe enregistr? sur la demande. Une acceptation confirme imm?diatement une r?servation sur un camion compatible et ferme les r?ponses concurrentes. L?exp?diteur paie le transporteur en esp?ces; la commission due ? Siftli est suivie s?par?ment.
+- Le dossier local contient trente et une migrations. Les quatre migrations de commission ajoutent à Supabase le montant total payé par l’expéditeur, le taux et le montant figés au devis, et la distinction avec les demandes historiques; elles sont présentes dans l’historique distant et le déclencheur de réservation utilise ces champs.
+- Le transporteur peut accepter ou refuser le prix recommandé fixe enregistré sur la demande. Une acceptation confirme immédiatement une réservation sur un camion compatible et ferme les réponses concurrentes. Pour les nouvelles demandes, l’expéditeur paie le prix total en espèces au transporteur, commission Siftli incluse; le transporteur reverse ensuite cette commission périodiquement. Les anciennes demandes conservent leur ancien calcul.
 - L’écran expéditeur présente les offres par expédition et permet d’en confirmer une pour chaque demande. Cette interaction n’a pas été testée dans le navigateur depuis les changements de code.
 - Les anciens gestionnaires API ChariPay ont été retirés du code local; les fonctions et tables de paiement sont remplacées ou archivées par les migrations de règlement direct. La base distante n’a pas été vérifiée.
-- Aucun état de production, réglage Vercel, cycle de paiement ou migration distante n’a été revérifié depuis le contrôle du 19 octobre.
+- Aucun parcours métier, réglage Vercel ou cycle de paiement n’a été revérifié depuis le contrôle du 19 octobre. Les migrations de commission, leurs colonnes et le déclencheur de réservation ont été vérifiés sur Supabase le 21 octobre.
 
 ## Synthèse
 
@@ -35,9 +35,9 @@ Les points suivants proviennent de la lecture des composants et migrations locau
 | F-09 — chaînes françaises et arabes | Les boutons, titres et libellés relevés dans le rapport, ainsi que les états de documents incomplets et de données manquantes, ont été ajoutés aux dictionnaires FR/AR. | Corrigé pour les chaînes relevées; couverture globale à poursuivre. |
 | F-10 — flux sur la carte | Le code local affiche les couloirs routiers publiés par les transporteurs; le défaut de tuiles vides sur la capture production n’a pas été reproduit depuis. | Flux présents dans le code local; rendu production à confirmer après déploiement. |
 | F-11 — offres et réservations incomplètes | Les cartes indiquent explicitement quand l’itinéraire, le poids, la date, la fréquence ou le camion manque. | Affichage corrigé localement; les enregistrements Supabase n’ont pas été réécrits. |
-| Règlement et migrations | Le règlement direct et la commission séparée sont codés dans les dernières migrations locales; l’historique distant et le déploiement ne sont pas vérifiés. Les gestionnaires ChariPay ont été retirés du code local. | Réconcilier les migrations et vérifier le parcours en staging. |
+| Règlement et migrations | Pour les nouvelles demandes, le prix en espèces inclut la commission; le transporteur reçoit le total et reverse la commission périodiquement. Les migrations et le déclencheur associés sont présents sur Supabase; les gestionnaires ChariPay ont été retirés du code local. | Schéma et historique vérifiés le 21 octobre; le parcours métier reste à vérifier en staging. |
 
-La compilation de production Next.js et le contrôle TypeScript ont été déclarés réussis le 19 octobre 2026. Ce résultat est historique; aucun build ni contrôle TypeScript n’a été exécuté lors de la mise à jour du code et des documents du 21 octobre. Aucun parcours métier n’a été soumis en production pendant cette mise à jour.
+La compilation de production Next.js et le contrôle TypeScript ont réussi le 21 octobre après la mise à jour du calcul et des documents. Aucun parcours métier n’a été soumis en production pendant cette mise à jour.
 
 Les trois espaces authentifiés sont reliés à Supabase et affichent des comptes, expéditions, offres, camions, réservations, documents et paramètres de prix enregistrés. La recherche publique trouve au moins un camion compatible, et la réservation d’un invité ouvre bien la connexion expéditeur.
 
@@ -54,7 +54,7 @@ Les interactions susceptibles de créer ou modifier des données (création d’
 | Transporteur | Vue d’ensemble, tableau de chargements, formulaire d’offre, flotte, formulaire d’ajout, documents, revenus, profil | Pages et formulaires visibles; aucune offre, modification, suppression ou pièce n’a été envoyée |
 | Administration | Vue d’ensemble, transporteurs, expéditions/offres et tarification | Données cohérentes avec les agrégats Supabase; aucune approbation ni modification de prix |
 | Supabase | Tables publiques, activation RLS, migrations, données de référence | Tables et données présentes; historique local/distant désynchronisé |
-| Règlement | Les observations du 19 octobre portaient sur l’ancien code de checkout/webhook. Le code local prévoit désormais un paiement en espèces au transporteur et une commission séparée. | Aucun nouveau règlement ni aucune nouvelle vérification du fournisseur n’ont été réalisés |
+| Règlement | Les observations du 19 octobre portaient sur l’ancien code de checkout/webhook. Le code actuel prévoit le paiement en espèces du total au transporteur, commission Siftli incluse, puis le reversement périodique de cette commission. | Schéma et logique de commission vérifiés le 21 octobre; aucun paiement ni cycle de règlement réel n’a été réalisé |
 
 ## Constats détaillés
 
@@ -208,7 +208,7 @@ Au contrôle du 19 octobre, le dossier local contenait 10 fichiers SQL et l’hi
 | Documents transporteur | 19 métadonnées/statuts en base; fichiers privés non ouverts et aucun nouveau fichier téléversé |
 | Prix carburant | Une référence diesel à 15,30 MAD/L, source et dates stockées; cadence réellement exécutée jour après jour non vérifiée |
 | Péages ADM | Grille et liaisons stockées; détails par péage absents de l’écran expéditeur |
-| Règlement | Le flux local confirme la réservation immédiatement et suit la commission transporteur séparément. Les gestionnaires API ChariPay ont été retirés du code et l’historique de paiement est archivé par les migrations locales. Le déploiement de ces migrations n’a pas été vérifié. |
+| Règlement | Pour les nouvelles demandes, l’expéditeur paie en espèces au transporteur le total recommandé, commission incluse; le transporteur reverse cette commission périodiquement. Les anciennes demandes gardent leur calcul précédent. Les migrations de commission sont appliquées et visibles dans l’historique distant. Les gestionnaires API ChariPay ont été retirés du code; l’historique de paiement est archivé. |
 | Carte | Aperçu du trajet sélectionné; pas de suivi GPS temps réel du camion. La vue demandée de tous les flux reste à confirmer/implémenter |
 
 Les données Atlas Transport Demo et les dossiers d’expédition/offre associés sont bien présents dans Supabase et alimentent l’interface; leur persistance ne les transforme pas en dossiers commerciaux réels.
@@ -228,4 +228,4 @@ Aucune demande expéditeur n’a été créée; aucune offre n’a été envoyé
 7. Compléter les traductions FR, EN et AR pour tous les écrans et états vides.
 8. Corriger les références incomplètes des données de démonstration et aligner les statuts.
 9. Réconcilier les migrations locales et distantes, puis valider leurs déploiements en environnement de staging.
-10. Vérifier en staging la confirmation d’une réservation par règlement direct et le suivi de la commission séparée.
+10. Vérifier en staging le paiement du total recommandé au transporteur, la commission incluse et son reversement périodique par le transporteur.

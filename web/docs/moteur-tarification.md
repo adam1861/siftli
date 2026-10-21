@@ -21,7 +21,7 @@ Chaque demande correspond à une expédition et à un camion. Il n’y a pas de 
 | Coût du véhicule par kilomètre | Hypothèse Siftli, modifiable par un Admin | Modifiée par un Admin | Calcul du véhicule |
 | Péage ADM | Grille officielle importée par gare d’entrée, gare de sortie et classe ; Siftli utilise la classe 3 par défaut pour les camions | À réviser quand ADM modifie sa grille ; pas de vérification quotidienne | Somme des péages du parcours ADM associé |
 | Marge transporteur | Paramètre commercial Siftli | Modifiée par un Admin | Intégrée au prix fixe transporteur |
-| Commission Siftli | Pourcentage enregistré dans les paramètres de tarification | Modifiée par un Admin | Dette distincte du transporteur envers Siftli |
+| Commission Siftli | Pourcentage enregistré dans les paramètres de tarification | Modifiée par un Admin ; le taux et le montant du devis sont figés sur chaque nouvelle demande | Ajoutée au prix payé en espèces par l’expéditeur ; le transporteur la reverse périodiquement à Siftli |
 
 Les quatre types proposés sont frigorifique, bâché, porte-conteneur et porteur citerne. Les consommations initiales dans le code sont respectivement 34, 31, 32 et 28 L/100 km. En base, les noms historiques des champs de consommation sont conservés : porte-conteneur utilise le champ flatbed et porteur citerne le champ box truck.
 
@@ -48,12 +48,13 @@ Le chauffeur et le véhicule sont calculés ainsi :
 Le prix final est déterminé ainsi :
 
 - Coût transporteur = carburant + chauffeur + véhicule + péage ADM connu
-- Prix fixe recommandé = coût transporteur / (1 − marge transporteur), arrondi au multiple de 50 MAD le plus proche
-- Commission Siftli due = prix accepté × taux de commission Siftli
+- Prix transporteur = coût transporteur / (1 − marge transporteur), arrondi au multiple de 50 MAD le plus proche
+- Commission Siftli = prix transporteur × taux de commission Siftli, arrondie au MAD
+- Prix recommandé total = prix transporteur + commission Siftli
 
 La marge de 20 % est calculée sur le prix transporteur : le moteur divise le coût par 0,80. Ce n’est pas une majoration de 20 % du coût.
 
-Il n’existe plus de frais de chargement dans le modèle. Le détail carburant, chauffeur, véhicule et péage est déjà compris dans le prix fixe recommandé ; ces lignes ne s’ajoutent pas une deuxième fois au total. La commission Siftli est tenue à part et n’est pas incluse dans le montant en espèces payé par l’expéditeur au transporteur.
+Il n’existe plus de frais de chargement dans le modèle. Le détail carburant, chauffeur, véhicule et péage est déjà compris dans le montant transporteur ; ces lignes ne s’ajoutent pas une deuxième fois au total. La commission Siftli s’ajoute à ce montant. L’expéditeur paie le total recommandé en espèces au transporteur ; le transporteur reçoit cette somme, puis reverse périodiquement la commission à Siftli.
 
 ## Péages et estimation provisoire
 
@@ -65,19 +66,19 @@ Si aucune correspondance tarifaire plausible n’est disponible, le péage n’e
 
 Quand un transporteur accepte le prix fixe, Siftli enregistre sa réponse pour examen par l’expéditeur. La réservation est créée uniquement lorsque l’expéditeur choisit ce transporteur après avoir vérifié ses documents. Siftli enregistre alors :
 
-- le montant en espèces que l’expéditeur doit payer directement au transporteur ;
-- le pourcentage et le montant de commission dus séparément par le transporteur à Siftli ;
+- le montant total en espèces que l’expéditeur paie directement au transporteur, commission comprise pour les nouvelles demandes ;
+- le pourcentage et le montant exact de commission inclus dans le devis, dus par le transporteur à Siftli ;
 - le statut de règlement de cette commission, suivi par l’équipe Siftli.
 
-Le paiement de l’expéditeur est donc hors plateforme, en espèces au transporteur, selon les modalités du trajet. Siftli ne traite pas ce paiement par ChariPay ou par une autre passerelle. L’Admin peut marquer la commission du transporteur comme reçue après son règlement à Siftli.
+Le paiement de l’expéditeur est hors plateforme, en espèces au transporteur, selon les modalités du trajet. Siftli ne traite pas ce paiement par ChariPay ou par une autre passerelle. Le transporteur reçoit le total, conserve le montant du transport et reverse la commission incluse à Siftli selon la périodicité convenue. L’Admin peut marquer cette commission comme reçue après son règlement.
 
 ## Stockage et interfaces
 
 - Les paramètres de coût sont stockés dans public.pricing_parameters.
-- Le prix figé de chaque demande est enregistré dans public.shipments.indicative_price_mad.
+- Le prix total figé de chaque nouvelle demande est enregistré dans public.shipments.indicative_price_mad ; il inclut la commission, dont le taux et le montant exact sont enregistrés avec le devis.
 - La distance routière est enregistrée avec la demande ; l’estimation de durée est calculée à partir de TomTom.
 - La réponse du transporteur est enregistrée dans public.carrier_offers au prix fixe calculé ; une acceptation reste en attente du choix de l’expéditeur.
-- Le choix du transporteur par l’expéditeur crée une ligne dans public.bookings, qui conserve la date de confirmation de vérification des documents, le prix payé en espèces, la commission Siftli et son état de règlement.
+- Le choix du transporteur par l’expéditeur crée une ligne dans public.bookings, qui conserve la date de confirmation de vérification des documents, le total payé en espèces, la commission comprise dans les nouvelles demandes et son état de règlement. Les demandes historiques conservent leur ancien mode de calcul.
 - Les demandes sans réservation peuvent être supprimées via remove_unbooked_shipment ; elles ne prennent pas un statut « annulé ».
 
 La fonction public.admin_update_pricing_parameters(jsonb) réserve la modification des hypothèses aux Admins. La fonction public.carrier_respond_to_shipment(uuid, uuid, boolean) vérifie l’état de la demande et la compatibilité du camion, puis enregistre une acceptation ou un refus au prix fixe sans créer de réservation. La fonction public.shipper_select_carrier_offer(uuid, boolean) crée la réservation après la confirmation de vérification des documents ; le verrouillage de la demande empêche deux choix simultanés.
