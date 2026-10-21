@@ -893,7 +893,7 @@ function ShipperPages(props: {
             <CarrierOfferDocumentsDisclosure carrierId={offer.carrier_id} carrierName={offer.carrier?.company_name ?? t("Carrier")} truckId={offer.truck_id} truckLabel={offer.truck?.label ?? t("Truck unavailable")} truckType={offer.truck?.vehicle_type ?? ""} documents={props.documents} onOpenDocument={props.onOpenDocument} />
           </div>
           <div className="functional-card-price">
-            <strong>{(offer.status === "countered" ? offer.counter_price_mad ?? offer.offered_price_mad : offer.offered_price_mad).toLocaleString(currentLocale())} <small>MAD</small></strong>
+            <strong>{(offer.shipment?.indicative_price_mad ?? offer.offered_price_mad).toLocaleString(currentLocale())} <small>MAD · {t("fixed price")}</small></strong>
           </div>
         </article>)}</div></section>; })}</div> : <EmptyState title={props.offerShipmentId ? "No carrier responses for this shipment" : "No carrier responses on active requests"} detail={props.offerShipmentId ? "Carrier decisions will appear here." : "Carrier decisions will appear here as they accept or decline your fixed-price requests."} />}
       </section>
