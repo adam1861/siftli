@@ -722,6 +722,19 @@ begin
   select booking_id, reviewer_id, reviewee_id, rating, comment, true, created_at
   from demo_reviews
   on conflict (booking_id, reviewer_id) do nothing;
+
+  update public.bookings as booking
+  set cash_due_from_shipper = true,
+      siftli_commission_percent = pricing.platform_fee_percent,
+      siftli_commission_mad = round(booking.accepted_price_mad * pricing.platform_fee_percent / 100.0)::integer,
+      siftli_commission_status = 'due',
+      siftli_commission_received_at = null
+  from public.pricing_parameters as pricing, public.shipments as shipment
+  where pricing.id = 1
+    and shipment.id = booking.shipment_id
+    and (shipment.id::text like 'd1000000-%'
+      or shipment.id::text like 'f1000000-%'
+      or shipment.id::text like 'e5000000-%');
 end;
 $demo_review_seed$;
 
