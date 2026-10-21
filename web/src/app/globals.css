@@ -354,6 +354,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .state-success { background: #eaf6f1; color: #327d6d; }
 .state-neutral { background: #f1f4f2; color: #778987; }
 .text-action { padding: 5px 7px; border: 0; border-radius: 6px; background: transparent; color: var(--teal); font-size: 8px; font-weight: 710; cursor: pointer; white-space: nowrap; }
+.shipment-table-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.shipment-table-actions .text-action { display: inline-flex; align-items: center; gap: 4px; }
 .text-action:hover:not(:disabled) { background: #edf7f3; }
 .text-action:disabled { color: #8ba49b; cursor: default; }
 .text-action-danger { color: #a36056; }
@@ -374,10 +376,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .offer-page-price small { color: #8d9d9b; font-size: 8px; }
 .offer-page-actions { display: flex; grid-column: 2 / -1; align-items: center; gap: 7px; }
 .offer-page-actions .button { min-height: 29px; padding-inline: 9px; font-size: 8px; }
-.counter-form { display: flex; grid-column: 2 / -1; align-items: flex-end; gap: 8px; padding: 9px; border-radius: 8px; background: #f7faf8; }
-.counter-form .form-field { flex: 1; }
-.counter-form .form-field input { height: 31px; }
-.counter-form .button { min-height: 31px; }
 .calculator-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr); gap: 15px; align-items: start; margin-top: 16px; }
 .calculator-layout .settings-form { margin-top: 0; }
 .calculator-result { background: #f8fcfa; }
@@ -401,7 +399,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .inline-info-banner svg { flex: 0 0 auto; color: #b28c4f; }
 .pricing-settings-grid { padding-bottom: 0; }
 @media (max-width: 800px) { .calculator-layout { grid-template-columns: 1fr; } }
-@media (max-width: 540px) { .settings-form-grid, .vehicle-form-grid { grid-template-columns: 1fr; } .settings-form-actions, .vehicle-form-submit { grid-column: 1; align-items: flex-start; flex-direction: column; } .fleet-manage-row { flex-wrap: wrap; } .fleet-manage-row .fleet-vehicle { min-width: calc(100% - 50px); } .offer-page-card { grid-template-columns: 32px minmax(0, 1fr); } .offer-page-price { grid-column: 2; } .offer-page-actions, .counter-form { grid-column: 1 / -1; } .counter-form { flex-wrap: wrap; } .counter-form .form-field { min-width: 130px; } .shipment-detail-footer { flex-wrap: wrap; } }
+@media (max-width: 540px) { .settings-form-grid, .vehicle-form-grid { grid-template-columns: 1fr; } .settings-form-actions, .vehicle-form-submit { grid-column: 1; align-items: flex-start; flex-direction: column; } .fleet-manage-row { flex-wrap: wrap; } .fleet-manage-row .fleet-vehicle { min-width: calc(100% - 50px); } .offer-page-card { grid-template-columns: 32px minmax(0, 1fr); } .offer-page-price { grid-column: 2; } .offer-page-actions { grid-column: 1 / -1; } .shipment-detail-footer { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
 
 /* Demo account switching */
@@ -449,6 +447,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .load-range-label strong { color: #22534d; font-size: 11px; font-weight: 760; }
 .load-card-bottom .button { min-height: 31px; padding-inline: 10px; font-size: 8px; }
 .load-card-bottom .button:disabled { cursor: default; opacity: .78; }
+.load-card-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .carrier-demo-note { display: flex; align-items: center; gap: 6px; padding: 10px 15px; border-top: 1px solid #edf2ef; background: #fbfdfb; color: #94a2a1; font-size: 7px; }
 .carrier-demo-note svg { flex: 0 0 auto; color: #89a39b; }
 .fleet-panel .panel-heading { padding-bottom: 11px; }
@@ -891,8 +890,8 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .market-status { display: inline-flex; width: fit-content; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 99px; background: #f0f3f2; color: #667d79; font-size: 9px; font-weight: 700; white-space: nowrap; }
 .market-status::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ""; }
 .market-status-approved, .market-status-accepted, .market-status-confirmed, .market-status-delivered { background: #e9f6f0; color: #27816d; }
-.market-status-requested, .market-status-pending, .market-status-countered, .market-status-in-transit { background: #fff5e6; color: #a57430; }
-.market-status-rejected, .market-status-declined, .market-status-cancelled { background: #f9eded; color: #a95858; }
+.market-status-requested, .market-status-pending, .market-status-in-transit { background: #fff5e6; color: #a57430; }
+.market-status-rejected, .market-status-declined { background: #f9eded; color: #a95858; }
 .functional-list { display: grid; }
 .shipment-offer-groups { display: grid; gap: 12px; padding: 12px 16px 16px; }
 .shipment-offer-group { overflow: hidden; border: 1px solid #e8efec; border-radius: 10px; background: #fff; }
@@ -912,6 +911,24 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .functional-card-price > strong, .functional-money { color: #125e55; font-size: 17px; font-weight: 760; white-space: nowrap; }
 .functional-card-price > strong small { color: #82928f; font-size: 9px; }
 .functional-card-price > span { color: #82928f; font-size: 9px; }
+.booking-shipper-contact { color: #476b69 !important; }
+.booking-shipper-contact strong { color: #244a4e; }
+.carrier-offer-documents { width: 100%; margin-top: 4px; border-top: 1px solid #edf2ef; }
+.carrier-offer-documents > summary { display: flex; align-items: center; gap: 7px; padding: 9px 0 3px; color: #0b8278; font-size: 10px; font-weight: 700; cursor: pointer; list-style: none; }
+.carrier-offer-documents > summary::-webkit-details-marker { display: none; }
+.carrier-offer-documents > summary svg:last-child { margin-left: auto; transition: transform 150ms ease; }
+.carrier-offer-documents[open] > summary svg:last-child { transform: rotate(180deg); }
+.carrier-offer-documents-content { display: grid; gap: 12px; padding: 8px 10px 12px; border-radius: 8px; background: #f7faf9; }
+.carrier-offer-documents-content > p { margin: 0; color: #6e8582; font-size: 10px; }
+.carrier-offer-document-section { display: grid; gap: 6px; }
+.carrier-offer-document-section h4 { margin: 0; color: #315957; font-size: 10px; }
+.carrier-offer-document-section > small { color: #899a97; font-size: 9px; }
+.carrier-offer-document-list { display: grid; gap: 5px; }
+.carrier-offer-document-row { display: flex; align-items: center; gap: 10px; padding: 8px 9px; border: 1px solid #e7efec; border-radius: 7px; background: #fff; }
+.carrier-offer-document-row > div { display: grid; min-width: 0; flex: 1; gap: 3px; }
+.carrier-offer-document-row > div > strong { color: #476b69; font-size: 9px; }
+.carrier-offer-document-row > div > small { color: #899a97; font-size: 8px; }
+.carrier-offer-document-row .market-status, .carrier-offer-document-row .text-action { flex: 0 0 auto; }
 .rating-summary, .rating-summary-empty { display: inline-flex; width: fit-content; align-items: center; gap: 5px; color: #718783; font-size: 10px; }
 .rating-summary strong { color: #345a59; font-size: 10px; }
 .review-stars { display: inline-flex; align-items: center; gap: 2px; color: #dc9a2c; }
@@ -948,10 +965,6 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .received-review small { color: #899a97; font-size: 9px; }
 .functional-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px; }
 .functional-actions .button { min-height: 32px; padding-inline: 11px; font-size: 10px; }
-.functional-counter, .functional-offer-form { display: grid; width: min(280px, 100%); gap: 8px; padding-top: 6px; }
-.functional-counter label, .functional-offer-form label { display: grid; gap: 5px; color: #627976; font-size: 10px; }
-.functional-counter input, .functional-offer-form input { width: 100%; min-height: 34px; padding: 7px 9px; border: 1px solid #dfe9e5; border-radius: 8px; color: #26484b; }
-.functional-counter .button, .functional-offer-form .button { justify-self: end; }
 .functional-create-form { padding: 0 20px 20px; }
 .functional-form-grid, .functional-pricing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; padding: 0 20px 18px; }
 .functional-create-form .functional-form-grid { padding: 0 0 14px; }

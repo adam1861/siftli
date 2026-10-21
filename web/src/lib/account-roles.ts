@@ -9,7 +9,7 @@ export const accountRoleDetails: Record<
     organization: "Demo Contact 06",
     person: "Demo Contact 13",
     initials: "AB",
-    summary: "Create shipments and review carrier offers.",
+    summary: "Create shipments at the calculated price and review carrier decisions.",
   },
   carrier: {
     label: "Carrier",

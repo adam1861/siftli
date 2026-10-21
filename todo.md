@@ -4,8 +4,8 @@
 
 ## Next
 
-- Verify the full workflow in a dedicated non-production environment: create a request, send and negotiate offers, accept one offer, confirm the booking, update delivery status, and record commission settlement.
-- Reconcile the linked Supabase migration history with all twenty-five local migrations before applying another remote change. The 19 October production audit found migration-history drift; current remote state has not been rechecked.
+- Verify the full workflow in a dedicated non-production environment: create and remove an open request, confirm that removal is blocked after booking, accept or decline a request as a carrier, update delivery status, and record commission settlement.
+- Reconcile the linked Supabase migration history with all twenty-six local migrations before applying another remote change. The 19 October production audit found migration-history drift; current remote state has not been rechecked.
 - Verify the direct-cash booking and commission workflow in a dedicated environment, and reconcile the settlement migration with remote history before production use.
 - Confirm the Vercel settings for Supabase, TomTom, OpenRouteService, and the scheduled diesel reference refresh. This checkout does not establish whether each remote setting is active.
 - Continue checking French, English, and Arabic copy and accessibility across public and authenticated screens.
@@ -16,6 +16,7 @@
 
 - Admin operational indicators, carrier/document review, pricing controls, and manual commission status updates.
 - Diesel unit-price/source information in pricing surfaces, plus stored source and timestamp fields.
-- Accepting an offer confirms a booking immediately and closes competing offers. The shipper pays the carrier in cash; Siftli commission is recorded as separately due from the carrier.
+- A carrier accepting the fixed recommended price confirms the booking immediately and closes competing responses. The shipper pays the carrier in cash; Siftli commission is recorded as separately due from the carrier.
 - A booking uses one compatible truck for the complete shipment route. Carrier trip plans, shared-route allocations, and segment-capacity reservations have been retired by the latest local migration.
-- The shipper can negotiate offers and confirm one for each shipment.
+- The carrier accepts or declines the fixed recommended price; acceptance confirms the booking immediately.
+- A shipper can remove an open unbooked request, including its carrier responses. Confirmed bookings have no cancellation status or removal action.

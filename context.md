@@ -4,11 +4,11 @@
 
 ## Current product snapshot
 
-Siftli is a Morocco-focused freight marketplace with public search and shipper, carrier, and admin workspaces in one Next.js web application backed by Supabase. Shippers create requests and negotiate carrier offers, then confirm one offer for a shipment. Carriers manage trucks and availability, respond to compatible shipments, manage documents, and update booking status. Admins review carriers and documents and adjust cost assumptions. Each booking assigns one truck to the shipment's full origin-to-destination route; the app has no shared-load or multi-stop route option.
+Siftli is a Morocco-focused freight marketplace with public search and shipper, carrier, and admin workspaces in one Next.js web application backed by Supabase. Shippers create requests at the calculated fixed recommended price. Compatible carriers accept or decline that price; there are no counteroffers. Carriers manage trucks and availability, respond to compatible shipments, manage documents, and update booking status. Admins review carriers and documents and adjust cost assumptions. Each booking assigns one truck to the shipment's full origin-to-destination route; the app has no shared-load or multi-stop route option.
 
-Accepting an offer confirms the booking immediately and closes competing offers. The shipper pays the carrier directly in cash, while the carrier owes Siftli a commission tracked separately. The repository's latest local migration retires the former shared-route and segment-capacity model; this migration has not been verified against the remote production database. The former ChariPay handlers have been removed from the local source, and old payment records are retained only as archived database history. Automatic return-load matching is not implemented.
+When a carrier accepts the fixed recommended price, the booking is confirmed immediately and competing responses are closed. Before that point, the shipper can remove an open request; the request and its carrier responses are deleted. Once booked, the shipment cannot be removed, and the app has no cancellation status or action. The shipper pays the carrier directly in cash, while the carrier owes Siftli a commission tracked separately. The latest local migrations retire the former shared-route model and remove legacy cancellation states; production deployment has not been verified. The former ChariPay handlers have been removed from the local source, and old payment records are retained only as archived database history. Automatic return-load matching is not implemented.
 
-Prices are indicative deterministic estimates based on a truck route, diesel, editable operating costs, ADM toll data, margin, and platform fee. The route reflects traffic when calculated and uses a representative truck profile. It is not a guaranteed future price or a carrier's final quote. Read plan.md for the implementation status and web/docs/moteur-tarification.md for the formula and source limitations.
+The calculated recommended price is saved to the shipment request and is the fixed price presented to compatible carriers. A carrier can accept or decline it; the carrier cannot submit a different price. Route and traffic estimates use a representative truck profile and describe conditions when calculated, not a guaranteed future travel time. Read plan.md for the implementation status and web/docs/moteur-tarification.md for the formula and source limitations.
 
 ## Original product vision
 
@@ -82,7 +82,7 @@ supply,
 ...
 )
 \]
-Like inDrive, you could still allow negotiation. Siftli's number becomes the reference price, not necessarily a mandatory price.
+The fixed recommended price is the only freight amount offered for a request. Carriers accept it or decline it; price negotiation is outside the product workflow.
 ## 3. Innovation #2 — Empty-return matching
 This is potentially the strongest part of the concept.
 Suppose:
