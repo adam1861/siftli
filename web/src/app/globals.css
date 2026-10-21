@@ -1546,6 +1546,13 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .functional-workspace .nav-item-active svg { color: #ffffff; }
 .functional-workspace .nav-count { background: #e8edff; color: #3037c9; }
 .functional-workspace .sidebar-help-card { border-color: #e1e5ec; background: #ffffff; }
+.functional-workspace .sidebar-doc-warning { display: flex; width: calc(100% - 8px); min-width: 0; align-items: flex-start; gap: 8px; margin: 10px 4px 0; padding: 10px 9px; border: 1px solid #cbd8f3; border-radius: 11px; background: #eaf0ff; color: #3b5687; cursor: pointer; text-align: start; }
+.functional-workspace .sidebar-doc-warning:hover { border-color: #aabfec; background: #e2ebff; }
+.sidebar-doc-warning-icon { flex: 0 0 auto; margin-top: 1px; color: var(--brand-blue); }
+.sidebar-doc-warning-copy { display: grid; min-width: 0; gap: 4px; }
+.sidebar-doc-warning-copy strong { color: #2f4775; font-size: 11px; font-weight: 750; line-height: 1.35; }
+.sidebar-doc-warning-copy small { color: #5d7094; font-size: 10px; line-height: 1.4; }
+.sidebar-doc-warning-arrow { flex: 0 0 auto; margin: 1px 0 0 auto; color: var(--brand-blue); }
 .functional-workspace .sidebar-profile { border-color: #e1e5e9; }
 .functional-workspace .dashboard-main { transition: margin 180ms ease; }
 .functional-workspace.workspace-sidebar-collapsed .sidebar {
@@ -1568,8 +1575,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .functional-workspace.workspace-sidebar-collapsed .nav-label,
 .functional-workspace.workspace-sidebar-collapsed .nav-item-label,
 .functional-workspace.workspace-sidebar-collapsed .sidebar-help-card,
+.functional-workspace.workspace-sidebar-collapsed .sidebar-doc-warning-copy,
+.functional-workspace.workspace-sidebar-collapsed .sidebar-doc-warning-arrow,
 .functional-workspace.workspace-sidebar-collapsed .sidebar-profile .profile-copy,
 .functional-workspace.workspace-sidebar-collapsed .sidebar-profile .functional-signout { display: none; }
+.functional-workspace.workspace-sidebar-collapsed .sidebar-doc-warning { width: 44px; height: 44px; align-items: center; justify-content: center; margin: 10px 0 0; padding: 0; }
 .functional-workspace.workspace-sidebar-collapsed .sidebar-controls { width: 100%; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 7px; margin: 12px 0 0; padding: 0; border-top: 0; }
 .functional-workspace.workspace-sidebar-collapsed .sidebar-language { width: 100%; }
 .functional-workspace.workspace-sidebar-collapsed .sidebar-language .language-toggle { justify-content: space-around; gap: 0; padding: 2px; }
