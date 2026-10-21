@@ -27,7 +27,7 @@ type TruckRow = { id: string; carrier_id: string; label: string; vehicle_type: s
 type ShipmentFrequency = "once" | "daily" | "weekly" | "custom";
 type ShipmentRow = { id: string; shipper_id: string; origin: string; destination: string; cargo_type: string; pickup_date: string; frequency: ShipmentFrequency; frequency_days: number[]; weight_tonnes: number; vehicle_type: string; indicative_price_mad: number; selected_truck_id: string | null; selected_carrier_name: string | null; selected_truck_label: string | null; target_carrier_id: string | null; target_truck_id: string | null; distance_km: number | null; status: string; created_at: string; shipper?: { company_name?: string } | null };
 type OfferRow = { id: string; shipment_id: string; carrier_id: string; truck_id: string; offered_price_mad: number; counter_price_mad: number | null; note: string; status: string; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "frequency" | "frequency_days" | "weight_tonnes"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: { company_name?: string } | null };
-type BookingRow = { id: string; shipment_id: string; offer_id: string; shipper_id: string; carrier_id: string; truck_id: string; accepted_price_mad: number; siftli_commission_percent: number; siftli_commission_mad: number; siftli_commission_status: "due" | "received"; status: string; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "frequency" | "frequency_days" | "weight_tonnes"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: { company_name?: string } | null; shipper?: { company_name?: string } | null };
+type BookingRow = { id: string; shipment_id: string; offer_id: string; shipper_id: string; carrier_id: string; truck_id: string; accepted_price_mad: number; siftli_commission_percent: number; siftli_commission_mad: number; siftli_commission_status: "legacy" | "due" | "received"; cash_due_from_shipper: boolean; status: string; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "frequency" | "frequency_days" | "weight_tonnes"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: { company_name?: string } | null; shipper?: { company_name?: string } | null };
 type BookingReviewRow = { id: string; booking_id: string; reviewer_id: string; reviewee_id: string; rating: number; comment: string; is_demo: boolean; created_at: string };
 type RatingSummary = { average: number; count: number };
 
@@ -165,7 +165,7 @@ function statusLabel(value: string) {
     requested: "Matching", accepted: "Booked", confirmed: "Booked", in_transit: "In transit",
     delivered: "Delivered", cancelled: "Cancelled", pending: "Pending", countered: "Counter offer",
     declined: "Declined", approved: "Approved", rejected: "Rejected", not_required: "Not required",
-    available: "Available", paused: "Paused", due: "Commission due", received: "Commission received",
+    available: "Available", paused: "Paused", legacy: "Legacy settlement", due: "Commission due", received: "Commission received",
   };
   return t(labels[value] ?? value);
 }
@@ -1230,11 +1230,12 @@ function AdminPages(props: {
   onUpdateShipment: (shipment: ShipmentRow, status: string) => void; onSavePricing: (event: FormEvent<HTMLFormElement>) => void; onSetCommissionReceived: (booking: BookingRow, received: boolean) => void;
 }) {
   const { activePage, carriers, trucks, documents, shipments, offers, bookings, pricing } = props;
-  const commissionBookings = bookings.filter((booking) => booking.status !== "cancelled");
+  const commissionBookings = bookings.filter((booking) => booking.status !== "cancelled" && booking.siftli_commission_status !== "legacy");
   const commissionDue = commissionBookings.filter((booking) => booking.siftli_commission_status === "due").reduce((sum, booking) => sum + Number(booking.siftli_commission_mad || 0), 0);
   const commissionReceived = commissionBookings.filter((booking) => booking.siftli_commission_status === "received").reduce((sum, booking) => sum + Number(booking.siftli_commission_mad || 0), 0);
   const madMetric = (amount: number) => <>{Math.round(amount).toLocaleString(currentLocale())}<small>{t("MAD")}</small></>;
-  const approvedCarriers = carriers.filter((carrier) => carrier.verification_status === "approved").length;
+  const approvedCarrierIds = new Set(carriers.filter((carrier) => carrier.verification_status === "approved").map((carrier) => carrier.id));
+  const approvedCarrierTruckCount = trucks.filter((truck) => approvedCarrierIds.has(truck.carrier_id)).length;
   const recentCommissions = [...commissionBookings]
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
     .slice(0, 5);
@@ -1253,14 +1254,14 @@ function AdminPages(props: {
         <AdminOverviewMetric label="Carrier commission received" value={madMetric(commissionReceived)} detail="Commission manually recorded as received from carriers" icon={Wallet} />
         <AdminOverviewMetric label="Carrier commission due" value={madMetric(commissionDue)} detail="Commission owed to Siftli by carriers" icon={Wallet} />
         <AdminOverviewMetric label="Shipment requests" value={shipments.length} detail="All request statuses" icon={Package} />
-        <AdminOverviewMetric label="Approved carriers" value={approvedCarriers} detail="Profiles verified by Siftli" icon={Truck} />
+        <AdminOverviewMetric label="Approved carrier trucks" value={approvedCarrierTruckCount} detail="Trucks registered by verified carriers" icon={Truck} />
       </div>
       <AdminCommissionChart bookings={commissionBookings} />
       <section className="panel functional-panel admin-transactions-panel">
         <PanelHeader title="Recent carrier commissions" description="The shipper pays the carrier directly in cash. Record each commission when the carrier pays Siftli." />
         <div className="shipment-table-wrap admin-transactions-table-wrap">
           <table className="shipment-table admin-transactions-table">
-            <thead><tr><th>{t("ID")}</th><th>{t("Shipper")}</th><th>{t("Carrier")}</th><th>{t("Cash paid to carrier")}</th><th>{t("Siftli commission")}</th><th>{t("STATUS")}</th><th>{t("Action")}</th></tr></thead>
+            <thead><tr><th>{t("ID")}</th><th>{t("Shipper")}</th><th>{t("Carrier")}</th><th>{t("Agreed freight price")}</th><th>{t("Siftli commission")}</th><th>{t("STATUS")}</th><th>{t("Action")}</th></tr></thead>
             <tbody>{recentCommissions.map((booking) => {
               return <tr key={booking.id}>
                 <td><strong className="admin-transaction-id">{shipmentReference(booking.shipment_id)}</strong></td>
@@ -1598,23 +1599,24 @@ function AccountReviewsPanel({ profileId, reviews, bookings, summaries }: {
 }
 
 function BookingCashCard({ booking }: { booking: BookingRow }) {
+  const cashDue = booking.cash_due_from_shipper;
   return <article className="functional-card">
     <div className="functional-card-main">
       <strong>{shipmentRouteLabel(booking.shipment)}</strong>
       <span>{booking.carrier?.company_name ?? t("Carrier")} · {booking.truck?.label ?? t("Truck unavailable")}</span>
       <small>{shipmentDetailsLabel(booking.shipment)}</small>
       <StatusTag value={booking.status} />
-      <small>{t("Pay the carrier directly in cash at delivery. Siftli collects its commission separately from the carrier.")}</small>
+      <small>{cashDue ? t("Pay the carrier directly in cash at delivery. Siftli collects its commission separately from the carrier.") : t("This booking predates direct cash settlement. Check with Siftli about its settlement status.")}</small>
     </div>
     <div className="functional-card-price">
       <strong>{booking.accepted_price_mad.toLocaleString(currentLocale())} <small>MAD</small></strong>
-      <small>{t("Cash payable to carrier")}</small>
+      <small>{cashDue ? t("Cash payable to carrier") : t("Previous settlement flow")}</small>
     </div>
   </article>;
 }
 
 function BookingCard({ booking, onUpdate, busy }: { booking: BookingRow; onUpdate: (booking: BookingRow, status: "in_transit" | "delivered") => void; busy: boolean }) {
-  return <article className="functional-card"><div className="functional-card-main"><strong>{shipmentRouteLabel(booking.shipment)}</strong><span>{shipmentDetailsLabel(booking.shipment)}</span><small className="shipment-cadence">{booking.shipment ? shipmentFrequencyLabel(booking.shipment.frequency, booking.shipment.frequency_days) : t("Schedule unavailable")}</small><small>{booking.truck?.label ?? t("Truck unavailable")} · {booking.carrier?.company_name}</small><StatusTag value={booking.status} /><small>{t("Siftli commission")}: {booking.siftli_commission_mad.toLocaleString(currentLocale())} {t("MAD")} · {t(booking.siftli_commission_status)}</small></div><div className="functional-card-price"><strong>{booking.accepted_price_mad.toLocaleString(currentLocale())} <small>MAD</small></strong><small>{t("Payable to you in cash by the shipper")}</small>{booking.status === "confirmed" && <Button disabled={busy} onClick={() => onUpdate(booking, "in_transit")}>{t("Start trip")}</Button>}{booking.status === "in_transit" && <Button disabled={busy} onClick={() => onUpdate(booking, "delivered")}>{t("Mark delivered")}</Button>}</div></article>;
+  return <article className="functional-card"><div className="functional-card-main"><strong>{shipmentRouteLabel(booking.shipment)}</strong><span>{shipmentDetailsLabel(booking.shipment)}</span><small className="shipment-cadence">{booking.shipment ? shipmentFrequencyLabel(booking.shipment.frequency, booking.shipment.frequency_days) : t("Schedule unavailable")}</small><small>{booking.truck?.label ?? t("Truck unavailable")} · {booking.carrier?.company_name}</small><StatusTag value={booking.status} />{booking.siftli_commission_status === "legacy" ? <small>{t("Commission settlement needs an operations review.")}</small> : <small>{t("Siftli commission")}: {Number(booking.siftli_commission_mad || 0).toLocaleString(currentLocale())} {t("MAD")} · {t(booking.siftli_commission_status)}</small>}</div><div className="functional-card-price"><strong>{booking.accepted_price_mad.toLocaleString(currentLocale())} <small>MAD</small></strong><small>{booking.cash_due_from_shipper ? t("Payable to you in cash by the shipper") : t("Previous settlement flow")}</small>{booking.status === "confirmed" && <Button disabled={busy} onClick={() => onUpdate(booking, "in_transit")}>{t("Start trip")}</Button>}{booking.status === "in_transit" && <Button disabled={busy} onClick={() => onUpdate(booking, "delivered")}>{t("Mark delivered")}</Button>}</div></article>;
 }
 function CarrierReviewList(props: { carriers: AdminProfile[]; trucks: TruckRow[]; documents: CarrierDocument[]; onReview: (carrier: AdminProfile, status: "approved" | "rejected" | "pending") => void; onOpenDocument: (document: CarrierDocument) => void; onReviewDocument: (document: CarrierDocument, status: "approved" | "rejected") => void; busy: boolean }) {
   return <div className="functional-list">{props.carriers.map((carrier) => {

@@ -4,12 +4,13 @@
 alter table public.bookings
   add column if not exists siftli_commission_percent numeric(5, 2) not null default 8,
   add column if not exists siftli_commission_mad integer not null default 0,
-  add column if not exists siftli_commission_status text not null default 'due',
-  add column if not exists siftli_commission_received_at timestamptz;
+  add column if not exists siftli_commission_status text not null default 'legacy',
+  add column if not exists siftli_commission_received_at timestamptz,
+  add column if not exists cash_due_from_shipper boolean not null default true;
 
 alter table public.bookings drop constraint if exists bookings_siftli_commission_status_check;
 alter table public.bookings add constraint bookings_siftli_commission_status_check
-  check (siftli_commission_status in ('due', 'received'));
+  check (siftli_commission_status in ('legacy', 'due', 'received'));
 
 update public.bookings as booking
 set siftli_commission_percent = coalesce((
@@ -26,10 +27,23 @@ set siftli_commission_percent = coalesce((
     )::integer
 where booking.siftli_commission_mad = 0;
 
+-- A legacy successful checkout is not a new cash collection or a carrier
+-- commission receivable under the direct-settlement model.
+update public.bookings as booking
+set cash_due_from_shipper = false,
+    siftli_commission_status = 'legacy'
+where exists (
+  select 1 from public.booking_payments as payment
+  where payment.booking_id = booking.id and payment.status = 'paid'
+);
+
 -- Convert any previously selected booking to the new direct-cash flow.
 alter table public.bookings drop constraint if exists bookings_status_check;
-update public.bookings set status = 'confirmed', updated_at = now()
-where status = 'payment_pending';
+update public.bookings as booking
+set status = 'confirmed',
+    siftli_commission_status = case when booking.cash_due_from_shipper then 'due' else 'legacy' end,
+    updated_at = now()
+where booking.status = 'payment_pending';
 alter table public.bookings add constraint bookings_status_check
   check (status in ('confirmed', 'in_transit', 'delivered', 'cancelled'));
 
@@ -353,7 +367,7 @@ begin
   set siftli_commission_status = case when p_received then 'received' else 'due' end,
       siftli_commission_received_at = case when p_received then now() else null end,
       updated_at = now()
-  where id = p_booking_id and status <> 'cancelled';
+  where id = p_booking_id and status <> 'cancelled' and siftli_commission_status <> 'legacy';
   if not found then raise exception 'Booking not found'; end if;
 end;
 $$;
