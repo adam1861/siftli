@@ -6,6 +6,7 @@ import { localizedHref } from "@/lib/workspace-routes";
 export type Language = "fr" | "en" | "ar";
 
 const french: Record<string, string> = {
+  "Siftli commission (%)": "Commission Siftli (%)",
   "Carrier freight before Siftli commission": "Tarif transporteur (hors commission Siftli)",
   "Total price paid to carrier": "Total à payer au transporteur",
   "Total price paid to carrier (ADM toll excluded)": "Total à payer au transporteur (péage ADM exclu)",
@@ -16,6 +17,9 @@ const french: Record<string, string> = {
   "Cash received from shippers": "Espèces encaissées auprès des expéditeurs",
   "These delivered totals include Siftli commissions that you remit periodically.": "Ces montants incluent les commissions Siftli que vous reversez périodiquement.",
   "Total paid by shipper": "Total payé par l’expéditeur",
+  "Commission included in total paid by shipper": "Commission incluse dans le total payé par l’expéditeur",
+  "Remitted separately by carrier": "Réglée séparément par le transporteur",
+  "New bookings include Siftli's commission in the shipper total; carriers remit it periodically.": "Les nouvelles réservations incluent la commission Siftli dans le total payé par l’expéditeur ; les transporteurs la reversent périodiquement.",
   "The shipper pays the full total to the carrier in cash. Record each commission when the carrier remits it to Siftli.": "L’expéditeur paie le total au transporteur en espèces. Enregistrez chaque commission lorsque le transporteur la reverse à Siftli.",
   "This commission is included in the shipper's cash payment. Remit it to Siftli periodically.": "Cette commission est comprise dans le paiement en espèces de l’expéditeur. Reversez-la périodiquement à Siftli.",
   "Commissions are included in shipper totals and remitted to Siftli periodically by carriers.": "Les commissions sont comprises dans le total payé par l’expéditeur et reversées périodiquement à Siftli par les transporteurs.",
@@ -1431,6 +1435,7 @@ const workspaceFrench: Record<string, string> = {
 };
 
 const arabic: Record<string, string> = {
+  "Siftli commission (%)": "عمولة سيفتلي (%)",
   "Carrier freight before Siftli commission": "أجرة النقل قبل عمولة سيفتلي",
   "Total price paid to carrier": "الإجمالي المدفوع للناقل",
   "Total price paid to carrier (ADM toll excluded)": "الإجمالي المدفوع للناقل (باستثناء رسوم طريق ADM)",
@@ -1441,6 +1446,9 @@ const arabic: Record<string, string> = {
   "Cash received from shippers": "المبالغ النقدية المستلمة من الشاحنين",
   "These delivered totals include Siftli commissions that you remit periodically.": "تشمل هذه الإجماليات عمولات سيفتلي التي تحوّلها إلى سيفتلي بشكل دوري.",
   "Total paid by shipper": "الإجمالي المدفوع من الشاحن",
+  "Commission included in total paid by shipper": "العمولة مشمولة في إجمالي ما يدفعه الشاحن",
+  "Remitted separately by carrier": "يسددها الناقل بشكل منفصل",
+  "New bookings include Siftli's commission in the shipper total; carriers remit it periodically.": "تشمل الحجوزات الجديدة عمولة سيفتلي ضمن إجمالي ما يدفعه الشاحن، ويحوّلها الناقلون بشكل دوري.",
   "The shipper pays the full total to the carrier in cash. Record each commission when the carrier remits it to Siftli.": "يدفع الشاحن الإجمالي كاملًا للناقل نقدًا. سجّل كل عمولة عند تحويلها من الناقل إلى سيفتلي.",
   "This commission is included in the shipper's cash payment. Remit it to Siftli periodically.": "هذه العمولة مشمولة في المبلغ النقدي الذي يدفعه الشاحن. حوّلها إلى سيفتلي بشكل دوري.",
   "Commissions are included in shipper totals and remitted to Siftli periodically by carriers.": "العمولات مشمولة في إجمالي ما يدفعه الشاحن، ويحوّلها الناقلون إلى سيفتلي بشكل دوري.",
