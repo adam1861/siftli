@@ -72,6 +72,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .sidebar-admin .nav-item svg { width: 16px; height: 16px; flex: 0 0 auto; }
 .nav-alert { width: 6px; height: 6px; margin-left: auto; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 3px #e1ebff; }
 .sidebar-spacer { flex: 1; min-height: 25px; }
+.sidebar-help-card { margin: 0 4px 17px; padding: 14px 12px 13px; border: 1px solid #e3e6ec; border-radius: 12px; background: linear-gradient(145deg, #f7f8fb, #eff2f7); }
+.help-icon { display: grid; width: 28px; height: 28px; place-items: center; margin-bottom: 10px; border-radius: 8px; background: white; color: var(--teal); box-shadow: 0 2px 7px rgba(18, 32, 59, .05); }
+.sidebar-help-card > strong { font-size: 11px; font-weight: 730; }
+.sidebar-help-card p { margin: 5px 0 10px; color: var(--slate); font-size: 9px; line-height: 1.5; }
+.sidebar-help-card a { display: inline-flex; align-items: center; gap: 5px; color: var(--teal); font-size: 9px; font-weight: 760; }
 .sidebar-settings { margin-bottom: 11px; }
 .sidebar-profile { display: flex; align-items: center; gap: 9px; padding: 13px 5px 1px; border-top: 1px solid #efefef; }
 .avatar, .topbar-avatar { width: 31px; height: 31px; border-radius: 50%; background: #d1dcf1; color: #36528a; font-size: 9px; }
@@ -1354,7 +1359,8 @@ h1, h2, h3, h4 { color: var(--ink); font-family: inherit; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline-color: rgba(37, 99, 235, .38); }
 
 .sidebar { border-color: var(--border); }
-.workspace-switcher { border-color: var(--border); background: #fafbfe; }
+.workspace-switcher, .sidebar-help-card { border-color: var(--border); background: #fafbfe; }
+.sidebar-help-card { background: linear-gradient(145deg, #fafcff, #f2f6ff); }
 .nav-item-active { background: var(--brand-blue-tint); color: var(--brand-blue); }
 .nav-item:hover { background: #f4f6f9; }
 .topbar { border-color: var(--border); }
@@ -1526,6 +1532,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 .functional-workspace .nav-item-active svg { color: #ffffff; }
 .functional-workspace .nav-count { background: #e8edff; color: #3037c9; }
+.functional-workspace .sidebar-help-card { border-color: #e1e5ec; background: #ffffff; }
 .functional-workspace .sidebar-profile { border-color: #e1e5e9; }
 .functional-workspace .dashboard-main { transition: margin 180ms ease; }
 .functional-workspace.workspace-sidebar-collapsed .sidebar {
@@ -1545,9 +1552,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .functional-workspace.workspace-sidebar-collapsed .functional-brand .brand-mark { width: 36px; height: 36px; }
 .functional-workspace.workspace-sidebar-collapsed .sidebar-collapse-toggle { width: 29px; height: 29px; }
 .functional-workspace.workspace-sidebar-collapsed .functional-brand .brand-copy,
-.functional-workspace.workspace-sidebar-collapsed .functional-account .workspace-copy,
 .functional-workspace.workspace-sidebar-collapsed .nav-label,
 .functional-workspace.workspace-sidebar-collapsed .nav-item-label,
+.functional-workspace.workspace-sidebar-collapsed .sidebar-help-card,
 .functional-workspace.workspace-sidebar-collapsed .sidebar-profile .profile-copy,
 .functional-workspace.workspace-sidebar-collapsed .sidebar-profile .functional-signout { display: none; }
 .functional-workspace.workspace-sidebar-collapsed .sidebar-controls { width: 100%; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 7px; margin: 12px 0 0; padding: 0; border-top: 0; }
@@ -1650,6 +1657,7 @@ html[dir="rtl"] .functional-workspace.workspace-sidebar-collapsed .nav-count { r
   }
   .functional-workspace.workspace-sidebar-collapsed .nav-count { position: static; min-width: 20px; height: 19px; margin-left: auto; padding: 0; border: 0; border-radius: 6px; font-size: 9px; }
   html[dir="rtl"] .functional-workspace.workspace-sidebar-collapsed .nav-count { margin-right: auto; margin-left: 0; }
+  .functional-workspace.workspace-sidebar-collapsed .sidebar-help-card { display: block; }
   .functional-workspace.workspace-sidebar-collapsed .sidebar-profile { justify-content: flex-start; width: auto; padding: 13px 5px 1px; }
   .functional-workspace.workspace-sidebar-collapsed .sidebar-profile > svg { display: block; }
   .functional-workspace.workspace-sidebar-collapsed .dashboard-main { margin-left: 0; }
