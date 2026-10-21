@@ -263,7 +263,7 @@ function AdminCommissionChart({ bookings }: { bookings: BookingRow[] }) {
   const highestMonth = Math.max(...monthlyTotals);
   const chartStep = highestMonth > 0 ? 10 ** Math.floor(Math.log10(highestMonth)) : 1;
   const chartMaximum = highestMonth > 0 ? Math.ceil(highestMonth / chartStep) * chartStep : 1;
-  const plot = { left: 76, right: 980, top: 24, bottom: 226 };
+  const plot = { left: 76, right: 980, top: 16, bottom: 165 };
   const points = monthlyTotals.map((amount, index) => ({
     x: plot.left + index * ((plot.right - plot.left) / (monthlyTotals.length - 1)),
     y: plot.bottom - (amount / chartMaximum) * (plot.bottom - plot.top),
@@ -279,7 +279,7 @@ function AdminCommissionChart({ bookings }: { bookings: BookingRow[] }) {
       <span className="admin-overview-chart-year">{year}</span>
     </header>
     <div className="admin-overview-chart-plot">
-      <svg className="admin-commission-chart" viewBox="0 0 1000 275" role="img" aria-label={`${t("Carrier commissions by month")} ${year}`}>
+      <svg className="admin-commission-chart" viewBox="0 0 1000 215" role="img" aria-label={`${t("Carrier commissions by month")} ${year}`}>
         <defs><linearGradient id="admin-commission-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#2563eb" stopOpacity=".2" /><stop offset="100%" stopColor="#2563eb" stopOpacity="0" /></linearGradient></defs>
         {[0, 0.25, 0.5, 0.75, 1].map((fraction) => {
           const y = plot.bottom - fraction * (plot.bottom - plot.top);
@@ -287,7 +287,7 @@ function AdminCommissionChart({ bookings }: { bookings: BookingRow[] }) {
         })}
         <path className="admin-chart-area" d={areaPath} />
         <path className="admin-chart-line" d={linePath} />
-        {monthlyTotals.map((_, index) => <text key={index} className={`admin-chart-month-label ${index % 2 ? "admin-chart-month-label-compact" : ""}`} x={points[index].x} y="258" textAnchor="middle">{monthFormatter.format(new Date(year, index, 1))}</text>)}
+        {monthlyTotals.map((_, index) => <text key={index} className={`admin-chart-month-label ${index % 2 ? "admin-chart-month-label-compact" : ""}`} x={points[index].x} y="202" textAnchor="middle">{monthFormatter.format(new Date(year, index, 1))}</text>)}
       </svg>
       {!monthlyTotals.some(Boolean) && <p className="admin-overview-chart-empty">{t("No carrier commissions recorded this year.")}</p>}
     </div>
