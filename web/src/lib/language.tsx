@@ -1383,7 +1383,6 @@ const workspaceFrench: Record<string, string> = {
   "Company not provided": "Entreprise non renseign\u00e9e",
   "Recommended fixed price": "Prix recommand\u00e9 fixe",
   "Accept at this price": "Accepter \u00e0 ce prix",
-  "No responses yet": "Aucune r\u00e9ponse pour le moment",
   "Accepted or declined shipment requests will appear here.": "Les demandes accept\u00e9es ou refus\u00e9es appara\u00eetront ici.",
 };
 
