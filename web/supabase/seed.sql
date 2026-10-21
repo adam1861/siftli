@@ -592,8 +592,12 @@ begin
   end if;
 
   select count(*)::integer into v_pair_count
-  from public.bookings
-  where shipper_id = v_shipper and carrier_id = v_carrier and status = 'delivered';
+  from public.bookings as booking
+  join public.shipments as shipment on shipment.id = booking.shipment_id
+  where booking.shipper_id = v_shipper
+    and booking.carrier_id = v_carrier
+    and booking.status = 'delivered'
+    and shipment.id::text like 'e5000000-%';
 
   while v_pair_count < 12 loop
     v_shipment_id := ('e5000000-0000-4000-8000-' || lpad(v_next::text, 12, '0'))::uuid;
@@ -680,8 +684,12 @@ begin
       updated_at = excluded.updated_at;
 
     select count(*)::integer into v_pair_count
-    from public.bookings
-    where shipper_id = v_shipper and carrier_id = v_carrier and status = 'delivered';
+    from public.bookings as booking
+    join public.shipments as shipment on shipment.id = booking.shipment_id
+    where booking.shipper_id = v_shipper
+      and booking.carrier_id = v_carrier
+      and booking.status = 'delivered'
+      and shipment.id::text like 'e5000000-%';
     v_next := v_next + 1;
   end loop;
 
@@ -704,7 +712,9 @@ begin
     select b.id, b.created_at,
            row_number() over (order by b.created_at, b.id)::integer as ordinal
     from public.bookings b
+    join public.shipments shipment on shipment.id = b.shipment_id
     where b.shipper_id = v_shipper and b.carrier_id = v_carrier and b.status = 'delivered'
+      and shipment.id::text like 'e5000000-%'
     order by b.created_at, b.id
     limit 12
   ),

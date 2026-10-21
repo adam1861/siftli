@@ -44,7 +44,9 @@ alter table public.carrier_offers
   drop column if exists delivery_stop_index,
   drop column if exists groupage_compatibility_confirmed;
 
-alter table public.shipments drop column if exists groupage_allowed;
+alter table public.shipments
+  drop column if exists groupage_allowed,
+  drop column if exists request_batch_id;
 drop table if exists public.carrier_trips;
 
 -- Normalize any old payment-pending rows before removing that state. The
