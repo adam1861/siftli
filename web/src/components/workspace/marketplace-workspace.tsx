@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { LanguageToggle, currentLocale, t, useLanguage } from "@/lib/language";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { fetchAdmTollQuote } from "@/lib/adm-tolls";
-import { calculateTransportPrice, canonicalCity, cityNames, commissionIncludedInGrossPrice, defaultPricingParameters, sanitizePricingParameters, type AdmTollQuote, type PricingParameters } from "@/lib/pricing";
+import { calculateTransportPrice, canonicalCity, cityNames, commissionIncludedInGrossPrice, defaultPricingParameters, sanitizePricingParameters, type AdmTollQuote, type PricingParameters, type TruckType } from "@/lib/pricing";
 import { fetchRouteEstimate, formatRouteDuration, useRouteEstimate } from "@/lib/route-estimates";
 import { FreightMap, type FreightMapRoute } from "@/components/marketplace/freight-map";
 import {
@@ -1054,10 +1054,11 @@ function ShipperPages(props: {
   </>;
 }
 
-function CarrierOverview({ loads, trucks, bookings, realtimeConnected, onBrowseLoads, onRespondToRequest }: {
+function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, onBrowseLoads, onRespondToRequest }: {
   loads: ShipmentRow[];
   trucks: TruckRow[];
   bookings: BookingRow[];
+  pricing: PricingParameters;
   realtimeConnected: boolean;
   onBrowseLoads: () => void;
   onRespondToRequest: () => void;
@@ -1065,9 +1066,27 @@ function CarrierOverview({ loads, trucks, bookings, realtimeConnected, onBrowseL
   const { language } = useLanguage();
   const [selectedId, setSelectedId] = useState<string | null>(loads[0]?.id ?? null);
   const [roadRoute, setRoadRoute] = useState<FreightMapRoute | null>(null);
+  const [admTollQuote, setAdmTollQuote] = useState<AdmTollQuote | null>(null);
+  const [admTollLoaded, setAdmTollLoaded] = useState(false);
   const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "error" | "unavailable" | "empty">("empty");
   const selected = loads.find((shipment) => shipment.id === selectedId) ?? loads[0] ?? null;
   const routeEstimate = useRouteEstimate(selected?.origin ?? "", selected?.destination ?? "", Boolean(selected));
+
+  useEffect(() => {
+    if (!selected || !routeEstimate.route) {
+      setAdmTollQuote(null);
+      setAdmTollLoaded(false);
+      return;
+    }
+    let active = true;
+    setAdmTollQuote(null);
+    setAdmTollLoaded(false);
+    void fetchAdmTollQuote(selected.origin, selected.destination, 3, routeEstimate.route.distanceKm)
+      .then((quote) => { if (active) setAdmTollQuote(quote); })
+      .catch(() => { if (active) setAdmTollQuote(null); })
+      .finally(() => { if (active) setAdmTollLoaded(true); });
+    return () => { active = false; };
+  }, [selected?.id, selected?.origin, selected?.destination, routeEstimate.route?.distanceKm]);
 
   useEffect(() => {
     if (selectedId && loads.some((shipment) => shipment.id === selectedId)) return;
@@ -1126,6 +1145,28 @@ function CarrierOverview({ loads, trucks, bookings, realtimeConnected, onBrowseL
       const date = new Date(`${selected.pickup_date}T09:00:00`);
       date.setTime(date.getTime() + routeEstimate.route.durationHours * 60 * 60 * 1000);
       return date.toLocaleDateString(currentLocale(), { weekday: "short", day: "numeric", month: "short" });
+    })()
+    : null;
+  const estimatedCarrierMargin = selected && routeEstimate.route && admTollLoaded
+    ? (() => {
+      const price = Number(selected.indicative_price_mad);
+      const commissionRate = Number(selected.siftli_commission_percent ?? pricing.platform_fee_percent);
+      const storedCommission = selected.siftli_commission_mad;
+      const commission = storedCommission != null && Number.isFinite(Number(storedCommission))
+        ? Math.max(0, Number(storedCommission))
+        : selected.siftli_commission_included_in_price === true
+          ? commissionIncludedInGrossPrice(price, commissionRate)
+          : Math.round(price * commissionRate / 100);
+      const truckType = (selectedTruck?.vehicle_type ?? selected.vehicle_type) as TruckType | "Any compatible truck";
+      const estimate = calculateTransportPrice(
+        routeEstimate.route.distanceKm,
+        truckType,
+        pricing,
+        selected.weight_tonnes,
+        admTollQuote,
+        routeEstimate.route.durationHours,
+      );
+      return Math.round(price - commission - estimate.carrierCostMad);
     })()
     : null;
 
@@ -1189,6 +1230,7 @@ function CarrierOverview({ loads, trucks, bookings, realtimeConnected, onBrowseL
                 <div><span>{t("Compatible truck")}</span><strong>{selectedTruck ? selectedTruck.label : t("Match pending")}</strong></div>
               </div>
               <div className="carrier-route-price"><span>{t("Fixed recommended price per trip")}</span><strong>{selected.indicative_price_mad.toLocaleString(currentLocale())} <small>MAD</small></strong></div>
+              {estimatedCarrierMargin !== null && <div className={`carrier-margin-estimate${estimatedCarrierMargin < 0 ? " carrier-margin-estimate-negative" : ""}`}><span>{t("Estimated carrier margin")}</span><strong>{estimatedCarrierMargin.toLocaleString(currentLocale())} <small>MAD</small></strong></div>}
               <Button className="carrier-route-offer" onClick={onRespondToRequest}><FileText size={15} />{t("Review fixed price")}</Button>
             </> : <div className="carrier-route-analysis-empty"><p>{t("Select a compatible request to inspect its cargo, truck match, distance and duration.")}</p></div>}
           </aside>
@@ -1269,7 +1311,7 @@ function CarrierPages(props: {
     </>}
     {activePage === "overview" && <>
       {(verification !== "approved" || missingCompanyDocuments.length > 0) && <div className={`verification-banner verification-${verification}`}><ShieldCheck size={17} /><span><strong>{t(verification === "approved" ? "Company documents need attention" : verification === "rejected" ? "Verification needs an update" : "Carrier verification pending")}</strong><small>{t(verification === "approved" ? "Approved carrier has incomplete company document checks: {count}." : "Upload company documents. Siftli operations must approve them before you can add trucks.", { count: missingCompanyDocuments.length })}</small></span><button className="text-action" onClick={() => props.onNavigate("documents")}>{t("Upload company documents")} <ArrowRight size={13} /></button></div>}
-      <CarrierOverview loads={loads} trucks={eligibleTrucks} bookings={bookings} realtimeConnected={props.realtimeConnected} onBrowseLoads={() => props.onNavigate("loads")} onRespondToRequest={() => props.onNavigate("loads")} />
+      <CarrierOverview loads={loads} trucks={eligibleTrucks} bookings={bookings} pricing={props.pricing} realtimeConnected={props.realtimeConnected} onBrowseLoads={() => props.onNavigate("loads")} onRespondToRequest={() => props.onNavigate("loads")} />
     </>}
     {activePage === "loads" && <>
       <PageTitle kicker="CARRIER WORKSPACE" title="Load board" description="Review matching shipment requests and accept or decline Siftli’s recommended fixed price." />
