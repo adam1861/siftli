@@ -2992,6 +2992,20 @@ const carrierDocumentsArabic: Record<string, string> = {
 };
 
 const simpleFrench: Record<string, string> = {
+  "Request details": "Détails de la demande",
+  "Response details": "Détails de votre réponse",
+  "Route and timing": "Trajet et horaires",
+  "Request information": "Informations de la demande",
+  "Load details": "Détails de la marchandise",
+  "Truck and driver": "Camion et chauffeur",
+  "Request date": "Demande envoyée le",
+  "Response date": "Réponse envoyée le",
+  "Schedule": "Fréquence",
+  "Response note": "Votre message",
+  "Route map unavailable": "Carte du trajet indisponible",
+  "Truck information is not available for this response.": "Les informations du camion ne sont pas disponibles.",
+  "The shipper's contact details appear after they choose your response.": "Les coordonnées de l’expéditeur apparaîtront après son choix.",
+  "Review the details before answering this request.": "Vérifiez les détails avant de répondre à cette demande.",
   "Price": "Prix",
   "Fixed recommended price per trip": "Prix",
   "Fixed recommended price": "Prix",
@@ -3169,6 +3183,20 @@ const simpleFrench: Record<string, string> = {
 };
 
 const simpleEnglish: Record<string, string> = {
+  "Request details": "Request details",
+  "Response details": "Your response details",
+  "Route and timing": "Route and timing",
+  "Request information": "Request information",
+  "Load details": "Cargo details",
+  "Truck and driver": "Truck and driver",
+  "Request date": "Request sent",
+  "Response date": "Response sent",
+  "Schedule": "Schedule",
+  "Response note": "Your message",
+  "Route map unavailable": "Route map unavailable",
+  "Truck information is not available for this response.": "Truck information is not available for this response.",
+  "The shipper's contact details appear after they choose your response.": "The shipper's contact details appear after they choose your response.",
+  "Review the details before answering this request.": "Review the details before answering this request.",
   "Price": "Price",
   "Fixed recommended price per trip": "Price",
   "Fixed recommended price": "Price",
@@ -3310,6 +3338,20 @@ const simpleEnglish: Record<string, string> = {
 };
 
 const simpleArabic: Record<string, string> = {
+  "Request details": "تفاصيل الطلب",
+  "Response details": "تفاصيل ردك",
+  "Route and timing": "المسار والمواعيد",
+  "Request information": "معلومات الطلب",
+  "Load details": "تفاصيل البضاعة",
+  "Truck and driver": "الشاحنة والسائق",
+  "Request date": "تاريخ إرسال الطلب",
+  "Response date": "تاريخ إرسال الرد",
+  "Schedule": "مواعيد النقل",
+  "Response note": "رسالتك",
+  "Route map unavailable": "خريطة المسار غير متاحة",
+  "Truck information is not available for this response.": "معلومات الشاحنة غير متاحة لهذا الرد.",
+  "The shipper's contact details appear after they choose your response.": "ستظهر معلومات اتصال صاحب الشحنة بعد اختياره لردك.",
+  "Review the details before answering this request.": "راجع التفاصيل قبل الرد على هذا الطلب.",
   "Price": "السعر",
   "Fixed recommended price per trip": "السعر",
   "Fixed recommended price": "السعر",
