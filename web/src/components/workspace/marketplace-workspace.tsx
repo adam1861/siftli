@@ -1687,13 +1687,12 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
           </section>
           <section className="shipper-platform-commission" aria-label={t("Siftli commission")}>
             <div className="shipper-carrier-breakdown-total"><span><Wallet size={17} aria-hidden="true" />{t("Siftli commission")} ({pricing.platform_fee_percent}%)</span><strong>{estimate.carrierCommissionMad.toLocaleString(currentLocale())} {t("MAD")}</strong></div>
-            <p className="shipper-carrier-breakdown-note">{t("This commission is included in the total paid to the carrier; the carrier remits it to Siftli periodically.")}</p>
           </section>
           <div className="shipper-estimate-total">
             <span>{t(estimate.tollKnown ? "Total price paid to carrier" : "Total price paid to carrier (ADM toll excluded)")}</span>
             <strong>{estimate.recommendedPriceMad.toLocaleString(currentLocale())} <small>{t("MAD")}</small></strong>
           </div>
-          <p className="shipper-request-disclaimer">{t("Pay the total recommended amount to the carrier in cash at delivery. It includes Siftli's commission, which the carrier remits periodically.")} {t(estimate.tollKnown ? "Toll estimated with default ADM class 3; confirm the truck's actual class before booking." : "The price estimate excludes ADM toll because no tariff is available for this route.")}</p>
+          <p className="shipper-request-disclaimer">{t("Pay the total recommended amount to the carrier in cash at delivery.")} {t(estimate.tollKnown ? "Toll estimated with default ADM class 3; confirm the truck's actual class before booking." : "The price estimate excludes ADM toll because no tariff is available for this route.")}</p>
         </> : <div className="shipper-route-status" role="status">{routeState.loading ? <><span className="shipper-route-spinner" />{t("Calculating truck route and current traffic…")}</> : routeState.error ? t("TomTom could not calculate this truck route. Try again in a moment.") : t("Choose two different supported Moroccan cities to get a route estimate.")}</div>}
         <Button className="shipper-request-submit" type="submit" disabled={busy || !estimate || !truckGroupsValid || Boolean(frequencyError)}><Plus size={18} aria-hidden="true" />{busy ? t("Saving…") : t("Create shipment request")}<ArrowRight size={18} aria-hidden="true" /></Button>
         <Button className="shipper-request-schedule" variant="secondary" type="button" aria-expanded={scheduleOpen} aria-controls="shipper-schedule-options" onClick={() => {
@@ -1839,7 +1838,6 @@ function AccountReviewsPanel({ profileId, reviews, bookings, summaries }: {
 
 function BookingCashCard({ booking, documents, onOpenDocument }: { booking: BookingRow; documents: CarrierDocument[]; onOpenDocument: (document: CarrierDocument) => void }) {
   const cashDue = booking.cash_due_from_shipper;
-  const commissionIncluded = booking.siftli_commission_included_in_total === true;
   return <article className="functional-card">
     <div className="functional-card-main">
       <strong>{shipmentRouteLabel(booking.shipment)}</strong>
@@ -1847,8 +1845,7 @@ function BookingCashCard({ booking, documents, onOpenDocument }: { booking: Book
       <small>{shipmentDetailsLabel(booking.shipment)}</small>
       <StatusTag value={booking.status} />
       <CarrierOfferDocumentsDisclosure carrierId={booking.carrier_id} carrierName={booking.carrier?.company_name ?? t("Carrier")} truckId={booking.truck_id} truckLabel={booking.truck?.label ?? t("Truck unavailable")} truckType={booking.truck?.vehicle_type ?? ""} documents={documents} onOpenDocument={onOpenDocument} />
-      <small>{cashDue ? commissionIncluded ? t("Pay the total recommended amount to the carrier in cash at delivery. It includes Siftli's commission, which the carrier remits periodically.") : t("Pay the carrier directly in cash at delivery. Siftli collects its commission separately from the carrier.") : t("Settlement for this booking is not recorded in Siftli.")}</small>
-      {cashDue && commissionIncluded && <small>{t("Siftli commission included in this total: {amount} MAD. The carrier remits it periodically.", { amount: Number(booking.siftli_commission_mad || 0).toLocaleString(currentLocale()) })}</small>}
+      <small>{cashDue ? t("Pay the total recommended amount to the carrier in cash at delivery.") : t("Settlement for this booking is not recorded in Siftli.")}</small>
     </div>
     <div className="functional-card-price">
       <strong>{booking.accepted_price_mad.toLocaleString(currentLocale())} <small>MAD</small></strong>
