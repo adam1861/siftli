@@ -6,7 +6,7 @@ import { localizedHref } from "@/lib/workspace-routes";
 export type Language = "fr" | "en" | "ar";
 
 const french: Record<string, string> = {
-  "Estimated carrier margin": "Marge estim\u00e9e du transporteur",
+  "Profit": "Profit",
   "Siftli commission (%)": "Commission Siftli (%)",
   "Carrier freight before Siftli commission": "Tarif transporteur (hors commission Siftli)",
   "Total price paid to carrier": "Total à payer au transporteur",
@@ -2815,7 +2815,7 @@ const workspaceArabic: Record<string, string> = {
 };
 
 const carrierOverviewFrench: Record<string, string> = {
-  "Estimated carrier margin": "Marge estim\u00e9e du transporteur",
+  "Profit": "Profit",
   "Estimated milestones for the selected request. Actual progress starts after the shipper reviews your documents and chooses you.": "Étapes estimées de la demande sélectionnée. Le suivi réel commence après l’examen de vos documents et le choix du transporteur par l’expéditeur.",
   "Review carrier responses": "Consulter les réponses des transporteurs",
   "Carriers can accept or decline the fixed price. Review the accepted carriers’ documents, then choose one to book.": "Les transporteurs peuvent accepter ou refuser le prix fixe. Consultez les documents de ceux qui l’acceptent, puis choisissez-en un pour réserver.",
@@ -2855,7 +2855,7 @@ const carrierOverviewFrench: Record<string, string> = {
 };
 
 const carrierOverviewArabic: Record<string, string> = {
-  "Estimated carrier margin": "\u0647\u0627\u0645\u0634 \u0627\u0644\u0646\u0627\u0642\u0644 \u0627\u0644\u0645\u062a\u0648\u0642\u0639",
+  "Profit": "\u0627\u0644\u0631\u0628\u062d",
   "Estimated milestones for the selected request. Actual progress starts after the shipper reviews your documents and chooses you.": "\u0645\u0631\u0627\u062d\u0644 \u062a\u0642\u062f\u064a\u0631\u064a\u0629 \u0644\u0644\u0637\u0644\u0628 \u0627\u0644\u0645\u062d\u062f\u062f. \u064a\u0628\u062f\u0623 \u0627\u0644\u062a\u062a\u0628\u0639 \u0627\u0644\u0641\u0639\u0644\u064a \u0628\u0639\u062f \u0645\u0631\u0627\u062c\u0639\u0629 \u0635\u0627\u062d\u0628 \u0627\u0644\u0634\u062d\u0646\u0629 \u0644\u0648\u062b\u0627\u0626\u0642\u0643 \u0648\u0627\u062e\u062a\u064a\u0627\u0631\u0643.",
   "Review carrier responses": "\u0645\u0631\u0627\u062c\u0639\u0629 \u0631\u062f\u0648\u062f \u0627\u0644\u0646\u0627\u0642\u0644\u064a\u0646",
   "Carriers can accept or decline the fixed price. Review the accepted carriers’ documents, then choose one to book.": "\u064a\u0645\u0643\u0646 \u0644\u0644\u0646\u0627\u0642\u0644\u064a\u0646 \u0642\u0628\u0648\u0644 \u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u062b\u0627\u0628\u062a \u0623\u0648 \u0631\u0641\u0636\u0647. \u0631\u0627\u062c\u0639 \u0648\u062b\u0627\u0626\u0642 \u0627\u0644\u0646\u0627\u0642\u0644\u064a\u0646 \u0627\u0644\u0630\u064a\u0646 \u0642\u0628\u0644\u0648\u0627 \u0627\u0644\u0633\u0639\u0631\u060c \u062b\u0645 \u0627\u062e\u062a\u0631 \u0623\u062d\u062f\u0647\u0645 \u0644\u0644\u062d\u062c\u0632.",
