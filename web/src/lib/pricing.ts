@@ -82,6 +82,14 @@ export const moroccanCities = {
 
 export const cityNames = Object.keys(moroccanCities);
 
+export function commissionIncludedInGrossPrice(totalPaidMad: number, commissionPercent: number): number {
+  const total = Number.isFinite(totalPaidMad) ? Math.max(0, Math.round(totalPaidMad)) : 0;
+  const rate = Number.isFinite(commissionPercent) ? Math.min(Math.max(commissionPercent, 0), 100) : 0;
+  if (total === 0 || rate === 0) return 0;
+  const carrierNetMad = Math.round((total * 100) / (100 + rate));
+  return Math.max(0, total - carrierNetMad);
+}
+
 export function sanitizePricingParameters(parameters?: Partial<PricingParameters> | null): PricingParameters {
   const input = parameters ?? {};
   const value = (key: keyof PricingParameters, fallback: number, minimum: number, maximum: number) => {
@@ -183,8 +191,9 @@ export function calculateTransportPrice(
   const carrierCostMad = fuelMad + driverMad + vehicleMad + tollMad;
   const margin = safeParameters.carrier_margin_percent / 100;
   const carrierPriceMad = Math.round((carrierCostMad / (1 - margin)) / 50) * 50;
-  const carrierCommissionMad = carrierPriceMad * (safeParameters.platform_fee_percent / 100);
-  const recommendedPriceMad = carrierPriceMad;
+  const estimatedCommissionMad = Math.round(carrierPriceMad * (safeParameters.platform_fee_percent / 100));
+  const recommendedPriceMad = carrierPriceMad + estimatedCommissionMad;
+  const carrierCommissionMad = commissionIncludedInGrossPrice(recommendedPriceMad, safeParameters.platform_fee_percent);
 
   return {
     distanceKm: safeDistance,
@@ -199,8 +208,8 @@ export function calculateTransportPrice(
     tollSourceUrl: admTollQuote?.source_url ?? null,
     tollSourceCheckedAt: admTollQuote?.source_checked_at ?? null,
     carrierCostMad: Math.round(carrierCostMad),
-    carrierPriceMad: Math.round(carrierPriceMad),
-    carrierCommissionMad: Math.round(carrierCommissionMad),
+    carrierPriceMad,
+    carrierCommissionMad,
     recommendedPriceMad,
     lowPriceMad: Math.round((recommendedPriceMad * 0.94) / 50) * 50,
     highPriceMad: Math.round((recommendedPriceMad * 1.06) / 50) * 50,
