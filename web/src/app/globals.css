@@ -1111,7 +1111,7 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .functional-save-row { display: flex; align-items: center; gap: 13px; padding: 0 20px 20px; }
 .functional-save-row > span { color: #254481; font-size: 12px; font-weight: 650; }
 .functional-refresh { flex: 0 0 auto; }
-.market-status-available { background: #e9edf6; color: #274581; }
+.market-status-available, .market-status-reserved { background: #e9edf6; color: #274581; }
 .market-status-paused { background: #f2f2f2; color: #7e7e7e; }
 .shipper-request-section { width: 100%; }
 .shipper-request-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(330px, .9fr); align-items: stretch; gap: 18px; }
