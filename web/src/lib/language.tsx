@@ -2887,15 +2887,116 @@ const carrierOverviewArabic: Record<string, string> = {
   "Calculating\u2026": "\u062c\u0627\u0631\u064d \u0627\u0644\u062d\u0633\u0627\u0628\u2026", "Unavailable": "\u063a\u064a\u0631 \u0645\u062a\u0627\u062d",
 };
 
-const frenchInterpolatedTranslations = makeInterpolatedTranslations({ ...french, ...workspaceFrench, ...reviewFrench, ...carrierOverviewFrench });
-const arabicInterpolatedTranslations = makeInterpolatedTranslations({ ...arabic, ...reviewArabic, ...workspaceArabic, ...carrierOverviewArabic });
+const carrierDocumentsFrench: Record<string, string> = {
+  "Verification documents": "Documents de vérification",
+  "Truck and driver documents": "Documents du camion et du chauffeur",
+  "Assigned driver": "Chauffeur affecté",
+  "Assigned driver full name": "Nom complet du chauffeur affecté",
+  "Assigned driver phone": "Téléphone du chauffeur affecté",
+  "Company file checklist": "Pièces requises pour l’entreprise",
+  "Truck and driver file checklist": "Pièces requises pour le camion et son chauffeur",
+  "Your company dossier is approved. You can add trucks.": "Le dossier de votre entreprise est approuvé. Vous pouvez ajouter des camions.",
+  "Upload these company files. Admin approval unlocks truck registration.": "Téléversez les documents de l’entreprise. Leur approbation autorisera l’ajout de camions.",
+  "{count} required files are missing or still need admin approval.": "{count} pièces requises sont manquantes ou en attente d’approbation par l’administrateur.",
+  "Upload company file for review": "Envoyer le document de l’entreprise pour vérification",
+  "Upload truck or driver file for review": "Envoyer le document du camion ou du chauffeur pour vérification",
+  "Company files": "Documents de l’entreprise",
+  "Truck and driver files": "Documents du camion et du chauffeur",
+  "submitted files in this category": "documents envoyés dans cette catégorie",
+  "No files submitted in this category": "Aucun document envoyé dans cette catégorie",
+  "Add a truck after company approval": "Ajoutez un camion après l’approbation de l’entreprise",
+  "Truck-specific documents can be uploaded after your company dossier has been approved and a truck is registered.": "Les documents du camion peuvent être envoyés après l’approbation du dossier de l’entreprise et l’ajout du camion.",
+  "Company dossier is missing or awaiting approval of {count} required files.": "Le dossier d’entreprise comporte {count} pièces manquantes ou en attente d’approbation.",
+  "{count} truck or driver files still need approval.": "{count} documents du camion ou du chauffeur restent à approuver.",
+  "Unassigned legacy driver files": "Anciens documents de chauffeur sans camion associé",
+  "Siftli must approve the company documents before you can register trucks.": "Siftli doit approuver les documents de l’entreprise avant que vous puissiez ajouter des camions.",
+  "Manage company documents": "Gérer les documents de l’entreprise",
+  "Manage truck documents": "Gérer les documents du camion",
+  "Truck documents pending": "Documents du camion en attente",
+  "{count} vehicle or driver document checks still need approval.": "{count} pièces du camion ou du chauffeur restent à approuver.",
+  "Approve the company dossier before adding a truck.": "Faites approuver le dossier de l’entreprise avant d’ajouter un camion.",
+  "Approve this truck's documents before making it available.": "Faites approuver les documents de ce camion avant de le rendre disponible.",
+  "Add the assigned driver now. Upload this truck's vehicle and driver files after registration; admin approval is required before requests appear.": "Ajoutez le chauffeur affecté maintenant. Après l’enregistrement, envoyez les documents du camion et du chauffeur ; leur approbation est requise avant de recevoir des demandes.",
+  "Company documents must be approved before you can add a truck.": "Les documents de l’entreprise doivent être approuvés avant l’ajout d’un camion.",
+  "Upload company documents. Siftli operations must approve them before you can add trucks.": "Envoyez les documents de l’entreprise. L’équipe Siftli doit les approuver avant l’ajout de camions.",
+  "Truck documents need attention": "Documents de camion à compléter",
+  "Some trucks are hidden from requests until their vehicle and assigned driver documents are approved.": "Certains camions ne reçoivent pas de demandes tant que les documents du véhicule et du chauffeur affecté ne sont pas approuvés.",
+  "Review fleet documents": "Vérifier les documents de la flotte",
+  "Company documents need attention": "Documents de l’entreprise à compléter",
+  "Approved carrier has incomplete company document checks: {count}.": "Le transporteur approuvé doit encore faire valider {count} pièces d’entreprise.",
+  "For the assigned driver: CIN and driving license C or EC.": "Pour le chauffeur affecté : CIN et permis de conduire C ou EC.",
+  "For every truck: registration card and technical inspection. Refrigerated trucks also need an ATP certificate.": "Pour chaque camion : carte grise et visite technique. Les camions frigorifiques doivent aussi fournir l’attestation ATP.",
+  "For every truck: four photos (front, rear and both sides) plus GPS installation proof.": "Pour chaque camion : quatre photos (avant, arrière et deux côtés) ainsi qu’une preuve d’installation GPS.",
+  "Register trucks with their assigned driver. Each vehicle needs its own approved documents before it can receive requests.": "Enregistrez chaque camion avec son chauffeur affecté. Ses propres documents doivent être approuvés avant qu’il reçoive des demandes.",
+  "Enter the vehicle details and its assigned driver's contact information. The truck will become eligible after all its files are approved.": "Saisissez les informations du véhicule et les coordonnées de son chauffeur. Le camion sera éligible après l’approbation de toutes ses pièces.",
+  "The company account must be approved before trucks can be registered.": "Le compte de l’entreprise doit être approuvé avant l’ajout de camions.",
+  "Each truck and assigned driver must pass review before the truck appears in requests.": "Chaque camion et son chauffeur affecté doivent être approuvés avant l’affichage du camion dans les demandes.",
+  "Admin review of the company dossier is required before truck registration.": "L’administrateur doit vérifier le dossier de l’entreprise avant l’ajout d’un camion.",
+  "Your carrier account is approved.": "Le compte de votre entreprise de transport est approuvé.",
+  "Documents required for carrier approval": "Documents de l’entreprise requis pour l’approbation",
+  "Approval is blocked until all required company documents are uploaded and approved.": "L’approbation attend l’envoi et la validation de toutes les pièces requises de l’entreprise.",
+};
+
+const carrierDocumentsArabic: Record<string, string> = {
+  "Verification documents": "وثائق التحقق",
+  "Company documents": "وثائق شركة النقل",
+  "Truck and driver documents": "وثائق الشاحنة والسائق",
+  "Assigned driver": "السائق المعيّن",
+  "Assigned driver full name": "الاسم الكامل للسائق المعيّن",
+  "Assigned driver phone": "رقم هاتف السائق المعيّن",
+  "Company file checklist": "قائمة وثائق الشركة المطلوبة",
+  "Truck and driver file checklist": "قائمة وثائق الشاحنة والسائق المطلوبة",
+  "Your company dossier is approved. You can add trucks.": "تمت الموافقة على ملف شركتك. يمكنك إضافة الشاحنات.",
+  "Upload these company files. Admin approval unlocks truck registration.": "ارفع وثائق الشركة. تتيح موافقة الإدارة إضافة الشاحنات.",
+  "{count} required files are missing or still need admin approval.": "هناك {count} وثائق مطلوبة ناقصة أو بانتظار موافقة الإدارة.",
+  "Upload company file for review": "إرسال وثيقة الشركة للمراجعة",
+  "Upload truck or driver file for review": "إرسال وثيقة الشاحنة أو السائق للمراجعة",
+  "Company files": "وثائق الشركة",
+  "Truck and driver files": "وثائق الشاحنة والسائق",
+  "submitted files in this category": "وثائق مرسلة ضمن هذه الفئة",
+  "No files submitted in this category": "لم تُرسل وثائق ضمن هذه الفئة",
+  "Add a truck after company approval": "أضف شاحنة بعد الموافقة على الشركة",
+  "Truck-specific documents can be uploaded after your company dossier has been approved and a truck is registered.": "يمكن رفع وثائق الشاحنة بعد الموافقة على ملف الشركة وتسجيل الشاحنة.",
+  "Company dossier is missing or awaiting approval of {count} required files.": "ملف الشركة ينقصه {count} وثائق مطلوبة أو أنها بانتظار الموافقة.",
+  "{count} truck or driver files still need approval.": "لا تزال {count} وثائق للشاحنة أو السائق بانتظار الموافقة.",
+  "Unassigned legacy driver files": "وثائق سائق قديمة غير مرتبطة بشاحنة",
+  "Siftli must approve the company documents before you can register trucks.": "يجب أن توافق سيفتلي على وثائق الشركة قبل تسجيل الشاحنات.",
+  "Manage company documents": "إدارة وثائق الشركة",
+  "Manage truck documents": "إدارة وثائق الشاحنة",
+  "Truck documents pending": "وثائق الشاحنة قيد المراجعة",
+  "{count} vehicle or driver document checks still need approval.": "لا تزال {count} وثائق للمركبة أو السائق بانتظار الموافقة.",
+  "Approve the company dossier before adding a truck.": "احصل على موافقة ملف الشركة قبل إضافة شاحنة.",
+  "Approve this truck's documents before making it available.": "احصل على الموافقة على وثائق هذه الشاحنة قبل إتاحتها.",
+  "Add the assigned driver now. Upload this truck's vehicle and driver files after registration; admin approval is required before requests appear.": "أضف السائق المعيّن الآن. بعد التسجيل، ارفع وثائق الشاحنة والسائق؛ ويلزم اعتماد الإدارة قبل ظهور الطلبات.",
+  "Company documents must be approved before you can add a truck.": "يجب اعتماد وثائق الشركة قبل إضافة شاحنة.",
+  "Upload company documents. Siftli operations must approve them before you can add trucks.": "ارفع وثائق الشركة. يجب أن يعتمدها فريق سيفتلي قبل إضافة الشاحنات.",
+  "Truck documents need attention": "وثائق الشاحنة تحتاج إلى استكمال",
+  "Some trucks are hidden from requests until their vehicle and assigned driver documents are approved.": "تظل بعض الشاحنات مخفية عن الطلبات حتى اعتماد وثائق المركبة والسائق المعيّن.",
+  "Review fleet documents": "مراجعة وثائق الأسطول",
+  "Company documents need attention": "وثائق الشركة تحتاج إلى استكمال",
+  "Approved carrier has incomplete company document checks: {count}.": "تحتاج الشركة المعتمدة إلى استكمال مراجعة {count} وثائق للشركة.",
+  "For the assigned driver: CIN and driving license C or EC.": "للسائق المعيّن: بطاقة التعريف الوطنية ورخصة السياقة C أو EC.",
+  "For every truck: registration card and technical inspection. Refrigerated trucks also need an ATP certificate.": "لكل شاحنة: بطاقة التسجيل والفحص التقني. وتحتاج الشاحنات المبردة أيضًا إلى شهادة ATP.",
+  "For every truck: four photos (front, rear and both sides) plus GPS installation proof.": "لكل شاحنة: أربع صور من الأمام والخلف والجانبين، إضافة إلى إثبات تركيب GPS.",
+  "Register trucks with their assigned driver. Each vehicle needs its own approved documents before it can receive requests.": "سجّل كل شاحنة مع سائقها المعيّن. يجب اعتماد وثائق كل مركبة على حدة قبل تلقي الطلبات.",
+  "Enter the vehicle details and its assigned driver's contact information. The truck will become eligible after all its files are approved.": "أدخل بيانات المركبة ومعلومات التواصل مع سائقها. تصبح الشاحنة مؤهلة بعد اعتماد جميع وثائقها.",
+  "The company account must be approved before trucks can be registered.": "يجب اعتماد حساب الشركة قبل تسجيل الشاحنات.",
+  "Each truck and assigned driver must pass review before the truck appears in requests.": "يجب مراجعة وثائق كل شاحنة وسائقها قبل ظهور الشاحنة في الطلبات.",
+  "Admin review of the company dossier is required before truck registration.": "تلزم مراجعة الإدارة لملف الشركة قبل تسجيل الشاحنات.",
+  "Your carrier account is approved.": "تم اعتماد حساب شركة النقل.",
+  "Documents required for carrier approval": "وثائق الشركة المطلوبة للاعتماد",
+  "Approval is blocked until all required company documents are uploaded and approved.": "لن تتم الموافقة حتى رفع جميع وثائق الشركة المطلوبة واعتمادها.",
+};
+
+const frenchInterpolatedTranslations = makeInterpolatedTranslations({ ...french, ...workspaceFrench, ...reviewFrench, ...carrierOverviewFrench, ...carrierDocumentsFrench });
+const arabicInterpolatedTranslations = makeInterpolatedTranslations({ ...arabic, ...reviewArabic, ...workspaceArabic, ...carrierOverviewArabic, ...carrierDocumentsArabic });
 
 export function t(source: string, values?: Record<string, string | number>, languageOverride?: Language) {
   const language = languageOverride ?? activeLanguage();
   let translated = language === "fr"
-    ? carrierOverviewFrench[source] ?? reviewFrench[source] ?? workspaceFrench[source] ?? french[source] ?? source
+    ? carrierDocumentsFrench[source] ?? carrierOverviewFrench[source] ?? reviewFrench[source] ?? workspaceFrench[source] ?? french[source] ?? source
     : language === "ar"
-      ? carrierOverviewArabic[source] ?? workspaceArabic[source] ?? reviewArabic[source] ?? arabic[source] ?? workspaceFrench[source] ?? french[source] ?? source
+      ? carrierDocumentsArabic[source] ?? carrierOverviewArabic[source] ?? workspaceArabic[source] ?? reviewArabic[source] ?? arabic[source] ?? workspaceFrench[source] ?? french[source] ?? source
       : source;
   if (language === "fr" && translated === source) {
     for (const item of frenchInterpolatedTranslations) {

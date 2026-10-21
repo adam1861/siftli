@@ -16,13 +16,14 @@ import { calculateTransportPrice, canonicalCity, cityNames, commissionIncludedIn
 import { fetchRouteEstimate, formatRouteDuration, useRouteEstimate } from "@/lib/route-estimates";
 import { FreightMap, type FreightMapRoute } from "@/components/marketplace/freight-map";
 import {
-  carrierDocumentDetailLabel, carrierDocumentNeedsDriver, carrierDocumentNeedsIssueDate, missingCarrierDocumentRequirements,
-  carrierDocumentNeedsTruck, carrierDocumentTypeLabel, carrierDocumentTypes,
-  getCarrierDocumentDetails, type CarrierDocumentType,
+  carrierDocumentDetailLabel, carrierDocumentNeedsDriver, carrierDocumentNeedsIssueDate, missingCompanyDocumentRequirements,
+  missingTruckDocumentRequirements, isTruckDocumentEligible, carrierDocumentNeedsTruck, carrierDocumentScope,
+  carrierDocumentTypeLabel, getCarrierDocumentDetails, getCarrierDocumentTypes,
+  companyDocumentRequirementNotes, truckDocumentRequirementNotes, type CarrierDocumentScope, type CarrierDocumentType,
 } from "@/lib/carrier-documents";
 
 type Profile = { id: string; role: AccountRole; full_name: string; company_name: string; phone: string; verification_status: string; email?: string };
-type TruckRow = { id: string; carrier_id: string; label: string; vehicle_type: string; adm_class: number | null; capacity_tonnes: number; home_city: string; destination_cities: string[]; cargo_types: string[]; available_from: string; is_available: boolean };
+type TruckRow = { id: string; carrier_id: string; label: string; vehicle_type: string; adm_class: number | null; capacity_tonnes: number; home_city: string; destination_cities: string[]; cargo_types: string[]; available_from: string; is_available: boolean; driver_name: string; driver_phone: string };
 type ShipmentFrequency = "once" | "daily" | "weekly" | "custom";
 type ShipmentStatus = "requested" | "accepted" | "in_transit" | "delivered";
 type BookingStatus = "confirmed" | "in_transit" | "delivered";
@@ -149,15 +150,6 @@ const demoDocumentPreviews: Record<string, string> = {
 const truckTypes = ["Refrigerated", "Curtainsider", "Container truck", "Tanker truck"] as const;
 const cargoTypes = ["Steel & metal", "Construction materials", "General cargo", "Wood & furniture", "Food & produce", "Refrigerated goods"] as const;
 const shipmentStatuses = ["requested", "accepted", "in_transit", "delivered"] as const;
-const carrierDocumentRequirementNotes = [
-  "Company registration: RC, ICE and IF, each uploaded separately.",
-  "Goods transport authorization (agrément transport de marchandises).",
-  "For every truck: registration card and technical inspection. Refrigerated trucks also need an ATP certificate.",
-  "Professional liability insurance (RC Pro) and goods insurance under 1M MAD.",
-  "For every driver: CIN and driving license C or EC, uploaded under the same driver name.",
-  "For every truck: four photos (front, rear and both sides) plus GPS installation proof.",
-  "Kbis extract dated within the last 3 months and CNSS certificate.",
-] as const;
 const pricingFieldKeys = [
   "diesel_price_mad", "flatbed_consumption_l_per_100km", "curtainsider_consumption_l_per_100km",
   "box_truck_consumption_l_per_100km", "refrigerated_consumption_l_per_100km", "driver_cost_per_hour_mad",
@@ -283,7 +275,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   const [docType, setDocType] = useState<CarrierDocumentType>("company_registration");
   const [docDetail, setDocDetail] = useState("rc");
   const [docTruckId, setDocTruckId] = useState("");
-  const [docDriverName, setDocDriverName] = useState("");
+  const [documentScope, setDocumentScope] = useState<CarrierDocumentScope>("company");
   const [docIssueDate, setDocIssueDate] = useState("");
   const [documentViewer, setDocumentViewer] = useState<{ document: CarrierDocument; url: string | null; loading: boolean } | null>(null);
   const [profileSaved, setProfileSaved] = useState(false);
@@ -696,6 +688,11 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     event.preventDefault();
     const form = event.currentTarget;
     const values = new FormData(event.currentTarget);
+    if (!profile || profile.verification_status !== "approved" || missingCompanyDocumentRequirements(documents).length > 0) {
+      setPageError("Company documents must be approved before you can add a truck.");
+      navigateToPage("documents");
+      return;
+    }
     const cargo = String(values.get("cargoTypes") ?? "General cargo").split(",").map((value) => {
       const trimmed = value.trim();
       return cargoTypes.find((item) => t(item).toLocaleLowerCase() === trimmed.toLocaleLowerCase()) ?? trimmed;
@@ -705,20 +702,27 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
       return cityNames.find((city) => t(city).toLocaleLowerCase() === trimmed.toLocaleLowerCase()) ?? canonicalCity(trimmed) ?? trimmed;
     }).filter(Boolean);
     setBusy(true);
-    const { error } = await createClient().from("trucks").insert({
+    const { data: addedTruck, error } = await createClient().from("trucks").insert({
       carrier_id: profile?.id, label: String(values.get("label") ?? "").trim(),
       vehicle_type: String(values.get("vehicleType") ?? "Container truck"),
       adm_class: Number(values.get("admClass")),
       capacity_tonnes: Number(values.get("capacity") ?? 0), home_city: String(values.get("homeCity") ?? "").trim(),
       destination_cities: destinations, cargo_types: cargo,
+      driver_name: String(values.get("driverName") ?? "").trim(),
+      driver_phone: String(values.get("driverPhone") ?? "").trim(),
       available_from: String(values.get("availableFrom") ?? new Date().toISOString().slice(0, 10)), is_available: true,
-    });
+    }).select("id").single();
     setBusy(false);
     if (error) { setPageError(`Truck was not saved: ${error.message}`); return; }
     form.reset();
     setNewTruckOpen(false);
+    setDocTruckId(addedTruck.id);
+    setDocType("vehicle_registration");
+    setDocDetail("registration_card");
+    setDocumentScope("truck");
     setReloadKey((key) => key + 1);
-    ping("Truck added to your fleet.");
+    navigateToPage("documents");
+    ping("Truck added. Submit its vehicle and driver documents for approval to make it eligible.");
   }
 
   async function updateTruckAdmClass(truck: TruckRow, value: string) {
@@ -747,12 +751,15 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     const form = event.currentTarget;
     if (!docFile || !profile) { setPageError("Choose a PDF, JPG or PNG document first."); return; }
     if (docFile.size > 15 * 1024 * 1024) { setPageError("Documents must be smaller than 15 MB."); return; }
+    const scope = carrierDocumentScope(docType, docDetail);
     const needsTruck = carrierDocumentNeedsTruck(docType, docDetail);
     const needsDriver = carrierDocumentNeedsDriver(docType);
     const needsIssueDate = carrierDocumentNeedsIssueDate(docType, docDetail);
+    const assignedTruck = trucks.find((truck) => truck.id === docTruckId);
     const issueDate = String(new FormData(form).get("documentIssuedAt") ?? "");
+    if (scope !== documentScope) { setPageError("Choose a document type from the selected document category."); return; }
     if (needsTruck && !docTruckId) { setPageError("Choose the truck this document belongs to."); return; }
-    if (needsDriver && docDriverName.trim().length < 2) { setPageError("Enter the driver's full name."); return; }
+    if (needsDriver && (!assignedTruck || assignedTruck.driver_name.trim().length < 2)) { setPageError("Add the assigned driver's information to this truck first."); return; }
     if (needsIssueDate) {
       const issuedAt = issueDate ? new Date(`${issueDate}T00:00:00`) : null;
       const earliestAllowed = new Date();
@@ -775,7 +782,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
       document_type: docType,
       document_detail: docDetail,
       truck_id: needsTruck ? docTruckId : null,
-      driver_name: needsDriver ? docDriverName.trim() : "",
+      driver_name: needsDriver ? assignedTruck!.driver_name.trim() : "",
       document_issued_at: needsIssueDate ? issueDate : null,
       storage_path: path,
     });
@@ -787,7 +794,6 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     }
     setBusy(false);
     setDocFile(null);
-    setDocDriverName("");
     setDocIssueDate("");
     form.reset();
     setReloadKey((key) => key + 1);
@@ -881,18 +887,20 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
 
   const directCompatibleTrucksFor = (shipment: ShipmentRow) => trucks.filter((truck) => {
     if (!truckSupportsShipment(truck, shipment)) return false;
+    if (!isTruckDocumentEligible(truck, documents)) return false;
     if (cityKey(truck.home_city) !== cityKey(shipment.origin)) return false;
     if (truck.destination_cities.length && !truck.destination_cities.some((city) => cityKey(city) === cityKey(shipment.destination))) return false;
     return !bookings.some((booking) => booking.truck_id === truck.id
       && activeCapacityBookingStatuses.has(booking.status)
       && booking.shipment?.pickup_date === shipment.pickup_date);
   });
-  const carrierMissingDocuments = role === "carrier" && profile
-    ? missingCarrierDocumentRequirements(trucks.filter((truck) => truck.carrier_id === profile.id), documents)
+  const carrierMissingCompanyDocuments = role === "carrier" && profile
+    ? missingCompanyDocumentRequirements(documents)
     : [];
-  const carrierCanBrowseLoads = role !== "carrier" || profile?.verification_status === "approved";
+  const carrierCanBrowseLoads = role !== "carrier"
+    || (profile?.verification_status === "approved" && carrierMissingCompanyDocuments.length === 0);
   const carrierCanRespondToLoads = role !== "carrier"
-    || (profile?.verification_status === "approved" && carrierMissingDocuments.length === 0);
+    || (profile?.verification_status === "approved" && carrierMissingCompanyDocuments.length === 0);
   const matchingShipments = carrierCanBrowseLoads
     ? shipments.filter((shipment) => shipment.status === "requested"
       && directCompatibleTrucksFor(shipment).length > 0
@@ -957,7 +965,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
           {!loading && pageError && (pageErrorPage === "workspace" || pageErrorPage === activePage) && <div className="functional-alert" role="alert"><CircleHelp size={16} />{t(pageError)}{pageError.includes("Sign in") && <Button variant="secondary" onClick={onBackToMarketplace}>{t("Back to Siftli")}</Button>}</div>}
           {!loading && profile && (!pageError || (pageErrorPage !== "workspace" && pageErrorPage !== activePage)) && <>
             {role === "shipper" && <ShipperPages activePage={activePage} onNavigate={navigateToPage} onViewOffersForShipment={navigateToShipmentOffers} onRemoveShipmentRequest={removeShipmentRequest} onSelectCarrierOffer={selectCarrierOffer} offerShipmentId={offerShipmentId} profile={profile} shipments={myShipments} offers={offers.filter((offer) => myShipments.some((shipment) => shipment.id === offer.shipment_id))} bookings={bookings.filter((booking) => booking.shipper_id === profile.id)} documents={documents} onOpenDocument={openDocument} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} pricing={pricing} filteredShipments={filteredShipments} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onCreateShipment={saveShipment} busy={busy} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
-            {role === "carrier" && <CarrierPages activePage={activePage} profile={profile} trucks={trucks.filter((truck) => truck.carrier_id === profile.id)} loads={matchingShipments} canRespondToLoads={carrierCanRespondToLoads} offers={myOffers} bookings={bookings.filter((booking) => booking.carrier_id === profile.id)} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} documents={documents} pricing={pricing} busy={busy} realtimeConnected={carrierRealtimeConnected} onNavigate={navigateToPage} onRespondToShipment={respondToShipment} onUpdateTrip={updateTrip} onAddTruck={addTruck} onSetTruckAdmClass={updateTruckAdmClass} newTruckOpen={newTruckOpen} setNewTruckOpen={setNewTruckOpen} onToggleTruck={toggleTruck} onRemoveTruck={removeTruck} docFile={docFile} setDocFile={setDocFile} docType={docType} setDocType={setDocType} docDetail={docDetail} setDocDetail={setDocDetail} docTruckId={docTruckId} setDocTruckId={setDocTruckId} docDriverName={docDriverName} setDocDriverName={setDocDriverName} docIssueDate={docIssueDate} setDocIssueDate={setDocIssueDate} onUploadDocument={uploadDocument} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
+            {role === "carrier" && <CarrierPages activePage={activePage} profile={profile} trucks={trucks.filter((truck) => truck.carrier_id === profile.id)} loads={matchingShipments} canRespondToLoads={carrierCanRespondToLoads} offers={myOffers} bookings={bookings.filter((booking) => booking.carrier_id === profile.id)} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} documents={documents} pricing={pricing} busy={busy} realtimeConnected={carrierRealtimeConnected} onNavigate={navigateToPage} onRespondToShipment={respondToShipment} onUpdateTrip={updateTrip} onAddTruck={addTruck} onSetTruckAdmClass={updateTruckAdmClass} newTruckOpen={newTruckOpen} setNewTruckOpen={setNewTruckOpen} onToggleTruck={toggleTruck} onRemoveTruck={removeTruck} docFile={docFile} setDocFile={setDocFile} docType={docType} setDocType={setDocType} docDetail={docDetail} setDocDetail={setDocDetail} docTruckId={docTruckId} setDocTruckId={setDocTruckId} documentScope={documentScope} setDocumentScope={setDocumentScope} docIssueDate={docIssueDate} setDocIssueDate={setDocIssueDate} onUploadDocument={uploadDocument} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
             {role === "admin" && <AdminPages activePage={activePage} pendingCarriers={pendingCarriers} carriers={carrierProfiles} shippers={shipperProfiles} trucks={trucks} documents={documents} shipments={shipments} offers={offers} bookings={bookings} pricing={pricing} pricingDraft={pricingDraft} setPricingDraft={setPricingDraft} busy={busy} onReviewCarrier={reviewCarrier} onOpenDocument={openDocument} onReviewDocument={reviewDocument} onUpdateShipment={updateAdminShipment} onSavePricing={savePricing} onSetCommissionReceived={setCommissionReceived} />}
           </>}
         </div>
@@ -1205,29 +1213,47 @@ function CarrierPages(props: {
   onAddTruck: (event: FormEvent<HTMLFormElement>) => void; onSetTruckAdmClass: (truck: TruckRow, value: string) => void; newTruckOpen: boolean; setNewTruckOpen: (value: boolean) => void; onToggleTruck: (truck: TruckRow) => void; onRemoveTruck: (truck: TruckRow) => void;
   docFile: File | null; setDocFile: (file: File | null) => void; docType: CarrierDocumentType; setDocType: (value: CarrierDocumentType) => void;
   docDetail: string; setDocDetail: (value: string) => void; docTruckId: string; setDocTruckId: (value: string) => void;
-  docDriverName: string; setDocDriverName: (value: string) => void; docIssueDate: string; setDocIssueDate: (value: string) => void;
+  documentScope: CarrierDocumentScope; setDocumentScope: (value: CarrierDocumentScope) => void;
+  docIssueDate: string; setDocIssueDate: (value: string) => void;
   onUploadDocument: (event: FormEvent<HTMLFormElement>) => void;
   onSaveProfile: (event: FormEvent<HTMLFormElement>) => void; profileSaved: boolean;
 }) {
   const { profile, trucks, loads, offers, bookings, documents, activePage } = props;
   const completed = bookings.filter((booking) => booking.status === "delivered");
   const verification = profile.verification_status;
-  const missingDocuments = missingCarrierDocumentRequirements(trucks, documents);
-  const canRespondToLoads = props.canRespondToLoads && verification === "approved" && missingDocuments.length === 0;
+  const missingCompanyDocuments = missingCompanyDocumentRequirements(documents);
+  const truckDocumentStatus = new Map(trucks.map((truck) => [truck.id, missingTruckDocumentRequirements(truck, documents)]));
+  const truckIsEligible = (truck: TruckRow) => verification === "approved"
+    && missingCompanyDocuments.length === 0
+    && isTruckDocumentEligible(truck, documents);
+  const eligibleTrucks = trucks.filter(truckIsEligible);
+  const canRespondToLoads = props.canRespondToLoads && verification === "approved" && missingCompanyDocuments.length === 0;
   const selectedDocumentTruck = trucks.find((truck) => truck.id === props.docTruckId);
-  const documentDetails = getCarrierDocumentDetails(props.docType, selectedDocumentTruck?.vehicle_type);
+  const documentTypes = getCarrierDocumentTypes(props.documentScope);
+  const documentDetails = getCarrierDocumentDetails(props.docType, selectedDocumentTruck?.vehicle_type, props.documentScope);
   const needsTruck = carrierDocumentNeedsTruck(props.docType, props.docDetail);
-  const needsDriver = carrierDocumentNeedsDriver(props.docType);
   const needsIssueDate = carrierDocumentNeedsIssueDate(props.docType, props.docDetail);
+  const scopedDocuments = props.documentScope === "company"
+    ? documents.filter((document) => document.truck_id === null && document.document_type !== "driver_documents")
+    : documents.filter((document) => Boolean(selectedDocumentTruck) && document.truck_id === selectedDocumentTruck?.id);
+  const scopedMissingRequirements = props.documentScope === "company"
+    ? missingCompanyDocuments
+    : selectedDocumentTruck ? truckDocumentStatus.get(selectedDocumentTruck.id) ?? [] : [];
   const earliestKbisDate = new Date();
   earliestKbisDate.setMonth(earliestKbisDate.getMonth() - 3);
   const earliestKbisInputDate = new Date(earliestKbisDate.getTime() - earliestKbisDate.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
   const todayInputDate = localTodayString();
   const setDocumentType = (type: CarrierDocumentType) => {
     props.setDocType(type);
-    props.setDocDetail(getCarrierDocumentDetails(type)[0]?.value ?? "");
-    props.setDocTruckId("");
-    props.setDocDriverName("");
+    props.setDocDetail(getCarrierDocumentDetails(type, selectedDocumentTruck?.vehicle_type, props.documentScope)[0]?.value ?? "");
+    props.setDocIssueDate("");
+  };
+  const setDocumentScope = (scope: CarrierDocumentScope) => {
+    props.setDocumentScope(scope);
+    const nextType = scope === "company" ? "company_registration" : "vehicle_registration";
+    props.setDocType(nextType);
+    props.setDocDetail(scope === "company" ? "rc" : "registration_card");
+    props.setDocTruckId(scope === "company" ? "" : props.docTruckId || trucks[0]?.id || "");
     props.setDocIssueDate("");
   };
   return <>
@@ -1237,9 +1263,10 @@ function CarrierPages(props: {
       <AccountReviewsPanel profileId={profile.id} reviews={props.bookingReviews} bookings={bookings} summaries={props.ratingSummaries} />
     </>}
     {activePage === "overview" && <>
-      {(verification !== "approved" || missingDocuments.length > 0) && <div className={`verification-banner verification-${verification}`}><ShieldCheck size={17} /><span><strong>{t(verification === "approved" ? "Carrier documents need attention" : verification === "rejected" ? "Verification needs an update" : "Carrier verification pending")}</strong><small>{t(verification === "approved" ? "Approved carrier has incomplete required documents: {count} checks need approval." : "Upload company, insurance and transport documents. Siftli operations must approve your profile before trucks are listed and fixed-price requests can be accepted or declined.", { count: missingDocuments.length })}</small></span><button className="text-action" onClick={() => props.onNavigate("documents")}>{t("Upload documents")} <ArrowRight size={13} /></button></div>}
+      {(verification !== "approved" || missingCompanyDocuments.length > 0) && <div className={`verification-banner verification-${verification}`}><ShieldCheck size={17} /><span><strong>{t(verification === "approved" ? "Company documents need attention" : verification === "rejected" ? "Verification needs an update" : "Carrier verification pending")}</strong><small>{t(verification === "approved" ? "Approved carrier has incomplete company document checks: {count}." : "Upload company documents. Siftli operations must approve them before you can add trucks.", { count: missingCompanyDocuments.length })}</small></span><button className="text-action" onClick={() => props.onNavigate("documents")}>{t("Upload company documents")} <ArrowRight size={13} /></button></div>}
+      {verification === "approved" && trucks.some((truck) => (truckDocumentStatus.get(truck.id)?.length ?? 0) > 0) && <div className="verification-banner verification-pending"><ShieldCheck size={17} /><span><strong>{t("Truck documents need attention")}</strong><small>{t("Some trucks are hidden from requests until their vehicle and assigned driver documents are approved.")}</small></span><button className="text-action" onClick={() => props.onNavigate("fleet")}>{t("Review fleet documents")} <ArrowRight size={13} /></button></div>}
       <PageTitle kicker="CARRIER WORKSPACE" title="Your carrier workspace" description="Manage fleet availability, respond to matching requests and track confirmed trips." action={<Button onClick={() => { props.setNewTruckOpen(true); props.onNavigate("fleet"); }}><Plus size={16} />{t("Add truck")}</Button>} />
-      <CarrierOverview loads={loads} trucks={trucks} bookings={bookings} realtimeConnected={props.realtimeConnected} onBrowseLoads={() => props.onNavigate("loads")} onRespondToRequest={() => props.onNavigate("loads")} />
+      <CarrierOverview loads={loads} trucks={eligibleTrucks} bookings={bookings} realtimeConnected={props.realtimeConnected} onBrowseLoads={() => props.onNavigate("loads")} onRespondToRequest={() => props.onNavigate("loads")} />
     </>}
     {activePage === "loads" && <>
       <PageTitle kicker="CARRIER WORKSPACE" title="Load board" description="Review matching shipment requests and accept or decline Siftli’s recommended fixed price." />
@@ -1247,10 +1274,11 @@ function CarrierPages(props: {
         <PanelHeader title="Matching shipments" description={`${loads.length} ${t("compatible requests")}`} action={<StatusTag value={verification} label={verification === "pending" ? "Carrier verification pending" : undefined} />} />
         {verification !== "approved" ? <EmptyState title="Verification required" detail="Your documents must be reviewed and your carrier profile approved before you can access shipper requests." />
           : loads.length ? <>
-            {missingDocuments.length > 0 && <div className="verification-banner verification-approved" role="status"><ShieldCheck size={17} /><span><strong>{t("Carrier documents need attention")}</strong><small>{t("Approved carrier has incomplete required documents: {count} checks need approval.", { count: missingDocuments.length })}</small></span><button className="text-action" onClick={() => props.onNavigate("documents")}>{t("Upload documents")} <ArrowRight size={13} /></button></div>}
-            <div className="functional-list">{loads.map((shipment) => <LoadCard key={shipment.id} shipment={shipment} trucks={trucks} bookings={bookings} pricing={props.pricing} ratingSummaries={props.ratingSummaries} onRespond={props.onRespondToShipment} canRespond={canRespondToLoads} busy={props.busy} />)}</div>
+            <div className="functional-list">{loads.map((shipment) => <LoadCard key={shipment.id} shipment={shipment} trucks={eligibleTrucks} bookings={bookings} pricing={props.pricing} ratingSummaries={props.ratingSummaries} onRespond={props.onRespondToShipment} canRespond={canRespondToLoads} busy={props.busy} />)}</div>
           </>
-              : <EmptyState title="No open requests match your fleet" detail="Check the truck's current city, destination, type, cargo support, date and availability." />}
+              : eligibleTrucks.length === 0 && trucks.length > 0
+                ? <EmptyState title="Truck and driver files need approval" detail="Your trucks will appear here after the vehicle and assigned driver's documents are approved." />
+                : <EmptyState title="No open requests match your fleet" detail="Check the truck's current city, destination, type, cargo support, date and availability." />}
       </div>
     </>}
     {activePage === "offers" && <>
@@ -1281,8 +1309,9 @@ function CarrierPages(props: {
       <section className="panel functional-panel"><PanelHeader title="Confirmed shipments" description="Update a booking as you collect and deliver the cargo." />{props.bookings.length ? <div className="functional-list">{props.bookings.map((booking) => <BookingCard key={booking.id} booking={booking} onUpdate={props.onUpdateTrip} busy={props.busy} />)}</div> : <EmptyState title="No bookings yet" detail="A booking is created after the shipper chooses your fixed-price response." />}</section>
     </>}
     {activePage === "fleet" && <>
-      <PageTitle kicker="CARRIER WORKSPACE" title="Fleet and availability" description="Register trucks with their capacity, current city, destinations and availability." action={<Button onClick={() => props.setNewTruckOpen(!props.newTruckOpen)}><Plus size={16} />{t("Add truck")}</Button>} />
-      {props.newTruckOpen && <section className="panel functional-panel"><PanelHeader title="Register a truck" description="Choose its current city, load limits and availability." /><TruckForm onSubmit={props.onAddTruck} busy={props.busy} /></section>}
+      <PageTitle kicker="CARRIER WORKSPACE" title="Fleet and availability" description="Register trucks with their assigned driver. Each vehicle needs its own approved documents before it can receive requests." action={<Button disabled={verification !== "approved" || missingCompanyDocuments.length > 0} title={verification !== "approved" || missingCompanyDocuments.length > 0 ? t("Approve the company dossier before adding a truck.") : undefined} onClick={() => props.setNewTruckOpen(!props.newTruckOpen)}><Plus size={16} />{t("Add truck")}</Button>} />
+      {(verification !== "approved" || missingCompanyDocuments.length > 0) && <div className="functional-note functional-note-warning"><ShieldCheck size={15} /><span>{t("Siftli must approve the company documents before you can register trucks.")}</span><button className="text-action" onClick={() => { setDocumentScope("company"); props.onNavigate("documents"); }}>{t("Manage company documents")}</button></div>}
+      {props.newTruckOpen && verification === "approved" && missingCompanyDocuments.length === 0 && <section className="panel functional-panel"><PanelHeader title="Register a truck" description="Enter the vehicle details and its assigned driver's contact information. The truck will become eligible after all its files are approved." /><TruckForm onSubmit={props.onAddTruck} busy={props.busy} /></section>}
       <section className="panel functional-panel">
         <PanelHeader title="Your registered trucks" description={trucks.length + " " + t("vehicles in your fleet")} />
         {trucks.length ? <div className="functional-list">{trucks.map((truck) => <article className="functional-card" key={truck.id}>
@@ -1291,27 +1320,38 @@ function CarrierPages(props: {
             <strong>{truck.label}</strong>
             <span>{t(truck.vehicle_type)} · {truck.capacity_tonnes} {t("tonnes")} · {t(truck.home_city)}</span>
             <small>{t("Destinations")} {truck.destination_cities.length ? truck.destination_cities.map((city) => t(city)).join(", ") : t("Any city")} · {t("From")} {dateLabel(truck.available_from)}</small>
+            <small>{t("Assigned driver")}: {truck.driver_name} Â· {truck.driver_phone}</small>
             <label className="fleet-adm-class">{t("ADM vehicle class")}<select value={truck.adm_class ?? 3} onChange={(event) => props.onSetTruckAdmClass(truck, event.target.value)}>{[1, 2, 3].map((vehicleClass) => <option key={vehicleClass} value={vehicleClass}>{t("ADM class {class}", { class: vehicleClass })}</option>)}</select><small>{t("Typical semi-trailers with more than 2 axles and height over 1.30 m at the front axle use ADM class 3. Confirm the class for the full tractor-trailer combination.")}</small></label>
-            <StatusTag value={truck.is_available ? "available" : "paused"} />
+            <StatusTag value={truckIsEligible(truck) ? (truck.is_available ? "available" : "paused") : "pending"} label={truckIsEligible(truck) ? undefined : "Truck documents pending"} />
+            {!truckIsEligible(truck) && <small className="carrier-review-rule">{t("{count} vehicle or driver document checks still need approval.", { count: (truckDocumentStatus.get(truck.id)?.length ?? 0) + (missingCompanyDocuments.length ? 1 : 0) })}</small>}
           </div>
-          <div className="functional-actions"><Button variant="secondary" onClick={() => props.onToggleTruck(truck)}>{t(truck.is_available ? "Pause availability" : "Set available")}</Button><button className="text-action text-action-danger" onClick={() => props.onRemoveTruck(truck)}>{t("Remove")}</button></div>
+          <div className="functional-actions"><Button variant="secondary" onClick={() => { props.setDocTruckId(truck.id); setDocumentScope("truck"); props.onNavigate("documents"); }}>{t("Manage truck documents")}</Button><Button variant="secondary" disabled={!truck.is_available && !truckIsEligible(truck)} title={!truck.is_available && !truckIsEligible(truck) ? t("Approve this truck's documents before making it available.") : undefined} onClick={() => props.onToggleTruck(truck)}>{t(truck.is_available ? "Pause availability" : "Set available")}</Button><button className="text-action text-action-danger" onClick={() => props.onRemoveTruck(truck)}>{t("Remove")}</button></div>
         </article>)}</div> : <EmptyState title="No vehicles registered" detail="Add a truck so Siftli can compare its capacity and route with new shipments." />}
       </section>
     </>}
     {activePage === "documents" && <>
-      <PageTitle kicker="CARRIER WORKSPACE" title="Carrier documents" description="Upload each required file for Siftli operations to review your carrier account." />
+      <PageTitle kicker="CARRIER WORKSPACE" title="Verification documents" description="Company documents are approved once per account. Every truck and its assigned driver have a separate review." />
       <section className="panel functional-panel" id="carrier-documents">
-        <PanelHeader title="Verification status" description="Your trucks are listed and fixed-price requests are available after all required documents are approved." action={<StatusTag value={verification} />} />
-        <div className="functional-note"><ShieldCheck size={15} />{t(verification === "approved" ? "Your carrier account is approved." : "Keep the required documents current. Operations will review uploaded files and update your account status.")}</div>
-        {verification === "approved" && missingDocuments.length > 0 && <div className="functional-note functional-note-warning" role="status"><CircleHelp size={15} /><span>{t("Approved carrier has incomplete required documents: {count} checks need approval.", { count: missingDocuments.length })}</span></div>}
-        <div className="carrier-document-requirements">
-          <strong>{t("Documents required for carrier approval")}</strong>
-          <ul>{carrierDocumentRequirementNotes.map((requirement) => <li key={requirement}>{t(requirement)}</li>)}</ul>
+        <PanelHeader title="Verification status" description={props.documentScope === "company" ? "The company account must be approved before trucks can be registered." : "Each truck and assigned driver must pass review before the truck appears in requests."} action={<StatusTag value={props.documentScope === "company" ? verification : selectedDocumentTruck && truckIsEligible(selectedDocumentTruck) ? "approved" : "pending"} />} />
+        <div className="document-scope-tabs" role="tablist" aria-label={t("Document category")}>
+          <button type="button" role="tab" aria-selected={props.documentScope === "company"} className={props.documentScope === "company" ? "document-scope-tab active" : "document-scope-tab"} onClick={() => setDocumentScope("company")}><Building2 size={15} />{t("Company documents")}</button>
+          <button type="button" role="tab" aria-selected={props.documentScope === "truck"} className={props.documentScope === "truck" ? "document-scope-tab active" : "document-scope-tab"} onClick={() => setDocumentScope("truck")}><Truck size={15} />{t("Truck and driver documents")}</button>
         </div>
+        {props.documentScope === "company" ? <>
+          <div className="functional-note"><ShieldCheck size={15} />{t(verification === "approved" ? "Your company dossier is approved. You can add trucks." : "Upload these company files. Admin approval unlocks truck registration.")}</div>
+          <div className="carrier-document-requirements"><strong>{t("Company file checklist")}</strong><ul>{companyDocumentRequirementNotes.map((requirement) => <li key={requirement}>{t(requirement)}</li>)}</ul></div>
+        </> : <>
+          {trucks.length > 0 ? <label className="document-truck-select">{t("Truck concerned")}<select value={props.docTruckId} onChange={(event) => props.setDocTruckId(event.target.value)}>{trucks.map((truck) => <option key={truck.id} value={truck.id}>{truck.label} · {t(truck.vehicle_type)}</option>)}</select></label> : <EmptyState title="Add a truck after company approval" detail="Truck-specific documents can be uploaded after your company dossier has been approved and a truck is registered." />}
+          {selectedDocumentTruck && <>
+            <div className="functional-note"><Truck size={15} /><span><strong>{selectedDocumentTruck.label}</strong> · {t("Assigned driver")}: {selectedDocumentTruck.driver_name} ({selectedDocumentTruck.driver_phone})</span></div>
+            <div className="carrier-document-requirements"><strong>{t("Truck and driver file checklist")}</strong><ul>{truckDocumentRequirementNotes.map((requirement) => <li key={requirement}>{t(requirement)}</li>)}</ul></div>
+          </>}
+        </>}
+        {scopedMissingRequirements.length > 0 && <div className="functional-note functional-note-warning" role="status"><CircleHelp size={15} /><span>{t("{count} required files are missing or still need admin approval.", { count: scopedMissingRequirements.length })}</span></div>}
         <form className="functional-upload-form functional-document-form" onSubmit={props.onUploadDocument}>
           <label>{t("Document category")}
             <select value={props.docType} onChange={(event) => setDocumentType(event.target.value as CarrierDocumentType)}>
-              {carrierDocumentTypes.map((option) => <option key={option.value} value={option.value}>{t(option.label)}</option>)}
+              {documentTypes.map((option) => <option key={option.value} value={option.value}>{t(option.label)}</option>)}
             </select>
           </label>
           <label>{t("File to upload")}
@@ -1319,32 +1359,19 @@ function CarrierPages(props: {
               {documentDetails.map((option) => <option key={option.value} value={option.value}>{t(option.label)}</option>)}
             </select>
           </label>
-          {needsTruck && <label>{t("Truck concerned")}
-            <select value={props.docTruckId} onChange={(event) => {
-              const nextTruck = trucks.find((truck) => truck.id === event.target.value);
-              props.setDocTruckId(event.target.value);
-              if (props.docDetail === "atp_certificate" && nextTruck?.vehicle_type !== "Refrigerated") props.setDocDetail("technical_inspection");
-            }} required>
-              <option value="">{t("Select a truck")}</option>
-              {trucks.map((truck) => <option key={truck.id} value={truck.id}>{truck.label} · {t(truck.vehicle_type)}</option>)}
-            </select>
-          </label>}
-          {needsDriver && <label>{t("Driver full name")}
-            <input value={props.docDriverName} onChange={(event) => props.setDocDriverName(event.target.value)} minLength={2} maxLength={120} autoComplete="name" required />
-          </label>}
           {needsIssueDate && <label>{t("Issue date on the Kbis extract")}
             <input name="documentIssuedAt" type="date" min={earliestKbisInputDate} max={todayInputDate} value={props.docIssueDate} onChange={(event) => props.setDocIssueDate(event.target.value)} required />
           </label>}
           <label>{t("Choose a file")}
             <input type="file" accept="application/pdf,image/jpeg,image/png" onChange={(event) => props.setDocFile(event.target.files?.[0] ?? null)} required />
           </label>
-          <Button disabled={props.busy || !props.docFile || (needsTruck && !trucks.length)}><FileCheck2 size={15} />{t("Upload for review")}</Button>
-          {needsTruck && !trucks.length && <small className="document-upload-hint">{t("Add a truck in Fleet before uploading its documents.")}</small>}
+          <Button disabled={props.busy || !props.docFile || (props.documentScope === "truck" && !selectedDocumentTruck) || (needsTruck && !props.docTruckId)}><FileCheck2 size={15} />{t(props.documentScope === "company" ? "Upload company file for review" : "Upload truck or driver file for review")}</Button>
+          {props.documentScope === "company" && verification !== "approved" && <small className="document-upload-hint">{t("Admin review of the company dossier is required before truck registration.")}</small>}
         </form>
       </section>
       <section className="panel functional-panel">
-        <PanelHeader title="Submitted files" description={`${documents.length} ${t("documents on this carrier account")}`} />
-        {documents.length ? <div className="functional-list">{documents.map((document) => <article className="functional-card" key={document.id}>
+        <PanelHeader title={props.documentScope === "company" ? "Company files" : "Truck and driver files"} description={`${scopedDocuments.length} ${t("submitted files in this category")}`} />
+        {scopedDocuments.length ? <div className="functional-list">{scopedDocuments.map((document) => <article className="functional-card" key={document.id}>
           <span className="fleet-truck-icon"><FileCheck2 size={18} /></span>
           <div className="functional-card-main">
             <strong>{t(carrierDocumentTypeLabel(document.document_type))}</strong>
@@ -1356,7 +1383,7 @@ function CarrierPages(props: {
           </div>
           <StatusTag value={document.review_status} />
           {document.review_notes && <small>{document.review_notes}</small>}
-        </article>)}</div> : <EmptyState title="No verification files yet" detail="Upload the requested company and transport documents." />}
+        </article>)}</div> : <EmptyState title="No files submitted in this category" detail={props.documentScope === "company" ? "Upload the company registration, transport authorization, insurance, Kbis and CNSS files." : "Select a truck and upload its vehicle and assigned driver's documents."} />}
       </section>
     </>}
     {activePage === "earnings" && <><PageTitle kicker="CARRIER WORKSPACE" title="Completed trips" description="See the value of bookings marked delivered by your fleet." /><section className="panel functional-panel"><div className="functional-earnings-total"><span>{t("Cash received from shippers")}</span><strong>{completed.reduce((sum, booking) => sum + booking.accepted_price_mad, 0).toLocaleString(currentLocale())} {t("MAD")}</strong><small>{t("New bookings include Siftli's commission in the shipper total; carriers remit it periodically.")}</small></div>{completed.length ? <div className="functional-list">{completed.map((booking) => <BookingCard key={booking.id} booking={booking} onUpdate={props.onUpdateTrip} busy={props.busy} />)}</div> : <EmptyState title="No delivered trips" detail="Completed bookings will appear here after you mark them delivered." />}</section></>}
@@ -1766,11 +1793,15 @@ function TruckForm({ onSubmit, busy }: { onSubmit: (event: FormEvent<HTMLFormEle
       <CitySelectForm label="Current city" name="homeCity" />
     </div>
     <div className="functional-form-grid">
+      <label>{t("Assigned driver full name")}<input name="driverName" autoComplete="name" required minLength={2} maxLength={120} /></label>
+      <label>{t("Assigned driver phone")}<input name="driverPhone" type="tel" autoComplete="tel" required minLength={7} maxLength={30} /></label>
+    </div>
+    <div className="functional-form-grid">
       <label>{t("Cargo types (comma-separated)")}<input name="cargoTypes" defaultValue={t("General cargo")} placeholder={t("For example: Steel & metal, General cargo")} /></label>
       <label>{t("Preferred destinations (comma-separated)")}<input name="destinations" placeholder={t("For example: Marrakech, Rabat")} /></label>
       <label>{t("Available from")}<input name="availableFrom" type="date" min={availableFrom || undefined} value={availableFrom} onChange={(event) => setAvailableFrom(event.target.value)} required /></label>
     </div>
-    <div className="functional-form-submit"><span>{t("Truck listings are visible to shippers after carrier verification.")}</span><Button disabled={busy}><Plus size={15} />{t("Add to fleet")}</Button></div>
+    <div className="functional-form-submit"><span>{t("Add the assigned driver now. Upload this truck's vehicle and driver files after registration; admin approval is required before requests appear.")}</span><Button disabled={busy}><Plus size={15} />{t("Add to fleet")}</Button></div>
   </form>;
 }
 
@@ -1888,7 +1919,7 @@ function CarrierOfferDocumentsDisclosure({ carrierId, carrierName, truckId, truc
   const sections = [
     { title: "Company documents", files: carrierDocuments.filter((document) => !document.truck_id && document.document_type !== "driver_documents") },
     { title: "Documents for this truck", files: carrierDocuments.filter((document) => document.truck_id === truckId) },
-    { title: "Driver documents", files: carrierDocuments.filter((document) => document.document_type === "driver_documents" && (!document.truck_id || document.truck_id === truckId)) },
+    { title: "Driver documents", files: carrierDocuments.filter((document) => document.document_type === "driver_documents" && document.truck_id === truckId) },
   ];
 
   return <details className="carrier-offer-documents">
@@ -1945,40 +1976,50 @@ function CarrierResponseCard({ offer, documents, onOpenDocument, onSelect, busy 
   </article>;
 }
 
+function CarrierAdminDocumentRows(props: { files: CarrierDocument[]; onOpenDocument: (document: CarrierDocument) => void; onReviewDocument: (document: CarrierDocument, status: "approved" | "rejected") => void; busy: boolean; reviewable?: boolean }) {
+  return props.files.length ? <div className="carrier-doc-list">{props.files.map((document) => <div className="carrier-doc-row" key={document.id}>
+    <span className="carrier-doc-review-copy">
+      <strong>{t(carrierDocumentTypeLabel(document.document_type))}</strong>
+      {document.document_detail && <small>{t(carrierDocumentDetailLabel(document.document_type, document.document_detail))}</small>}
+      {document.truck_label && <small>{t("Truck concerned")}: {document.truck_label}</small>}
+      {document.driver_name && <small>{t("Driver")}: {document.driver_name}</small>}
+      {document.document_issued_at && <small>{t("Issued")}: {dateLabel(document.document_issued_at)}</small>}
+      <StatusTag value={document.review_status} />
+    </span>
+    <button className="text-action" onClick={() => props.onOpenDocument(document)}>{t("Open file")}</button>
+    {document.review_status === "pending" && props.reviewable !== false && <>
+      <button className="text-action" disabled={props.busy} onClick={() => props.onReviewDocument(document, "approved")}>{t("Approve file")}</button>
+      <button className="text-action text-action-danger" disabled={props.busy} onClick={() => props.onReviewDocument(document, "rejected")}>{t("Reject file")}</button>
+    </>}
+  </div>)}</div> : <small>{t("No documents submitted yet")}</small>;
+}
+
 function CarrierReviewList(props: { carriers: AdminProfile[]; trucks: TruckRow[]; documents: CarrierDocument[]; onReview: (carrier: AdminProfile, status: "approved" | "rejected" | "pending") => void; onOpenDocument: (document: CarrierDocument) => void; onReviewDocument: (document: CarrierDocument, status: "approved" | "rejected") => void; busy: boolean }) {
   return <div className="functional-list">{props.carriers.map((carrier) => {
     const files = props.documents.filter((document) => document.carrier_id === carrier.id);
     const carrierTrucks = props.trucks.filter((truck) => truck.carrier_id === carrier.id);
-    const missingRequirements = missingCarrierDocumentRequirements(carrierTrucks, files);
+    const companyFiles = files.filter((document) => document.truck_id === null && document.document_type !== "driver_documents");
+    const companyMissing = missingCompanyDocumentRequirements(companyFiles);
+    const truckGroups = carrierTrucks.map((truck) => ({
+      truck,
+      files: files.filter((document) => document.truck_id === truck.id),
+      missing: missingTruckDocumentRequirements(truck, files),
+    }));
+    const unlinkedDriverFiles = files.filter((document) => document.document_type === "driver_documents" && document.truck_id === null);
     return <article className="functional-card carrier-review-card" key={carrier.id}>
       <div className="functional-card-main">
         <strong>{carrier.company_name || t("Unnamed carrier")}</strong>
         <span>{carrier.full_name} · {carrier.phone || t("Phone not provided")}</span>
         <StatusTag value={carrier.verification_status} />
-        <div className="carrier-doc-list">
-          {files.length ? files.map((document) => <div className="carrier-doc-row" key={document.id}>
-            <span className="carrier-doc-review-copy">
-              <strong>{t(carrierDocumentTypeLabel(document.document_type))}</strong>
-              {document.document_detail && <small>{t(carrierDocumentDetailLabel(document.document_type, document.document_detail))}</small>}
-              {document.truck_label && <small>{t("Truck concerned")}: {document.truck_label}</small>}
-              {document.driver_name && <small>{t("Driver")}: {document.driver_name}</small>}
-              {document.document_issued_at && <small>{t("Issued")}: {dateLabel(document.document_issued_at)}</small>}
-              <StatusTag value={document.review_status} />
-            </span>
-            <button className="text-action" onClick={() => props.onOpenDocument(document)}>{t("Open file")}</button>
-            {document.review_status === "pending" && <>
-              <button className="text-action" disabled={props.busy} onClick={() => props.onReviewDocument(document, "approved")}>{t("Approve file")}</button>
-              <button className="text-action text-action-danger" disabled={props.busy} onClick={() => props.onReviewDocument(document, "rejected")}>{t("Reject file")}</button>
-            </>}
-          </div>) : <small>{t("No documents submitted yet")}</small>}
+        <div className="carrier-admin-document-groups">
+          <section><h4>{t("Company documents")}</h4><CarrierAdminDocumentRows files={companyFiles} onOpenDocument={props.onOpenDocument} onReviewDocument={props.onReviewDocument} busy={props.busy} />{companyMissing.length > 0 && <small className="carrier-review-rule">{t("Company dossier is missing or awaiting approval of {count} required files.", { count: companyMissing.length })}</small>}</section>
+          {truckGroups.map(({ truck, files: truckFiles, missing }) => <section key={truck.id}><h4>{t("Truck and driver documents")} · {truck.label} · {truck.driver_name}</h4><CarrierAdminDocumentRows files={truckFiles} onOpenDocument={props.onOpenDocument} onReviewDocument={props.onReviewDocument} busy={props.busy} />{missing.length > 0 && <small className="carrier-review-rule">{t("{count} truck or driver files still need approval.", { count: missing.length })}</small>}</section>)}
+          {unlinkedDriverFiles.length > 0 && <section><h4>{t("Unassigned legacy driver files")}</h4><CarrierAdminDocumentRows files={unlinkedDriverFiles} onOpenDocument={props.onOpenDocument} onReviewDocument={props.onReviewDocument} busy={props.busy} reviewable={false} /></section>}
         </div>
-        {missingRequirements.length > 0 && <small className="carrier-review-rule">{t("Incomplete required document checks: {count}.", { count: missingRequirements.length })}</small>}
-        {carrier.verification_status === "approved" && missingRequirements.length > 0 && <small className="carrier-review-rule">{t("This carrier is approved but has outstanding required documents. Return the profile to pending review until the dossier is complete.")}</small>}
       </div>
       <div className="functional-actions">
-        <Button disabled={props.busy || carrier.verification_status === "approved"} title={carrier.verification_status === "approved" ? t("Carrier is already approved.") : undefined} onClick={() => props.onReview(carrier, "approved")}><BadgeCheck size={14} />{t(carrier.verification_status === "approved" ? "Carrier approved" : "Approve carrier")}</Button>
-        {carrier.verification_status !== "approved" && missingRequirements.length > 0 && <small className="carrier-review-rule">{t("Approval is blocked until all required documents are uploaded and approved.")} ({missingRequirements.length})</small>}
-        {carrier.verification_status === "approved" && missingRequirements.length > 0 && <Button variant="secondary" disabled={props.busy} onClick={() => props.onReview(carrier, "pending")}>{t("Return to pending review")}</Button>}
+        <Button disabled={props.busy || carrier.verification_status === "approved" || companyMissing.length > 0} title={carrier.verification_status === "approved" ? t("Carrier is already approved.") : companyMissing.length > 0 ? t("Company documents must be approved before adding trucks.") : undefined} onClick={() => props.onReview(carrier, "approved")}><BadgeCheck size={14} />{t(carrier.verification_status === "approved" ? "Carrier approved" : "Approve carrier")}</Button>
+        {carrier.verification_status !== "approved" && companyMissing.length > 0 && <small className="carrier-review-rule">{t("Approval is blocked until all required company documents are uploaded and approved.")} ({companyMissing.length})</small>}
         <Button variant="secondary" disabled={props.busy || carrier.verification_status === "rejected"} onClick={() => props.onReview(carrier, "rejected")}>{t("Reject")}</Button>
       </div>
     </article>;
