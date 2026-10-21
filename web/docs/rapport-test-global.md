@@ -1,6 +1,6 @@
 # Rapport de contrôle — Siftli
 
-**Note de lecture :** la dernière navigation de production décrite ici date du 19 octobre 2026. La revue du code local et la vérification du schéma Supabase ont été actualisées au 21 octobre; aucune nouvelle navigation ni écriture métier n’a été faite. Les mesures et constats détaillés plus bas restent des observations historiques du 19 octobre.
+**Note de lecture :** la dernière navigation complète de production décrite ici date du 19 octobre 2026. Le 21 octobre, le chemin transporteur a été ouvert en lecture seule, mais la session Edge était connectée avec un profil expéditeur et l’application a correctement refusé cet espace avec un message de rôle incompatible. La revue du code et le schéma Supabase ont aussi été actualisés; aucune écriture métier n’a été faite. Les autres mesures détaillées restent des observations historiques du 19 octobre.
 
 **Date du contrôle :** 19 octobre 2026<br>
 **Environnement :** production, https://siftli-xi.vercel.app<br>
@@ -15,9 +15,9 @@ Les points suivants proviennent de la lecture des composants et migrations locau
 - Le calcul de prix vérifie que l’estimation est finie avant d’enregistrer une demande; les valeurs d’entrée sont normalisées et les références de demande utilisent un identifiant plus long.
 - Les composants comprennent les raccourcis transporteur, les détails de documents manquants, les données de provenance diesel, les liaisons de péage ADM et les chaînes ajoutées aux dictionnaires de langue. Leur rendu de production n’a pas été recontrôlé.
 - Le dossier local contient trente et une migrations. Les quatre migrations de commission ajoutent à Supabase le montant total payé par l’expéditeur, le taux et le montant figés au devis, et la distinction avec les demandes historiques; elles sont présentes dans l’historique distant et le déclencheur de réservation utilise ces champs.
-- Le transporteur peut accepter ou refuser le prix recommandé fixe enregistré sur la demande. Une acceptation confirme immédiatement une réservation sur un camion compatible et ferme les réponses concurrentes. Pour les nouvelles demandes, l’expéditeur paie le prix total en espèces au transporteur, commission Siftli incluse; le transporteur reverse ensuite cette commission périodiquement. Les anciennes demandes conservent leur ancien calcul.
+- Le transporteur peut accepter ou refuser le prix recommandé fixe enregistré sur la demande. Une acceptation reste une réponse à examiner; l’expéditeur choisit le transporteur après vérification de ses documents et ce choix crée la réservation. Pour les nouvelles demandes, l’expéditeur paie le prix total en espèces au transporteur, commission Siftli incluse; le transporteur reverse ensuite cette commission périodiquement. Les anciennes demandes conservent leur ancien calcul.
 - L’écran expéditeur présente les offres par expédition et permet d’en confirmer une pour chaque demande. Cette interaction n’a pas été testée dans le navigateur depuis les changements de code.
-- Les anciens gestionnaires API ChariPay ont été retirés du code local; les fonctions et tables de paiement sont remplacées ou archivées par les migrations de règlement direct. La base distante n’a pas été vérifiée.
+- Les anciens gestionnaires API ChariPay ont été retirés du code local; les fonctions et tables de paiement sont remplacées ou archivées par les migrations de règlement direct. L’historique Supabase a été consulté le 21 octobre pour vérifier les migrations de commission.
 - Aucun parcours métier, réglage Vercel ou cycle de paiement n’a été revérifié depuis le contrôle du 19 octobre. Les migrations de commission, leurs colonnes et le déclencheur de réservation ont été vérifiés sur Supabase le 21 octobre.
 
 ## Synthèse
@@ -29,12 +29,13 @@ Les points suivants proviennent de la lecture des composants et migrations locau
 | F-01, F-02 — prix absent ou NaN | Paramètres de prix normalisés avec des valeurs de repli; une demande n’est pas envoyée si son prix indicatif n’est pas un entier positif fini. Le même garde-fou alimente la recherche publique et les espaces. | Corrigé localement; l’écriture Supabase n’a pas été rejouée en production. |
 | F-03 — références dupliquées | Les écrans affichent maintenant les 8 derniers caractères de l’identifiant, qui sont uniques pour les UUID de démonstration. | Corrigé localement. |
 | F-04 — raccourcis transporteur | « Ajouter un camion » ouvre la page Flotte avec le formulaire ouvert; « Consulter les demandes » navigue vers le tableau; l’accès aux documents navigue vers leur page. | Corrigé localement. |
-| F-05 — profil approuvé avec dossier incomplet | Le transporteur voit les pièces manquantes et perd l’accès aux demandes tant que les exigences documentaires ne sont pas approuvées; l’admin peut remettre le profil en attente. | Garde-fous d’interface ajoutés. L’éligibilité des camions dans la recherche publique reste gouvernée par le statut en base; aucune migration serveur n’a été créée ou appliquée, car l’historique local et distant doit d’abord être réconcilié. |
+| F-05 — profil approuvé avec dossier incomplet | Le transporteur voit les pièces manquantes; les actions de réponse restent bloquées tant que les exigences documentaires ne sont pas approuvées. | Les demandes compatibles restent visibles pour les transporteurs approuvés; le statut du profil et l’état des documents sont distingués. |
 | F-06, F-07 — transparence diesel/ADM et ancien péage au km | Le guide affiche le prix diesel unitaire entre parenthèses à côté de « Carburant », sans paragraphe de détail; les résultats publics affichent chaque liaison entrée → sortie et son montant. L’ancien forfait au km n’est plus utilisé dans l’estimation ni affiché; sa valeur historique est conservée en base pour compatibilité. | Présent dans le code local; déploiement à confirmer. Le guide exige la classe ADM pour chiffrer le péage. |
 | F-08 — fréquence de mise à jour du diesel | L’interface distingue la dernière vérification de la date de la valeur publiée; le projet contient déjà la tâche quotidienne. | Copie et planification présentes; exécution quotidienne réelle à surveiller. |
 | F-09 — chaînes françaises et arabes | Les boutons, titres et libellés relevés dans le rapport, ainsi que les états de documents incomplets et de données manquantes, ont été ajoutés aux dictionnaires FR/AR. | Corrigé pour les chaînes relevées; couverture globale à poursuivre. |
 | F-10 — flux sur la carte | Le code local affiche les couloirs routiers publiés par les transporteurs; le défaut de tuiles vides sur la capture production n’a pas été reproduit depuis. | Flux présents dans le code local; rendu production à confirmer après déploiement. |
 | F-11 — offres et réservations incomplètes | Les cartes indiquent explicitement quand l’itinéraire, le poids, la date, la fréquence ou le camion manque. | Affichage corrigé localement; les enregistrements Supabase n’ont pas été réécrits. |
+| F-12 — demandes expéditeur invisibles dans l’espace transporteur | Une demande récente Efaix Casa–Marrakech, 10 t, camion porte-conteneur, est enregistrée « requested », sans réponse Atlas, et correspond à un camion Atlas disponible. La politique RLS permet à un transporteur approuvé de lire les demandes ouvertes. | Cause trouvée dans l’interface : elle masquait toutes les demandes si un seul document obligatoire manquait. Correctif poussé et inclus dans le déploiement de production READY (SHA 77233a1, descendant de ac88bf6); les demandes compatibles restent visibles, mais accepter/refuser demeure bloqué jusqu’à validation des documents. Le rendu avec une session transporteur n’a pas été vérifié : la session Edge disponible est celle d’un expéditeur. |
 | Règlement et migrations | Pour les nouvelles demandes, le prix en espèces inclut la commission; le transporteur reçoit le total et reverse la commission périodiquement. Les migrations et le déclencheur associés sont présents sur Supabase; les gestionnaires ChariPay ont été retirés du code local. | Schéma et historique vérifiés le 21 octobre; le parcours métier reste à vérifier en staging. |
 
 La compilation de production Next.js et le contrôle TypeScript ont réussi le 21 octobre après la mise à jour du calcul et des documents. Aucun parcours métier n’a été soumis en production pendant cette mise à jour.
@@ -91,7 +92,7 @@ Dans la vue d’ensemble transporteur, **Add truck** n’a pas ouvert de formula
 **Priorité : P1 pour une mise en service; P2 pour les données de démonstration**<br>
 **État :** reproduit dans le compte transporteur de démonstration.
 
-La page Documents indique que le compte transporteur est approuvé et le tableau lui permet de proposer des prix, alors que la liste contient des pièces requises en attente et une pièce rejetée. La même page explique que camions et offres ne sont activés qu’après approbation de toutes les pièces obligatoires. Vérifier la règle métier d’approbation et la cohérence des données de démonstration, puis distinguer clairement « profil approuvé » et « dossier documentaire complet » s’il s’agit de deux états différents.
+La page Documents indique que le compte transporteur est approuvé alors que des pièces requises restent à valider. Le profil approuvé et le dossier documentaire complet sont donc deux états distincts. Correctif de flux : les demandes compatibles sont maintenant visibles au transporteur approuvé malgré les pièces manquantes; ses actions accepter/refuser restent désactivées jusqu’à validation des documents.
 
 ### F-06 — La ventilation de prix ne justifie pas encore le péage ni le carburant
 
@@ -136,6 +137,13 @@ Après le retour sur l’accueil, le panneau de carte était vide sur la premiè
 **État :** observé dans Offres et réservations et Revenus transporteur.
 
 Certaines cartes affichent le type de marchandise mais pas l’itinéraire, la date ou le poids (« Non renseigné », ou une valeur vide suivie de t). Les autres cartes ont des détails complets. Vérifier les relations des jeux de démonstration entre réservations, offres et expéditions; masquer ou signaler clairement les valeurs manquantes plutôt que de présenter des dossiers incomplets comme des parcours réels.
+
+### F-12 — Demandes récentes invisibles dans l’espace transporteur
+
+**Priorité : P1 — empêche de répondre aux demandes**<br>
+**État :** cause reproduite dans le code et corrigée; correctif inclus dans le déploiement de production READY 77233a1, mais rendu transporteur non vérifié dans le navigateur faute d’une session transporteur active.
+
+La demande récente Efaix Casablanca–Marrakech (10 t, porte-conteneur, statut « requested ») est présente dans Supabase, sans réponse Atlas, et correspond à un camion disponible du compte Atlas Transport Demo. La politique RLS « Participants and admins can read shipments » autorise bien un transporteur approuvé à lire les demandes ouvertes. La cause était côté interface : la liste devenait vide si des documents requis restaient à valider. La correction maintient les demandes compatibles visibles, tout en désactivant accepter/refuser jusqu’à validation des documents. Le code correctif ac88bf6 est un ancêtre du déploiement production READY 77233a1. Dans la session navigateur disponible, l’espace transporteur renvoie un message de rôle incompatible car la session est celle d’un expéditeur; il faut se connecter avec le compte transporteur pour confirmer le rendu visuel.
 
 ## Contrôles qui ont réussi
 
@@ -195,7 +203,7 @@ Les tables de péages sont remplies. Le contrôle a retrouvé Casablanca–Rabat
 
 ### Désynchronisation de l’historique de migrations
 
-Au contrôle du 19 octobre, le dossier local contenait 10 fichiers SQL et l’historique distant consulté 8 entrées; les migrations de fondation et les versions de paiement semblaient désynchronisées. La note du 20 octobre indiquait 20 migrations; le dépôt en contient maintenant 26. L’historique distant actuel n’a pas été vérifié. Comparer le schéma et l’historique distants au jeu local complet avant toute prochaine migration de production.
+Au contrôle du 19 octobre, le dossier local contenait 10 fichiers SQL et l’historique distant consulté 8 entrées; les migrations de fondation et les versions de paiement semblaient désynchronisées. La note du 20 octobre indiquait 20 migrations; le dépôt en contient maintenant 31. Le 21 octobre, l’historique Supabase a été consulté : les quatre migrations de commission figurent sur le projet actif `tkjoymqtpbbfbjcyriul`, et les colonnes de devis ainsi que les déclencheurs de réservation sont présents. L’ancien écart d’historique reste à réconcilier avant les prochaines migrations sans rapport avec ces changements.
 
 ## Ce qui est réellement relié et ce qui reste démo ou non vérifié
 
@@ -211,7 +219,7 @@ Au contrôle du 19 octobre, le dossier local contenait 10 fichiers SQL et l’hi
 | Règlement | Pour les nouvelles demandes, l’expéditeur paie en espèces au transporteur le total recommandé, commission incluse; le transporteur reverse cette commission périodiquement. Les anciennes demandes gardent leur calcul précédent. Les migrations de commission sont appliquées et visibles dans l’historique distant. Les gestionnaires API ChariPay ont été retirés du code; l’historique de paiement est archivé. |
 | Carte | Aperçu du trajet sélectionné; pas de suivi GPS temps réel du camion. La vue demandée de tous les flux reste à confirmer/implémenter |
 
-Les données Atlas Transport Demo et les dossiers d’expédition/offre associés sont bien présents dans Supabase et alimentent l’interface; leur persistance ne les transforme pas en dossiers commerciaux réels.
+Les données Atlas Transport Demo et les dossiers d’expédition/offre associés sont présents dans Supabase et alimentent l’interface; leur persistance ne les transforme pas en dossiers commerciaux réels. Lors de la vérification du 21 octobre, 15 demandes ouvertes récentes correspondaient à au moins un camion Atlas selon les critères de l’application. La demande Efaix Casablanca–Marrakech n’avait pas encore de réponse Atlas et devait donc apparaître après le déploiement du correctif d’interface.
 
 ## Actions non exécutées pour protéger la production
 
