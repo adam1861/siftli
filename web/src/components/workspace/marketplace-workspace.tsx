@@ -897,6 +897,9 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   const carrierMissingCompanyDocuments = role === "carrier" && profile
     ? missingCompanyDocumentRequirements(documents)
     : [];
+  const carrierTruckDocumentIssueCount = role === "carrier" && profile?.verification_status === "approved"
+    ? trucks.filter((truck) => truck.carrier_id === profile.id && missingTruckDocumentRequirements(truck, documents).length > 0).length
+    : 0;
   const carrierCanBrowseLoads = role !== "carrier"
     || (profile?.verification_status === "approved" && carrierMissingCompanyDocuments.length === 0);
   const carrierCanRespondToLoads = role !== "carrier"
@@ -954,6 +957,11 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
           <div className="sidebar-language"><LanguageToggle /></div>
           <button className="icon-button sidebar-refresh" type="button" aria-label={t("Refresh workspace data")} title={t("Refresh workspace data")} disabled={loading || busy} onClick={() => setReloadKey((key) => key + 1)}><RefreshCw size={16} /></button>
         </div>
+        {carrierTruckDocumentIssueCount > 0 && <button className="sidebar-doc-warning" type="button" title={t("Review fleet documents")} aria-label={t("Truck documents need attention") + ` (${carrierTruckDocumentIssueCount})`} onClick={() => navigateToPage("fleet")}>
+          <ShieldCheck className="sidebar-doc-warning-icon" size={17} aria-hidden="true" />
+          <span className="sidebar-doc-warning-copy"><strong>{t("Truck documents need attention")}</strong><small>{t("Some trucks are hidden from requests until their vehicle and assigned driver documents are approved.")}</small></span>
+          <ArrowRight className="sidebar-doc-warning-arrow" size={14} aria-hidden="true" />
+        </button>}
         <div className="sidebar-spacer" />
         <div className="sidebar-profile"><div className="avatar">{initials(person)}</div><span className="profile-copy"><strong>{person}</strong><small>{t(roleLabel)} {t("account")}</small></span><button type="button" className="functional-signout" onClick={signOut} aria-label={t("Sign out")}><X size={15} /></button></div>
       </aside>
@@ -1263,7 +1271,6 @@ function CarrierPages(props: {
     </>}
     {activePage === "overview" && <>
       {(verification !== "approved" || missingCompanyDocuments.length > 0) && <div className={`verification-banner verification-${verification}`}><ShieldCheck size={17} /><span><strong>{t(verification === "approved" ? "Company documents need attention" : verification === "rejected" ? "Verification needs an update" : "Carrier verification pending")}</strong><small>{t(verification === "approved" ? "Approved carrier has incomplete company document checks: {count}." : "Upload company documents. Siftli operations must approve them before you can add trucks.", { count: missingCompanyDocuments.length })}</small></span><button className="text-action" onClick={() => props.onNavigate("documents")}>{t("Upload company documents")} <ArrowRight size={13} /></button></div>}
-      {verification === "approved" && trucks.some((truck) => (truckDocumentStatus.get(truck.id)?.length ?? 0) > 0) && <div className="verification-banner verification-pending"><ShieldCheck size={17} /><span><strong>{t("Truck documents need attention")}</strong><small>{t("Some trucks are hidden from requests until their vehicle and assigned driver documents are approved.")}</small></span><button className="text-action" onClick={() => props.onNavigate("fleet")}>{t("Review fleet documents")} <ArrowRight size={13} /></button></div>}
       <PageTitle kicker="CARRIER WORKSPACE" title="Your carrier workspace" description="Manage fleet availability, respond to matching requests and track confirmed trips." action={<Button onClick={() => { props.setNewTruckOpen(true); props.onNavigate("fleet"); }}><Plus size={16} />{t("Add truck")}</Button>} />
       <CarrierOverview loads={loads} trucks={eligibleTrucks} bookings={bookings} realtimeConnected={props.realtimeConnected} onBrowseLoads={() => props.onNavigate("loads")} onRespondToRequest={() => props.onNavigate("loads")} />
     </>}
