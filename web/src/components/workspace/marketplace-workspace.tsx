@@ -30,9 +30,40 @@ type BookingStatus = "confirmed" | "in_transit" | "delivered";
 type ShipmentRow = { id: string; shipper_id: string; origin: string; destination: string; cargo_type: string; pickup_date: string; pickup_time?: string | null; estimated_duration_hours?: number | null; frequency: ShipmentFrequency; frequency_days: number[]; weight_tonnes: number; vehicle_type: string; indicative_price_mad: number; siftli_commission_included_in_price?: boolean; siftli_commission_percent?: number | null; siftli_commission_mad?: number | null; selected_truck_id: string | null; selected_carrier_name: string | null; selected_truck_label: string | null; target_carrier_id: string | null; target_truck_id: string | null; distance_km: number | null; status: ShipmentStatus; created_at: string; shipper?: { company_name?: string } | null };
 type OfferRow = { id: string; shipment_id: string; carrier_id: string; truck_id: string; offered_price_mad: number; note?: string | null; status: "pending" | "accepted" | "declined" | string; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "pickup_time" | "estimated_duration_hours" | "frequency" | "frequency_days" | "weight_tonnes" | "indicative_price_mad"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: { company_name?: string; verification_status?: string } | null };
 type BookingContact = { full_name?: string; company_name?: string; phone?: string };
-type BookingRow = { id: string; shipment_id: string; offer_id: string; shipper_id: string; carrier_id: string; truck_id: string; accepted_price_mad: number; siftli_commission_percent: number; siftli_commission_mad: number; siftli_commission_included_in_total?: boolean; siftli_commission_status: "legacy" | "due" | "received"; cash_due_from_shipper: boolean; status: BookingStatus; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "pickup_time" | "estimated_duration_hours" | "frequency" | "frequency_days" | "weight_tonnes"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: BookingContact | null; shipper?: BookingContact | null };
+type BookingRow = { id: string; shipment_id: string; offer_id: string; shipper_id: string; carrier_id: string; truck_id: string; accepted_price_mad: number; siftli_commission_percent: number; siftli_commission_mad: number; siftli_commission_included_in_total?: boolean; siftli_commission_status: "legacy" | "due" | "received"; cash_due_from_shipper: boolean; status: BookingStatus; created_at: string; updated_at?: string; delivered_at?: string | null; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "pickup_time" | "estimated_duration_hours" | "frequency" | "frequency_days" | "weight_tonnes"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: BookingContact | null; shipper?: BookingContact | null };
 type BookingReviewRow = { id: string; booking_id: string; reviewer_id: string; reviewee_id: string; rating: number; comment: string; is_demo: boolean; created_at: string };
 type RatingSummary = { average: number; count: number };
+type EarningsPeriod = "today" | "last_3_days" | "this_week" | "this_month";
+
+function addCalendarDays(date: Date, count: number) {
+  const result = new Date(date);
+  result.setDate(result.getDate() + count);
+  return result;
+}
+
+function earningsPeriodWindow(period: EarningsPeriod, now = new Date()) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const end = new Date(now);
+  if (period === "today") {
+    const previousStart = addCalendarDays(today, -1);
+    return { start: today, end, previousStart, previousEnd: new Date(previousStart.getTime() + end.getTime() - today.getTime()) };
+  }
+  if (period === "last_3_days") {
+    const duration = 3 * 24 * 60 * 60 * 1000;
+    const start = new Date(end.getTime() - duration);
+    const previousStart = new Date(start.getTime() - duration);
+    return { start, end, previousStart, previousEnd: start };
+  }
+  if (period === "this_week") {
+    const start = addCalendarDays(today, -((today.getDay() + 6) % 7));
+    const previousStart = addCalendarDays(start, -7);
+    return { start, end, previousStart, previousEnd: new Date(previousStart.getTime() + end.getTime() - start.getTime()) };
+  }
+  const start = new Date(today.getFullYear(), today.getMonth(), 1);
+  const previousStart = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+  const previousEnd = new Date(Math.min(previousStart.getTime() + end.getTime() - start.getTime(), start.getTime()));
+  return { start, end, previousStart, previousEnd };
+}
 
 async function attachBookingCounterpartyContacts(bookings: BookingRow[], viewerRole: AccountRole) {
   if (!bookings.length || viewerRole === "admin") return { bookings, error: null as Error | null };
@@ -1324,9 +1355,29 @@ function CarrierPages(props: {
   onSaveProfile: (event: FormEvent<HTMLFormElement>) => void; profileSaved: boolean;
 }) {
   const [detailSelection, setDetailSelection] = useState<CarrierDetailSelection | null>(null);
+  const [earningsPeriod, setEarningsPeriod] = useState<EarningsPeriod>("this_month");
   const closeDetails = useCallback(() => setDetailSelection(null), []);
   const { profile, trucks, loads, offers, bookings, documents, activePage } = props;
   const completed = bookings.filter((booking) => booking.status === "delivered");
+  const earningsWindow = earningsPeriodWindow(earningsPeriod);
+  const bookingDeliveryTimestamp = (booking: BookingRow) => Date.parse(booking.delivered_at ?? booking.updated_at ?? booking.created_at);
+  const earningsBookings = completed.filter((booking) => {
+    const deliveredAt = bookingDeliveryTimestamp(booking);
+    return deliveredAt >= earningsWindow.start.getTime() && deliveredAt < earningsWindow.end.getTime();
+  });
+  const previousEarningsBookings = completed.filter((booking) => {
+    const deliveredAt = bookingDeliveryTimestamp(booking);
+    return deliveredAt >= earningsWindow.previousStart.getTime() && deliveredAt < earningsWindow.previousEnd.getTime();
+  });
+  const earningsRevenue = earningsBookings.reduce((sum, booking) => sum + booking.accepted_price_mad, 0);
+  const previousEarningsRevenue = previousEarningsBookings.reduce((sum, booking) => sum + booking.accepted_price_mad, 0);
+  const earningsChangePercent = previousEarningsRevenue === 0
+    ? earningsRevenue === 0 ? 0 : null
+    : ((earningsRevenue - previousEarningsRevenue) / previousEarningsRevenue) * 100;
+  const roundedEarningsChange = earningsChangePercent === null ? null : Math.round(earningsChangePercent * 10) / 10;
+  const earningsChangeLabel = roundedEarningsChange === null
+    ? t("New")
+    : `${roundedEarningsChange > 0 ? "+" : ""}${roundedEarningsChange.toLocaleString(currentLocale(), { maximumFractionDigits: 1 })}%`;
   const verification = profile.verification_status;
   const missingCompanyDocuments = missingCompanyDocumentRequirements(documents);
   const truckDocumentStatus = new Map(trucks.map((truck) => [truck.id, missingTruckDocumentRequirements(truck, documents)]));
@@ -1502,7 +1553,34 @@ function CarrierPages(props: {
         </article>)}</div> : <EmptyState title="No files submitted in this category" detail={props.documentScope === "company" ? "Upload the company registration, transport authorization, insurance, Kbis and CNSS files." : "Select a truck and upload its vehicle and assigned driver's documents."} />}
       </section>
     </>}
-    {activePage === "earnings" && <><PageTitle kicker="CARRIER WORKSPACE" title="Completed trips" description="See the value of bookings marked delivered by your fleet." /><section className="panel functional-panel"><div className="functional-earnings-total"><span>{t("Cash received from shippers")}</span><strong>{completed.reduce((sum, booking) => sum + booking.accepted_price_mad, 0).toLocaleString(currentLocale())} {t("MAD")}</strong><small>{t("New bookings include Siftli's commission in the shipper total; carriers remit it periodically.")}</small></div>{completed.length ? <div className="functional-list">{completed.map((booking) => <BookingCard key={booking.id} booking={booking} onUpdate={props.onUpdateTrip} busy={props.busy} />)}</div> : <EmptyState title="No delivered trips" detail="Completed bookings will appear here after you mark them delivered." />}</section></>}
+    {activePage === "earnings" && <>
+      <PageTitle kicker="CARRIER WORKSPACE" title="Completed trips" description="See the value of bookings marked delivered by your fleet." />
+      <section className="panel functional-panel">
+        <div className="functional-earnings-toolbar">
+          <label htmlFor="carrier-earnings-period">{t("Date range")}</label>
+          <select id="carrier-earnings-period" value={earningsPeriod} onChange={(event) => setEarningsPeriod(event.target.value as EarningsPeriod)}>
+            <option value="today">{t("Today")}</option>
+            <option value="last_3_days">{t("Last 3 days")}</option>
+            <option value="this_week">{t("This week")}</option>
+            <option value="this_month">{t("This month")}</option>
+          </select>
+        </div>
+        <div className="functional-earnings-total">
+          <div className="functional-earnings-main">
+            <span>{t("Cash received from shippers")}</span>
+            <div className="functional-earnings-amount-row">
+              <strong>{earningsRevenue.toLocaleString(currentLocale())} {t("MAD")}</strong>
+              <span className={`functional-earnings-change ${roundedEarningsChange === null || roundedEarningsChange > 0 ? "positive" : roundedEarningsChange < 0 ? "negative" : "neutral"}`} title={t(previousEarningsRevenue === 0 && earningsRevenue > 0 ? "No revenue in the previous period" : "Compared with the previous period")}>
+                {earningsChangeLabel}
+              </span>
+            </div>
+            <small>{t(previousEarningsRevenue === 0 && earningsRevenue > 0 ? "No revenue in the previous period" : "Compared with the previous period")}</small>
+          </div>
+          <div className="functional-earnings-count"><strong>{earningsBookings.length}</strong><span>{t("Completed trips")}</span></div>
+        </div>
+        {earningsBookings.length ? <div className="functional-list">{earningsBookings.map((booking) => <BookingCard key={booking.id} booking={booking} onUpdate={props.onUpdateTrip} busy={props.busy} />)}</div> : <EmptyState title="No trips in this period" detail="Delivered trips will appear here when they fall within the selected dates." />}
+      </section>
+    </>}
     {activePage === "profile" && <><PageTitle kicker="CARRIER WORKSPACE" title="Company profile" description="Maintain the company and contact details for this carrier account." /><form className="panel functional-panel functional-profile-form" onSubmit={props.onSaveProfile}><PanelHeader title="Organization details" description="These details are saved to your Supabase profile." /><ProfileForm profile={profile} /><div className="functional-save-row"><Button disabled={props.busy}>{t("Save profile")}</Button>{props.profileSaved && <span>{t("Profile saved")}</span>}</div></form></>}
     {detailSelection && <CarrierDetailDialog selection={detailSelection} onClose={closeDetails} onRespond={props.onRespondToShipment} canRespond={canRespondToLoads} busy={props.busy} />}
   </>;
