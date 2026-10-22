@@ -23,14 +23,14 @@ import {
 } from "@/lib/carrier-documents";
 
 type Profile = { id: string; role: AccountRole; full_name: string; company_name: string; phone: string; verification_status: string; email?: string };
-type TruckRow = { id: string; carrier_id: string; label: string; vehicle_type: string; adm_class: number | null; capacity_tonnes: number; home_city: string; destination_cities: string[]; cargo_types: string[]; available_from: string; is_available: boolean; driver_name: string; driver_phone: string };
+type TruckRow = { id: string; carrier_id: string; label: string; vehicle_type: string; adm_class: number | null; capacity_tonnes: number; home_city: string; destination_cities: string[]; cargo_types: string[]; available_from: string; is_available: boolean; driver_name: string; driver_phone: string; created_at?: string };
 type ShipmentFrequency = "once" | "daily" | "weekly" | "custom";
 type ShipmentStatus = "requested" | "accepted" | "in_transit" | "delivered";
 type BookingStatus = "confirmed" | "in_transit" | "delivered";
 type ShipmentRow = { id: string; shipper_id: string; origin: string; destination: string; cargo_type: string; pickup_date: string; pickup_time?: string | null; estimated_duration_hours?: number | null; frequency: ShipmentFrequency; frequency_days: number[]; weight_tonnes: number; vehicle_type: string; indicative_price_mad: number; siftli_commission_included_in_price?: boolean; siftli_commission_percent?: number | null; siftli_commission_mad?: number | null; selected_truck_id: string | null; selected_carrier_name: string | null; selected_truck_label: string | null; target_carrier_id: string | null; target_truck_id: string | null; distance_km: number | null; status: ShipmentStatus; created_at: string; shipper?: { company_name?: string } | null };
 type OfferRow = { id: string; shipment_id: string; carrier_id: string; truck_id: string; offered_price_mad: number; note?: string | null; status: "pending" | "accepted" | "declined" | string; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "pickup_time" | "estimated_duration_hours" | "frequency" | "frequency_days" | "weight_tonnes" | "indicative_price_mad"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: { company_name?: string; verification_status?: string } | null };
 type BookingContact = { full_name?: string; company_name?: string; phone?: string };
-type BookingRow = { id: string; shipment_id: string; offer_id: string; shipper_id: string; carrier_id: string; truck_id: string; accepted_price_mad: number; siftli_commission_percent: number; siftli_commission_mad: number; siftli_commission_included_in_total?: boolean; siftli_commission_status: "legacy" | "due" | "received"; cash_due_from_shipper: boolean; status: BookingStatus; created_at: string; updated_at?: string; delivered_at?: string | null; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "pickup_time" | "estimated_duration_hours" | "frequency" | "frequency_days" | "weight_tonnes"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: BookingContact | null; shipper?: BookingContact | null };
+type BookingRow = { id: string; shipment_id: string; offer_id: string; shipper_id: string; carrier_id: string; truck_id: string; accepted_price_mad: number; siftli_commission_percent: number; siftli_commission_mad: number; siftli_commission_included_in_total?: boolean; siftli_commission_status: "legacy" | "due" | "received"; siftli_commission_received_at?: string | null; cash_due_from_shipper: boolean; status: BookingStatus; created_at: string; updated_at?: string; delivered_at?: string | null; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "pickup_time" | "estimated_duration_hours" | "frequency" | "frequency_days" | "weight_tonnes"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: BookingContact | null; shipper?: BookingContact | null };
 type BookingReviewRow = { id: string; booking_id: string; reviewer_id: string; reviewee_id: string; rating: number; comment: string; is_demo: boolean; created_at: string };
 type RatingSummary = { average: number; count: number };
 type EarningsPeriod = "today" | "last_3_days" | "this_week" | "this_month";
@@ -104,7 +104,7 @@ type CarrierDocument = {
   review_status: string; review_notes: string; created_at: string;
   carrier?: { company_name?: string; full_name?: string } | null;
 };
-type AdminProfile = Pick<Profile, "id" | "role" | "full_name" | "company_name" | "phone" | "verification_status">;
+type AdminProfile = Pick<Profile, "id" | "role" | "full_name" | "company_name" | "phone" | "verification_status"> & { created_at?: string };
 type PageItem = { id: WorkspacePage; label: string; icon: typeof LayoutDashboard };
 
 function shipmentReference(id: string) {
@@ -275,42 +275,86 @@ function Metric({ label, value, detail, icon: Icon }: { label: string; value: Re
   return <article className="metric-card"><div className="metric-top"><span>{t(label)}</span><span className="metric-icon metric-icon-teal"><Icon size={17} /></span></div><div className="metric-value">{value}</div><div className="metric-caption">{t(detail)}</div></article>;
 }
 
-function AdminOverviewMetric({ label, value, detail, icon: Icon }: { label: string; value: ReactNode; detail: string; icon: typeof Truck }) {
+function AdminOverviewMetric({ label, value, detail, icon: Icon, change }: {
+  label: string; value: ReactNode; detail: string; icon: typeof Truck;
+  change?: { label: string; tone: "positive" | "negative" | "neutral" };
+}) {
   return <article className="admin-overview-metric">
     <div className="admin-overview-metric-top"><span>{t(label)}</span><span className="admin-overview-metric-icon"><Icon size={18} /></span></div>
-    <div className="admin-overview-metric-value">{value}</div>
+    <div className="admin-overview-metric-value">{value}{change && <span className={`admin-overview-metric-change ${change.tone}`} title={t("Compared with the previous period")}>{change.label}</span>}</div>
     <small>{t(detail)}</small>
   </article>;
 }
 
-function AdminCommissionChart({ bookings }: { bookings: BookingRow[] }) {
-  const year = new Date().getFullYear();
-  const monthlyTotals = Array.from({ length: 12 }, () => 0);
-  for (const booking of bookings) {
-    const createdAt = new Date(booking.created_at);
-    if (Number.isNaN(createdAt.getTime()) || createdAt.getFullYear() !== year) continue;
-    monthlyTotals[createdAt.getMonth()] += Number(booking.siftli_commission_mad) || 0;
+function adminCommissionChartBuckets(period: EarningsPeriod, window: ReturnType<typeof earningsPeriodWindow>) {
+  if (period === "today") {
+    const start = new Date(window.start);
+    return Array.from({ length: 24 }, (_, hour) => {
+      const bucket = new Date(start);
+      bucket.setHours(hour, 0, 0, 0);
+      return bucket;
+    });
   }
-  const highestMonth = Math.max(...monthlyTotals);
-  const chartStep = highestMonth > 0 ? 10 ** Math.floor(Math.log10(highestMonth)) : 1;
-  const chartMaximum = highestMonth > 0 ? Math.ceil(highestMonth / chartStep) * chartStep : 1;
+  if (period === "last_3_days") {
+    const day = 24 * 60 * 60 * 1000;
+    return Array.from({ length: 3 }, (_, index) => new Date(window.start.getTime() + index * day));
+  }
+  if (period === "this_week") return Array.from({ length: 7 }, (_, index) => addCalendarDays(window.start, index));
+  const dayCount = new Date(window.start.getFullYear(), window.start.getMonth() + 1, 0).getDate();
+  return Array.from({ length: dayCount }, (_, index) => new Date(window.start.getFullYear(), window.start.getMonth(), index + 1));
+}
+
+function AdminCommissionChart({ bookings, period }: { bookings: BookingRow[]; period: EarningsPeriod }) {
+  const window = earningsPeriodWindow(period);
+  const buckets = adminCommissionChartBuckets(period, window);
+  const totals = buckets.map(() => 0);
+  for (const booking of bookings) {
+    const timestamp = Date.parse(booking.created_at);
+    if (!Number.isFinite(timestamp) || timestamp < window.start.getTime() || timestamp >= window.end.getTime()) continue;
+    const createdAt = new Date(timestamp);
+    const bucketIndex = period === "today"
+      ? createdAt.getHours()
+      : period === "last_3_days"
+        ? Math.floor((timestamp - window.start.getTime()) / (24 * 60 * 60 * 1000))
+        : period === "this_week"
+          ? Math.round((Date.UTC(createdAt.getFullYear(), createdAt.getMonth(), createdAt.getDate()) - Date.UTC(window.start.getFullYear(), window.start.getMonth(), window.start.getDate())) / (24 * 60 * 60 * 1000))
+          : createdAt.getDate() - 1;
+    if (bucketIndex >= 0 && bucketIndex < totals.length) totals[bucketIndex] += Number(booking.siftli_commission_mad) || 0;
+  }
+  const highestBucket = Math.max(...totals);
+  const chartStep = highestBucket > 0 ? 10 ** Math.floor(Math.log10(highestBucket)) : 1;
+  const chartMaximum = highestBucket > 0 ? Math.ceil(highestBucket / chartStep) * chartStep : 1;
   const plot = { left: 76, right: 980, top: 16, bottom: 165 };
-  const points = monthlyTotals.map((amount, index) => ({
-    x: plot.left + index * ((plot.right - plot.left) / (monthlyTotals.length - 1)),
+  const points = totals.map((amount, index) => ({
+    x: plot.left + index * ((plot.right - plot.left) / (totals.length - 1)),
     y: plot.bottom - (amount / chartMaximum) * (plot.bottom - plot.top),
   }));
   const linePath = points.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ");
   const areaPath = `${linePath} L ${plot.right} ${plot.bottom} L ${plot.left} ${plot.bottom} Z`;
   const axisFormatter = new Intl.NumberFormat(currentLocale(), { notation: "compact", maximumFractionDigits: 1 });
-  const monthFormatter = new Intl.DateTimeFormat(currentLocale(), { month: "short" });
+  const monthDayFormatter = new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "short" });
+  const weekdayFormatter = new Intl.DateTimeFormat(currentLocale(), { weekday: "short" });
+  const hourFormatter = new Intl.DateTimeFormat(currentLocale(), { hour: "2-digit" });
+  const visibleLabel = (index: number) => period === "today"
+    ? index % 3 === 0
+    : period === "last_3_days" || period === "this_week"
+      ? true
+      : index % 4 === 0 || index === totals.length - 1;
+  const labelFor = (index: number) => period === "today"
+    ? hourFormatter.format(buckets[index])
+    : period === "this_week"
+      ? weekdayFormatter.format(buckets[index])
+      : period === "this_month"
+        ? String(index + 1)
+        : monthDayFormatter.format(buckets[index]);
 
   return <section className="panel admin-overview-chart">
     <header className="admin-overview-chart-heading">
-      <div><h2>{t("Carrier commissions by month")}</h2><p>{t("Commissions are included in shipper totals and remitted to Siftli periodically by carriers.")}</p></div>
-      <span className="admin-overview-chart-year">{year}</span>
+      <div><h2>{t("Siftli commissions during selected period")}</h2><p>{t("Commission generated by bookings created during this period.")}</p></div>
+      <span className="admin-overview-chart-year">{t(period === "today" ? "Today" : period === "last_3_days" ? "Last 3 days" : period === "this_week" ? "This week" : "This month")}</span>
     </header>
     <div className="admin-overview-chart-plot">
-      <svg className="admin-commission-chart" viewBox="0 0 1000 215" role="img" aria-label={`${t("Carrier commissions by month")} ${year}`}>
+      <svg className="admin-commission-chart" viewBox="0 0 1000 215" role="img" aria-label={t("Siftli commissions during selected period")}>
         <defs><linearGradient id="admin-commission-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#2563eb" stopOpacity=".2" /><stop offset="100%" stopColor="#2563eb" stopOpacity="0" /></linearGradient></defs>
         {[0, 0.25, 0.5, 0.75, 1].map((fraction) => {
           const y = plot.bottom - fraction * (plot.bottom - plot.top);
@@ -318,9 +362,9 @@ function AdminCommissionChart({ bookings }: { bookings: BookingRow[] }) {
         })}
         <path className="admin-chart-area" d={areaPath} />
         <path className="admin-chart-line" d={linePath} />
-        {monthlyTotals.map((_, index) => <text key={index} className={`admin-chart-month-label ${index % 2 ? "admin-chart-month-label-compact" : ""}`} x={points[index].x} y="202" textAnchor="middle">{monthFormatter.format(new Date(year, index, 1))}</text>)}
+        {totals.map((_, index) => visibleLabel(index) && <text key={index} className="admin-chart-month-label" x={points[index].x} y="202" textAnchor="middle">{labelFor(index)}</text>)}
       </svg>
-      {!monthlyTotals.some(Boolean) && <p className="admin-overview-chart-empty">{t("No carrier commissions recorded this year.")}</p>}
+      {!totals.some(Boolean) && <p className="admin-overview-chart-empty">{t("No carrier commissions recorded in this period.")}</p>}
     </div>
   </section>;
 }
@@ -469,8 +513,8 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
           : supabase.from("bookings").select("*,shipment:shipments!bookings_shipment_id_fkey(origin,destination,cargo_type,pickup_date,pickup_time,estimated_duration_hours,frequency,frequency_days,weight_tonnes),truck:trucks!bookings_truck_id_fkey(label,vehicle_type),carrier:profiles!bookings_carrier_id_fkey(company_name)").order("created_at", { ascending: false }),
         role === "admin" ? supabase.from("carrier_documents").select("*,carrier:profiles!carrier_documents_carrier_id_fkey(company_name,full_name)").order("created_at", { ascending: false }) : role === "shipper" ? supabase.from("carrier_documents").select("*").order("created_at", { ascending: false }) : supabase.from("carrier_documents").select("*").eq("carrier_id", auth.user.id).order("created_at", { ascending: false }),
         supabase.from("pricing_parameters").select("*").eq("id", 1).maybeSingle(),
-        role === "admin" ? supabase.from("profiles").select("id,role,full_name,company_name,phone,verification_status").eq("role", "carrier").order("created_at", { ascending: false }) : Promise.resolve({ data: null, error: null }),
-        role === "admin" ? supabase.from("profiles").select("id,role,full_name,company_name,phone,verification_status").eq("role", "shipper").order("created_at", { ascending: false }) : Promise.resolve({ data: null, error: null }),
+        role === "admin" ? supabase.from("profiles").select("id,role,full_name,company_name,phone,verification_status,created_at").eq("role", "carrier").order("created_at", { ascending: false }) : Promise.resolve({ data: null, error: null }),
+        role === "admin" ? supabase.from("profiles").select("id,role,full_name,company_name,phone,verification_status,created_at").eq("role", "shipper").order("created_at", { ascending: false }) : Promise.resolve({ data: null, error: null }),
       ]);
       if (!active) return;
       const firstError = [truckResult, shipmentResult, offerResult, bookingResult, documentResult, pricingResult, profileResult, shipperResult].find((item) => item.error)?.error;
@@ -1776,13 +1820,42 @@ function AdminPages(props: {
   onReviewCarrier: (carrier: AdminProfile, status: "approved" | "rejected" | "pending") => void; onOpenDocument: (document: CarrierDocument) => void; onReviewDocument: (document: CarrierDocument, status: "approved" | "rejected") => void;
   onUpdateShipment: (shipment: ShipmentRow, status: string) => void; onSavePricing: (event: FormEvent<HTMLFormElement>) => void; onSetCommissionReceived: (booking: BookingRow, received: boolean) => void;
 }) {
+  const [period, setPeriod] = useState<EarningsPeriod>("this_month");
   const { activePage, carriers, shippers, trucks, documents, shipments, offers, bookings, pricing } = props;
   const commissionBookings = bookings.filter((booking) => booking.siftli_commission_status !== "legacy");
-  const commissionDue = commissionBookings.filter((booking) => booking.siftli_commission_status === "due").reduce((sum, booking) => sum + Number(booking.siftli_commission_mad || 0), 0);
-  const commissionReceived = commissionBookings.filter((booking) => booking.siftli_commission_status === "received").reduce((sum, booking) => sum + Number(booking.siftli_commission_mad || 0), 0);
+  const periodWindow = earningsPeriodWindow(period);
+  const isInPeriod = (value: string | null | undefined, start: Date, end: Date) => {
+    if (!value) return false;
+    const timestamp = Date.parse(value);
+    return Number.isFinite(timestamp) && timestamp >= start.getTime() && timestamp < end.getTime();
+  };
+  const currentPeriodBookings = bookings.filter((booking) => isInPeriod(booking.created_at, periodWindow.start, periodWindow.end));
+  const previousPeriodBookings = bookings.filter((booking) => isInPeriod(booking.created_at, periodWindow.previousStart, periodWindow.previousEnd));
+  const commissionDueBookings = commissionBookings.filter((booking) => booking.siftli_commission_status === "due");
+  const commissionReceivedBookings = commissionBookings.filter((booking) => booking.siftli_commission_status === "received");
+  const commissionDue = commissionDueBookings.filter((booking) => isInPeriod(booking.created_at, periodWindow.start, periodWindow.end)).reduce((sum, booking) => sum + Number(booking.siftli_commission_mad || 0), 0);
+  const previousCommissionDue = commissionDueBookings.filter((booking) => isInPeriod(booking.created_at, periodWindow.previousStart, periodWindow.previousEnd)).reduce((sum, booking) => sum + Number(booking.siftli_commission_mad || 0), 0);
+  const commissionReceived = commissionReceivedBookings.filter((booking) => isInPeriod(booking.siftli_commission_received_at, periodWindow.start, periodWindow.end)).reduce((sum, booking) => sum + Number(booking.siftli_commission_mad || 0), 0);
+  const previousCommissionReceived = commissionReceivedBookings.filter((booking) => isInPeriod(booking.siftli_commission_received_at, periodWindow.previousStart, periodWindow.previousEnd)).reduce((sum, booking) => sum + Number(booking.siftli_commission_mad || 0), 0);
   const madMetric = (amount: number) => <>{Math.round(amount).toLocaleString(currentLocale())}<small>{t("MAD")}</small></>;
+  const periodChange = (current: number, previous: number) => {
+    if (previous === 0) return { label: current === 0 ? "0%" : t("New"), tone: current === 0 ? "neutral" as const : "positive" as const };
+    const rounded = Math.round(((current - previous) / previous) * 1000) / 10;
+    const change = rounded === 0 ? 0 : rounded;
+    return {
+      label: `${change > 0 ? "+" : ""}${change.toLocaleString(currentLocale(), { maximumFractionDigits: 1 })}%`,
+      tone: change > 0 ? "positive" as const : change < 0 ? "negative" as const : "neutral" as const,
+    };
+  };
+  const periodShipments = shipments.filter((shipment) => isInPeriod(shipment.created_at, periodWindow.start, periodWindow.end));
+  const previousPeriodShipments = shipments.filter((shipment) => isInPeriod(shipment.created_at, periodWindow.previousStart, periodWindow.previousEnd));
   const approvedCarrierIds = new Set(carriers.filter((carrier) => carrier.verification_status === "approved").map((carrier) => carrier.id));
-  const approvedCarrierTruckCount = trucks.filter((truck) => approvedCarrierIds.has(truck.carrier_id)).length;
+  const approvedCarrierTrucksInPeriod = trucks.filter((truck) => approvedCarrierIds.has(truck.carrier_id) && isInPeriod(truck.created_at, periodWindow.start, periodWindow.end));
+  const approvedCarrierTrucksPreviousPeriod = trucks.filter((truck) => approvedCarrierIds.has(truck.carrier_id) && isInPeriod(truck.created_at, periodWindow.previousStart, periodWindow.previousEnd));
+  const shippersInPeriod = shippers.filter((shipper) => isInPeriod(shipper.created_at, periodWindow.start, periodWindow.end));
+  const shippersPreviousPeriod = shippers.filter((shipper) => isInPeriod(shipper.created_at, periodWindow.previousStart, periodWindow.previousEnd));
+  const reservedLoadsInPeriod = new Set(currentPeriodBookings.map((booking) => booking.shipment_id)).size;
+  const reservedLoadsPreviousPeriod = new Set(previousPeriodBookings.map((booking) => booking.shipment_id)).size;
   const recentTransactions = [...bookings]
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
     .slice(0, 5);
@@ -1795,16 +1868,26 @@ function AdminPages(props: {
   };
   return <>
     {activePage === "overview" && <>
-      <PageTitle kicker="SIFTLI OPERATIONS" title="Admin overview" description="A clear snapshot of marketplace activity and carrier commissions." />
+      <PageTitle kicker="SIFTLI OPERATIONS" title="Admin overview" description="A clear snapshot of marketplace activity and carrier commissions." action={
+        <div className="admin-overview-period-filter">
+          <label htmlFor="admin-overview-period">{t("Date range")}</label>
+          <select id="admin-overview-period" value={period} onChange={(event) => setPeriod(event.target.value as EarningsPeriod)}>
+            <option value="today">{t("Today")}</option>
+            <option value="last_3_days">{t("Last 3 days")}</option>
+            <option value="this_week">{t("This week")}</option>
+            <option value="this_month">{t("This month")}</option>
+          </select>
+        </div>
+      } />
       <div className="admin-overview-metrics">
-        <AdminOverviewMetric label="Carrier commission received" value={madMetric(commissionReceived)} detail="Commission manually recorded as received from carriers" icon={Wallet} />
-        <AdminOverviewMetric label="Carrier commission due" value={madMetric(commissionDue)} detail="Commission owed to Siftli by carriers" icon={Wallet} />
-        <AdminOverviewMetric label="Shipment requests" value={shipments.length} detail="All request statuses" icon={Package} />
-        <AdminOverviewMetric label="Approved carrier trucks" value={approvedCarrierTruckCount} detail="Trucks registered by verified carriers" icon={Truck} />
-        <AdminOverviewMetric label="Shippers" value={shippers.length} detail="Registered shipper accounts" icon={UsersRound} />
-        <AdminOverviewMetric label="Reserved loads" value={new Set(bookings.map((booking) => booking.shipment_id)).size} detail="Shipment requests accepted by a carrier" icon={PackageCheck} />
+        <AdminOverviewMetric label="Carrier commission received" value={madMetric(commissionReceived)} change={periodChange(commissionReceived, previousCommissionReceived)} detail="Commission received during the selected period" icon={Wallet} />
+        <AdminOverviewMetric label="Carrier commission due" value={madMetric(commissionDue)} change={periodChange(commissionDue, previousCommissionDue)} detail="Unpaid commission from bookings in the selected period" icon={Wallet} />
+        <AdminOverviewMetric label="Shipment requests" value={periodShipments.length} change={periodChange(periodShipments.length, previousPeriodShipments.length)} detail="Requests created during the selected period" icon={Package} />
+        <AdminOverviewMetric label="Trucks added" value={approvedCarrierTrucksInPeriod.length} change={periodChange(approvedCarrierTrucksInPeriod.length, approvedCarrierTrucksPreviousPeriod.length)} detail="Trucks added by approved carriers during the selected period" icon={Truck} />
+        <AdminOverviewMetric label="New shippers" value={shippersInPeriod.length} change={periodChange(shippersInPeriod.length, shippersPreviousPeriod.length)} detail="Shippers registered during the selected period" icon={UsersRound} />
+        <AdminOverviewMetric label="Reserved loads" value={reservedLoadsInPeriod} change={periodChange(reservedLoadsInPeriod, reservedLoadsPreviousPeriod)} detail="Loads reserved during the selected period" icon={PackageCheck} />
       </div>
-      <AdminCommissionChart bookings={commissionBookings} />
+      <AdminCommissionChart bookings={commissionBookings} period={period} />
       <section className="panel functional-panel admin-transactions-panel">
         <PanelHeader title="Recent carrier commissions" description="The shipper pays the full total to the carrier in cash. Commission is included; record it when the carrier remits it to Siftli." action={<Button variant="secondary" onClick={() => props.onNavigate("transactions")}>{t("See more")} <ArrowRight size={14} /></Button>} />
         <AdminCommissionTransactionsTable bookings={recentTransactions} busy={props.busy} onSetCommissionReceived={props.onSetCommissionReceived} />
