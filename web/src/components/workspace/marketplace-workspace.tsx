@@ -1398,6 +1398,7 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
   const { language } = useLanguage();
   const [selectedId, setSelectedId] = useState<string | null>(loads[0]?.id ?? null);
   const [priceDetailsOpen, setPriceDetailsOpen] = useState(false);
+  const closePriceDetails = useCallback(() => setPriceDetailsOpen(false), []);
   const [roadRoute, setRoadRoute] = useState<FreightMapRoute | null>(null);
   const [admTollQuote, setAdmTollQuote] = useState<AdmTollQuote | null>(null);
   const [admTollLoaded, setAdmTollLoaded] = useState(false);
@@ -1567,8 +1568,7 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
               {returnFromBooking?.shipment && <div className="carrier-return-match-note"><Route size={14} /><span>{t("Return load after {route}", { route: shipmentRouteLabel(returnFromBooking.shipment) })} · {t("5-hour turnaround")}</span></div>}
               {estimatedCarrierMargin !== null && <div className={`carrier-margin-estimate${estimatedCarrierMargin < 0 ? " carrier-margin-estimate-negative" : ""}`}><span>{t("Profit")}</span><strong>{estimatedCarrierMargin.toLocaleString(currentLocale())} <small>MAD</small></strong></div>}
               <div className="carrier-price-details-control">
-                <Button className="carrier-route-offer" aria-expanded={priceDetailsOpen} onClick={() => setPriceDetailsOpen((open) => !open)}><FileText size={15} />{t(priceDetailsOpen ? "Hide price details" : "View price details")}</Button>
-                {priceDetailsOpen && <CarrierPriceBreakdownPanel breakdown={priceBreakdown} />}
+                <Button className="carrier-route-offer" aria-haspopup="dialog" aria-expanded={priceDetailsOpen} onClick={() => setPriceDetailsOpen(true)}><FileText size={15} />{t("View price details")}</Button>
               </div>
               <div className="carrier-overview-response-actions">
                 <Button disabled={busy || !canRespond || !selectedTruck} title={!canRespond ? t("Carrier documents need attention") : undefined} onClick={() => { if (selected && selectedTruck) onRespond(selected, selectedTruck, true); }}>{t("Accept at this price")}</Button>
@@ -1591,7 +1591,50 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
         </section>
       </section>
     </div>
+    {priceDetailsOpen && selected && <CarrierPriceBreakdownDialog breakdown={priceBreakdown} origin={selected.origin} destination={selected.destination} onClose={closePriceDetails} />}
   </>;
+}
+
+function CarrierPriceBreakdownDialog({ breakdown, origin, destination, onClose }: {
+  breakdown: CarrierPriceBreakdown | null;
+  origin: string;
+  destination: string;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { onClose(); return; }
+      if (event.key !== "Tab") return;
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
+    };
+  }, [onClose]);
+
+  return <div className="auth-overlay carrier-price-breakdown-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section ref={dialogRef} className="carrier-price-breakdown-dialog" role="dialog" aria-modal="true" aria-labelledby="carrier-price-breakdown-heading">
+      <header className="carrier-price-breakdown-dialog-header">
+        <div><span>{t("Price details")}</span><h2 id="carrier-price-breakdown-heading">{t(origin)} <ArrowRight size={16} aria-hidden="true" /> {t(destination)}</h2></div>
+        <button ref={closeButtonRef} className="icon-button" type="button" aria-label={t("Close")} onClick={onClose}><X size={18} /></button>
+      </header>
+      <div className="carrier-price-breakdown-dialog-content"><CarrierPriceBreakdownPanel breakdown={breakdown} /></div>
+    </section>
+  </div>;
 }
 
 function CarrierPriceBreakdownPanel({ breakdown, loading }: { breakdown: CarrierPriceBreakdown | null; loading?: boolean }) {
