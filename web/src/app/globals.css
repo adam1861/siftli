@@ -1113,10 +1113,12 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .carrier-review-rule { color: #3c5b9a; font-size: 11px; line-height: 1.4; }
 .functional-earnings-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 9px; padding: 12px 20px; border-bottom: 1px solid #f0f0f0; color: #737373; font-size: 12px; }
 .functional-earnings-toolbar select { min-height: 35px; padding: 0 30px 0 10px; border: 1px solid #e1e5ec; border-radius: 8px; background: #ffffff; color: #26334b; font: inherit; cursor: pointer; }
-.functional-earnings-total { display: flex; align-items: center; justify-content: center; gap: 34px; padding: 24px 20px; border-bottom: 1px solid #f0f0f0; color: #7f7f7f; }
+.functional-earnings-total { display: flex; align-items: center; justify-content: center; gap: 28px; padding: 24px 20px; border-bottom: 1px solid #f0f0f0; color: #7f7f7f; }
 .functional-earnings-main { display: grid; justify-items: center; gap: 5px; text-align: center; }
 .functional-earnings-amount-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
 .functional-earnings-total strong { color: #122b5e; font-size: 30px; letter-spacing: -.04em; }
+.functional-earnings-profit { min-width: 190px; padding-inline: 28px; border-inline-start: 1px solid #e6e8ed; }
+.functional-earnings-profit strong { color: #16834a; }
 .functional-earnings-change { padding: 4px 8px; border-radius: 999px; font-size: 13px; font-weight: 750; white-space: nowrap; }
 .functional-earnings-change.positive { background: #eaf7ef; color: #16834a; }
 .functional-earnings-change.negative { background: #fff0ef; color: #c33832; }
@@ -1294,6 +1296,7 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
   .functional-earnings-toolbar { justify-content: space-between; padding: 11px 13px; }
   .functional-earnings-total { flex-direction: column; gap: 13px; padding: 18px 13px; }
   .functional-earnings-total strong { font-size: 25px; }
+  .functional-earnings-profit { width: 100%; min-width: 0; padding: 12px 0 0; border-inline-start: 0; border-top: 1px solid #e6e8ed; }
   .functional-earnings-count { width: 100%; justify-items: center; padding: 10px 0 0; border-inline-start: 0; border-top: 1px solid #e6e8ed; }
   .functional-alert { align-items: flex-start; flex-wrap: wrap; }
   .functional-alert .button { margin-left: 0; }

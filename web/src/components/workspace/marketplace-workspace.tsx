@@ -282,6 +282,27 @@ function shipmentCarrierProfit(shipment: ShipmentRow, fallbackCommissionPercent 
   return Math.round(carrierPriceMad * Math.max(0, fallbackMarginPercent) / 100);
 }
 
+function bookingCarrierProfit(booking: BookingRow, shipment: ShipmentRow | undefined, isReturnTrip: boolean, fallbackMarginPercent: number) {
+  if (isReturnTrip || shipment?.match_return_from_booking_id || shipment?.price_breakdown?.is_return_trip) return 0;
+  const snapshot = shipment?.price_breakdown;
+  if (snapshot?.carrier_profit_mad != null && Number.isFinite(Number(snapshot.carrier_profit_mad))) {
+    return Number(snapshot.carrier_profit_mad);
+  }
+
+  const acceptedPriceMad = Number(booking.accepted_price_mad);
+  if (!Number.isFinite(acceptedPriceMad)) return 0;
+  const commissionIncluded = booking.siftli_commission_included_in_total
+    ?? shipment?.siftli_commission_included_in_price
+    ?? false;
+  const commissionMad = Number(booking.siftli_commission_mad ?? snapshot?.siftli_commission_mad ?? shipment?.siftli_commission_mad ?? 0);
+  const carrierPriceMad = acceptedPriceMad - (commissionIncluded && Number.isFinite(commissionMad) ? commissionMad : 0);
+  const savedOperatingCostMad = Number(snapshot?.carrier_cost_mad ?? shipment?.carrier_cost_mad);
+  if (Number.isFinite(savedOperatingCostMad) && savedOperatingCostMad > 0) {
+    return Math.round(carrierPriceMad - savedOperatingCostMad);
+  }
+  return Math.round(carrierPriceMad * Math.max(0, fallbackMarginPercent) / 100);
+}
+
 function carrierPriceBreakdown(
   shipment: ShipmentRow,
   estimate: ReturnType<typeof calculateTransportPrice> | null,
@@ -1642,6 +1663,12 @@ function CarrierPages(props: {
   });
   const earningsRevenue = earningsBookings.reduce((sum, booking) => sum + booking.accepted_price_mad, 0);
   const previousEarningsRevenue = previousEarningsBookings.reduce((sum, booking) => sum + booking.accepted_price_mad, 0);
+  const profitForBooking = (booking: BookingRow) => {
+    const shipment = props.shipments.find((item) => item.id === booking.shipment_id);
+    const isReturnTrip = Boolean(shipment?.match_return_from_booking_id || offers.some((offer) => offer.id === booking.offer_id && offer.return_from_booking_id));
+    return bookingCarrierProfit(booking, shipment, isReturnTrip, props.pricing.carrier_margin_percent);
+  };
+  const earningsProfit = earningsBookings.reduce((sum, booking) => sum + profitForBooking(booking), 0);
   const earningsChangePercent = earningsPeriod === "all_time"
     ? null
     : previousEarningsRevenue === 0
@@ -1859,6 +1886,10 @@ function CarrierPages(props: {
               </span>
             </div>
             <small>{t(earningsChangeDetail)}</small>
+          </div>
+          <div className="functional-earnings-main functional-earnings-profit">
+            <span>{t("Profit")}</span>
+            <strong>{earningsProfit.toLocaleString(currentLocale())} {t("MAD")}</strong>
           </div>
           <div className="functional-earnings-count"><strong>{earningsBookings.length}</strong><span>{t("Completed trips")}</span></div>
         </div>
