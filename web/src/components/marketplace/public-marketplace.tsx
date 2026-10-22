@@ -424,6 +424,7 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
       return;
     }
     const distanceKm = routeEstimate.distanceKm;
+    const durationHours = Math.round(routeEstimate.durationHours * 100) / 100;
     if (!isSupabaseConfigured()) {
       setSearchError("The live carrier directory is not configured. Please try again later.");
       setSearchLoading(false);
@@ -433,7 +434,7 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
     const { data: availableTruckIds, error: availabilityError } = await supabase.rpc("get_truck_ids_available_at", {
       p_pickup_date: request.pickupDate,
       p_pickup_time: request.pickupTime,
-      p_estimated_duration_hours: routeEstimate.durationHours,
+      p_estimated_duration_hours: durationHours,
     });
     if (availabilityError) {
       setSearchError("We couldn't check truck availability. Please try the search again.");
@@ -471,7 +472,7 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
       const vehicleMatch = request.vehicleType === "Any compatible truck" || row.vehicle_type === request.vehicleType;
       const cargoMatch = !row.cargo_types.length || row.cargo_types.some((cargo) => normalizePlace(cargo) === normalizePlace(request.cargoType) || normalizePlace(cargo) === normalizePlace("General cargo"));
       if (!cityMatch || !destinationMatch || !vehicleMatch || !cargoMatch) return [];
-      const estimate = calculateTransportPrice(distanceKm, row.vehicle_type, pricingParameters, request.weight, tollQuotes.get(admClass) ?? null, routeEstimate.durationHours);
+      const estimate = calculateTransportPrice(distanceKm, row.vehicle_type, pricingParameters, request.weight, tollQuotes.get(admClass) ?? null, durationHours);
       return [{
         id: row.id,
         carrierId: row.carrier_id,
@@ -490,7 +491,7 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
         distanceKm,
         routeCalculatedAt: routeEstimate.calculatedAt,
         trafficDelayMinutes: routeEstimate.trafficDelayMinutes,
-        durationHours: routeEstimate.durationHours,
+        durationHours,
         badge: row.destination_cities.length ? "Route preference match" : "Capacity match",
       } satisfies TruckMatch];
     });
@@ -693,6 +694,7 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
         selected_carrier_name: truck.carrier,
         selected_truck_label: truck.vehicle,
         indicative_price_mad: truck.price,
+        carrier_cost_mad: truck.estimate.carrierCostMad,
         siftli_commission_included_in_price: true,
         siftli_commission_percent: pricingParameters.platform_fee_percent,
         siftli_commission_mad: truck.estimate.carrierCommissionMad,
