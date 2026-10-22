@@ -1378,6 +1378,9 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .carrier-margin-estimate-negative, .carrier-margin-estimate-negative strong, .carrier-margin-estimate-negative small { color: #c2413a; }
 .carrier-route-offer { width: 100%; min-height: 36px; gap: 6px; font-size: 12px; }
 .carrier-price-details-control { position: relative; z-index: 20; }
+.carrier-overview-response-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 8px; }
+.carrier-overview-response-actions > button:first-child { min-height: 36px; flex: 1 1 auto; font-size: 12px; }
+.carrier-overview-response-actions .text-action { flex: 0 0 auto; font-size: 12px; }
 .carrier-price-breakdown-panel { position: absolute; z-index: 50; top: calc(100% + 7px); inset-inline: 0; display: grid; max-height: min(360px, 46vh); gap: 9px; overflow: auto; padding: 12px; border: 1px solid #dfe5ef; border-radius: 11px; background: #fff; box-shadow: 0 14px 35px rgba(25, 40, 69, .18); color: #27354f; }
 .carrier-price-breakdown-title { color: #27354f; font-size: 13px; font-weight: 760; }
 .carrier-price-breakdown-rows { display: grid; gap: 7px; }
