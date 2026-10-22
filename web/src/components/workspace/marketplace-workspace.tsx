@@ -1363,13 +1363,16 @@ function ShipperPages(props: {
   </>;
 }
 
-function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, onBrowseLoads }: {
+function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, canRespond, busy, onBrowseLoads, onRespond }: {
   loads: ShipmentRow[];
   trucks: TruckRow[];
   bookings: BookingRow[];
   pricing: PricingParameters;
   realtimeConnected: boolean;
+  canRespond: boolean;
+  busy: boolean;
   onBrowseLoads: () => void;
+  onRespond: (shipment: ShipmentRow, truck: TruckRow, accept: boolean) => void;
 }) {
   const { language } = useLanguage();
   const [selectedId, setSelectedId] = useState<string | null>(loads[0]?.id ?? null);
@@ -1546,6 +1549,10 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
                 <Button className="carrier-route-offer" aria-expanded={priceDetailsOpen} onClick={() => setPriceDetailsOpen((open) => !open)}><FileText size={15} />{t(priceDetailsOpen ? "Hide price details" : "View price details")}</Button>
                 {priceDetailsOpen && <CarrierPriceBreakdownPanel breakdown={priceBreakdown} />}
               </div>
+              <div className="carrier-overview-response-actions">
+                <Button disabled={busy || !canRespond || !selectedTruck} title={!canRespond ? t("Carrier documents need attention") : undefined} onClick={() => { if (selected && selectedTruck) onRespond(selected, selectedTruck, true); }}>{t("Accept at this price")}</Button>
+                <button className="text-action text-action-danger" type="button" disabled={busy || !canRespond || !selectedTruck} title={!canRespond ? t("Carrier documents need attention") : undefined} onClick={() => { if (selected && selectedTruck) onRespond(selected, selectedTruck, false); }}>{t("Decline")}</button>
+              </div>
             </> : <div className="carrier-route-analysis-empty"><p>{t("Select a compatible request to inspect its cargo, truck match, distance and duration.")}</p></div>}
           </aside>
         </div>
@@ -1696,7 +1703,7 @@ function CarrierPages(props: {
     </>}
     {activePage === "overview" && <>
       {(verification !== "approved" || missingCompanyDocuments.length > 0) && <div className={`verification-banner verification-${verification}`}><ShieldCheck size={17} /><span><strong>{t(verification === "approved" ? "Company documents need attention" : verification === "rejected" ? "Verification needs an update" : "Carrier verification pending")}</strong><small>{t(verification === "approved" ? "Approved carrier has incomplete company document checks: {count}." : "Upload company documents. Siftli operations must approve them before you can add trucks.", { count: missingCompanyDocuments.length })}</small></span><button className="text-action" onClick={() => props.onNavigate("documents")}>{t("Upload company documents")} <ArrowRight size={13} /></button></div>}
-      <CarrierOverview loads={loads} trucks={eligibleTrucks} bookings={bookings} pricing={props.pricing} realtimeConnected={props.realtimeConnected} onBrowseLoads={() => props.onNavigate("loads")} />
+      <CarrierOverview loads={loads} trucks={eligibleTrucks} bookings={bookings} pricing={props.pricing} realtimeConnected={props.realtimeConnected} canRespond={canRespondToLoads} busy={props.busy} onBrowseLoads={() => props.onNavigate("loads")} onRespond={props.onRespondToShipment} />
     </>}
     {activePage === "loads" && <>
       <PageTitle kicker="CARRIER WORKSPACE" title="Load board" description="Review matching shipment requests and accept or decline Siftli’s recommended fixed price." />
