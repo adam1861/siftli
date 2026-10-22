@@ -351,7 +351,7 @@ begin
     accepted_price_mad, status, siftli_commission_percent, siftli_commission_mad,
     siftli_commission_status, siftli_commission_received_at, cash_due_from_shipper,
     shipper_documents_verified_at, siftli_commission_included_in_total,
-    created_at, updated_at
+    created_at, updated_at, delivered_at
   )
   select
     booking_id, shipment_id, offer_id, shipper_id, v_carrier, truck_id,
@@ -365,7 +365,8 @@ begin
     created_at + interval '2 hours',
     true,
     created_at + interval '2 hours',
-    created_at + interval '2 hours'
+    created_at + interval '2 hours',
+    case when i <= 12 then pickup_date::timestamptz + interval '24 hours' else null end
   from generated
   on conflict (id) do update set
     shipment_id = excluded.shipment_id,
@@ -383,7 +384,8 @@ begin
     shipper_documents_verified_at = excluded.shipper_documents_verified_at,
     siftli_commission_included_in_total = excluded.siftli_commission_included_in_total,
     created_at = excluded.created_at,
-    updated_at = excluded.updated_at;
+    updated_at = excluded.updated_at,
+    delivered_at = excluded.delivered_at;
 
   -- Twelve completed jobs provide twelve two-sided, clearly synthetic reviews.
   with comments as (

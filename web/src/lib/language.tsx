@@ -3000,6 +3000,15 @@ const carrierDocumentsArabic: Record<string, string> = {
 };
 
 const simpleFrench: Record<string, string> = {
+  "Date range": "Période",
+  "Last 3 days": "3 derniers jours",
+  "This week": "Cette semaine",
+  "New": "Nouveau",
+  "Compared with the previous period": "Par rapport à la période précédente",
+  "No revenue in the previous period": "Aucun revenu sur la période précédente",
+  "Completed trips": "Transports terminés",
+  "No trips in this period": "Aucun transport sur cette période",
+  "Delivered trips will appear here when they fall within the selected dates.": "Les transports livrés pendant cette période apparaîtront ici.",
   "Transactions": "Transactions",
   "All transactions": "Toutes les transactions",
   "See more": "Voir plus",
@@ -3363,6 +3372,16 @@ const simpleEnglish: Record<string, string> = {
 };
 
 const simpleArabic: Record<string, string> = {
+  "Date range": "الفترة",
+  "Last 3 days": "آخر 3 أيام",
+  "This week": "هذا الأسبوع",
+  "This month": "هذا الشهر",
+  "New": "جديد",
+  "Compared with the previous period": "مقارنة بالفترة السابقة",
+  "No revenue in the previous period": "لا توجد إيرادات في الفترة السابقة",
+  "Completed trips": "النقل المكتمل",
+  "No trips in this period": "لا توجد عمليات نقل خلال هذه الفترة",
+  "Delivered trips will appear here when they fall within the selected dates.": "ستظهر عمليات النقل المكتملة هنا عند وقوعها ضمن التواريخ المحددة.",
   "Offer details": "تفاصيل العرض",
   "Truck documents": "وثائق الشاحنة",
   "For the carrier company account": "لحساب شركة النقل",
