@@ -198,7 +198,7 @@ begin
 
   -- Thirty-six requests spread across routes, shipment statuses, and pickup
   -- dates. Twelve delivered requests make bilateral ratings possible; three
-  -- are reserved, two are in progress, eight await the shipper's choice, and
+  -- are reserved, two are in progress, nine await the shipper's choice, and
   -- the rest remain open or show a carrier refusal.
   with routes(route_no, origin, destination, cargo_type, vehicle_type, truck_id, weight_tonnes, distance_km, latitude, longitude) as (
     values
@@ -213,7 +213,8 @@ begin
       (9,'Casablanca','Rabat','Steel & metal','Curtainsider',v_truck_bache,18.0,87.0,33.5731,-7.5898),
       (10,'Agadir','Laayoune','Food & produce','Refrigerated',v_truck_frigo,7.0,600.0,30.4278,-9.5981),
       (11,'Tangier','Fes','General cargo','Container truck',v_truck_container,24.0,300.0,35.7595,-5.8340),
-      (12,'Rabat','Safi','General cargo','Tanker truck',v_truck_citerne,8.0,270.0,34.0209,-6.8416)
+      (12,'Rabat','Safi','General cargo','Tanker truck',v_truck_citerne,8.0,270.0,34.0209,-6.8416),
+      (13,'Fes','Casablanca','Wood & furniture','Curtainsider',v_truck_bache,12.0,290.0,34.0331,-5.0003)
   ),
   generated as (
     select
@@ -227,11 +228,14 @@ begin
         else 'requested'
       end as shipment_status,
       case
+        when i = 36 then current_date + 4
         when i <= 12 then current_date - (26 - 2 * i)
         when i = 13 then current_date - 2
         when i = 14 then current_date - 1
         else current_date + (i - 14)
       end as pickup_on,
+      case when i = 36 then time '18:00' else time '08:00' end as pickup_at,
+      greatest(1, round(route.distance_km / 65.0, 2)) as duration_hours,
       case
         when i <= 12 then (current_date - (26 - 2 * i))::timestamptz - interval '3 days'
         when i <= 14 then (current_date - (15 - i))::timestamptz - interval '3 days'
@@ -239,11 +243,14 @@ begin
         else now() - make_interval(hours => ((i - 17) * 2))
       end as created_on
     from generate_series(1,36) as series(i)
-    join routes as route on route.route_no = ((series.i - 1) % 12) + 1
+    join routes as route on route.route_no = case
+      when series.i = 36 then 13
+      else ((series.i - 1) % 12) + 1
+    end
   )
   insert into public.shipments (
     id, shipper_id, origin, destination, pickup_latitude, pickup_longitude,
-    cargo_type, pickup_date, weight_tonnes, vehicle_type,
+    cargo_type, pickup_date, pickup_time, estimated_duration_hours, weight_tonnes, vehicle_type,
     selected_truck_id, selected_carrier_name, selected_truck_label,
     indicative_price_mad, status, target_carrier_id, target_truck_id,
     distance_km, frequency, frequency_days, siftli_commission_included_in_price,
@@ -252,7 +259,7 @@ begin
   select
     ('5eed0000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid,
     v_shipper, origin, destination, latitude, longitude, cargo_type,
-    pickup_on, weight_tonnes, vehicle_type,
+    pickup_on, pickup_at, duration_hours, weight_tonnes, vehicle_type,
     case when i <= 17 then truck_id::text else null end,
     case when i <= 17 then (select company_name from public.profiles where id = v_carrier) else null end,
     case when i <= 17 then (select label from public.trucks where id = truck_id) else null end,
@@ -277,12 +284,16 @@ begin
     pickup_longitude = excluded.pickup_longitude,
     cargo_type = excluded.cargo_type,
     pickup_date = excluded.pickup_date,
+    pickup_time = excluded.pickup_time,
+    estimated_duration_hours = excluded.estimated_duration_hours,
     weight_tonnes = excluded.weight_tonnes,
     vehicle_type = excluded.vehicle_type,
     selected_truck_id = excluded.selected_truck_id,
     selected_carrier_name = excluded.selected_carrier_name,
     selected_truck_label = excluded.selected_truck_label,
     indicative_price_mad = excluded.indicative_price_mad,
+    carrier_cost_mad = excluded.carrier_cost_mad,
+    price_breakdown = excluded.price_breakdown,
     status = excluded.status,
     target_carrier_id = excluded.target_carrier_id,
     target_truck_id = excluded.target_truck_id,
@@ -386,6 +397,41 @@ begin
     created_at = excluded.created_at,
     updated_at = excluded.updated_at,
     delivered_at = excluded.delivered_at;
+
+  -- Show the return-load flow in the demo: truck T-101 finishes its booked
+  -- Casablanca -> Fes trip, waits five hours, then accepts the Fes -> Casablanca load.
+  insert into public.carrier_offers (
+    id, shipment_id, carrier_id, truck_id, offered_price_mad, note, status,
+    return_from_booking_id, offered_commission_percent, offered_commission_mad,
+    created_at, updated_at
+  )
+  select
+    '6eed0000-0000-4000-8000-000000000029'::uuid,
+    shipment.id,
+    v_carrier,
+    v_truck_bache,
+    shipment.carrier_cost_mad + round(shipment.carrier_cost_mad * shipment.siftli_commission_percent / 100.0)::integer,
+    'Return price covers operating costs and Siftli commission, without carrier margin.',
+    'pending',
+    '7eed0000-0000-4000-8000-000000000017'::uuid,
+    shipment.siftli_commission_percent,
+    round(shipment.carrier_cost_mad * shipment.siftli_commission_percent / 100.0)::integer,
+    now(), now()
+  from public.shipments as shipment
+  where shipment.id = '5eed0000-0000-4000-8000-000000000036'::uuid
+    and shipment.carrier_cost_mad is not null
+  on conflict (id) do update set
+    shipment_id = excluded.shipment_id,
+    carrier_id = excluded.carrier_id,
+    truck_id = excluded.truck_id,
+    offered_price_mad = excluded.offered_price_mad,
+    note = excluded.note,
+    status = excluded.status,
+    return_from_booking_id = excluded.return_from_booking_id,
+    offered_commission_percent = excluded.offered_commission_percent,
+    offered_commission_mad = excluded.offered_commission_mad,
+    created_at = excluded.created_at,
+    updated_at = excluded.updated_at;
 
   -- Twelve completed jobs provide twelve two-sided, clearly synthetic reviews.
   with comments as (

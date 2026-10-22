@@ -1368,11 +1368,31 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .carrier-route-price { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; padding: 7px 0 5px; border-top: 1px solid #f0f0f0; color: #818181; font-size: 12px; }
 .carrier-route-price strong { color: #16336d; font-size: 16px; font-weight: 780; white-space: nowrap; }
 .carrier-route-price small { color: #818181; font-size: 12px; }
+.carrier-return-match-note { display: flex; align-items: flex-start; gap: 7px; margin: 5px 0; padding: 7px 8px; border-radius: 9px; background: #f1f6ff; color: #38568f; font-size: 11px; line-height: 1.4; }
+.carrier-return-match-note svg { flex: 0 0 auto; margin-top: 1px; color: #2563eb; }
+.return-load-label { color: #38568f !important; font-weight: 650; }
+.carrier-no-margin-label { color: #25824d !important; font-size: 11px; }
 .carrier-margin-estimate { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 6px; color: #25824d; font-size: 12px; }
 .carrier-margin-estimate strong { color: #198344; font-size: 15px; font-weight: 780; white-space: nowrap; }
 .carrier-margin-estimate small { color: #25824d; font-size: 11px; }
 .carrier-margin-estimate-negative, .carrier-margin-estimate-negative strong, .carrier-margin-estimate-negative small { color: #c2413a; }
 .carrier-route-offer { width: 100%; min-height: 36px; gap: 6px; font-size: 12px; }
+.carrier-price-details-control { position: relative; z-index: 20; }
+.carrier-price-breakdown-panel { position: absolute; z-index: 50; top: calc(100% + 7px); inset-inline: 0; display: grid; max-height: min(360px, 46vh); gap: 9px; overflow: auto; padding: 12px; border: 1px solid #dfe5ef; border-radius: 11px; background: #fff; box-shadow: 0 14px 35px rgba(25, 40, 69, .18); color: #27354f; }
+.carrier-price-breakdown-title { color: #27354f; font-size: 13px; font-weight: 760; }
+.carrier-price-breakdown-rows { display: grid; gap: 7px; }
+.carrier-price-breakdown-rows > div, .carrier-price-breakdown-rows > div > span { display: flex; min-width: 0; align-items: center; }
+.carrier-price-breakdown-rows > div { justify-content: space-between; gap: 8px; color: #66738a; font-size: 12px; }
+.carrier-price-breakdown-rows > div > span { gap: 7px; }
+.carrier-price-breakdown-rows svg { flex: 0 0 auto; color: #8290a7; }
+.carrier-price-breakdown-rows strong { color: #34435d; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.carrier-price-breakdown-rows .carrier-price-breakdown-muted, .carrier-price-breakdown-rows .carrier-price-breakdown-muted strong { color: #8993a3; }
+.carrier-price-breakdown-rows .carrier-price-breakdown-subtotal { padding-top: 7px; border-top: 1px solid #edf0f5; color: #47556e; font-weight: 700; }
+.carrier-price-breakdown-rows .carrier-price-breakdown-profit, .carrier-price-breakdown-rows .carrier-price-breakdown-profit strong { color: #198344; }
+.carrier-price-breakdown-rows .carrier-price-breakdown-profit.is-negative, .carrier-price-breakdown-rows .carrier-price-breakdown-profit.is-negative strong { color: #c2413a; }
+.carrier-price-breakdown-rows .carrier-price-breakdown-total { padding-top: 8px; border-top: 1px solid #e5eaf2; color: #1f4fd1; font-weight: 760; }
+.carrier-price-breakdown-rows .carrier-price-breakdown-total strong { color: #1f4fd1; font-size: 14px; }
+.carrier-price-breakdown-note { margin: 0; padding-top: 7px; border-top: 1px solid #f0f2f6; color: #79859a; font-size: 11px; line-height: 1.45; }
 .carrier-route-analysis-empty { color: #8a8a8a; font-size: 12px; line-height: 1.5; }
 .carrier-route-analysis-empty p { margin: 0; }
 .carrier-route-note { display: flex; align-items: flex-start; gap: 7px; padding: 0 15px 13px; color: #8f8f8f; font-size: 12px; line-height: 1.45; }
