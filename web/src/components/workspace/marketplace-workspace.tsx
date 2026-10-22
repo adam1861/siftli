@@ -1373,7 +1373,6 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
 }) {
   const { language } = useLanguage();
   const [selectedId, setSelectedId] = useState<string | null>(loads[0]?.id ?? null);
-  const [priceDetailsOpen, setPriceDetailsOpen] = useState(false);
   const [roadRoute, setRoadRoute] = useState<FreightMapRoute | null>(null);
   const [admTollQuote, setAdmTollQuote] = useState<AdmTollQuote | null>(null);
   const [admTollLoaded, setAdmTollLoaded] = useState(false);
@@ -1406,8 +1405,6 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
     if (selectedId && loads.some((shipment) => shipment.id === selectedId)) return;
     setSelectedId(loads[0]?.id ?? null);
   }, [loads, selectedId]);
-
-  useEffect(() => setPriceDetailsOpen(false), [selected?.id]);
 
   useEffect(() => {
     if (!selected) {
@@ -1543,8 +1540,7 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
               {returnFromBooking?.shipment && <div className="carrier-return-match-note"><Route size={14} /><span>{t("Return load after {route}", { route: shipmentRouteLabel(returnFromBooking.shipment) })} · {t("5-hour turnaround")}</span></div>}
               {estimatedCarrierMargin !== null && <div className={`carrier-margin-estimate${estimatedCarrierMargin < 0 ? " carrier-margin-estimate-negative" : ""}`}><span>{t("Profit")}</span><strong>{estimatedCarrierMargin.toLocaleString(currentLocale())} <small>MAD</small></strong></div>}
               <div className="carrier-price-details-control">
-                <Button className="carrier-route-offer" aria-expanded={priceDetailsOpen} onClick={() => setPriceDetailsOpen((open) => !open)}><FileText size={15} />{t(priceDetailsOpen ? "Hide price details" : "View price details")}</Button>
-                {priceDetailsOpen && <CarrierPriceBreakdownPanel breakdown={priceBreakdown} />}
+                <CarrierPriceBreakdownPanel breakdown={priceBreakdown} loading={routeEstimate.loading || !admTollLoaded} />
               </div>
             </> : <div className="carrier-route-analysis-empty"><p>{t("Select a compatible request to inspect its cargo, truck match, distance and duration.")}</p></div>}
           </aside>
