@@ -1381,6 +1381,15 @@ html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
 .carrier-margin-estimate-negative, .carrier-margin-estimate-negative strong, .carrier-margin-estimate-negative small { color: #c2413a; }
 .carrier-route-offer { width: 100%; min-height: 36px; gap: 6px; font-size: 12px; }
 .carrier-price-details-control { position: relative; z-index: 20; }
+.carrier-price-breakdown-overlay { z-index: 130; }
+.carrier-price-breakdown-dialog { width: min(560px, 100%); max-height: min(90vh, 820px); overflow: auto; border: 1px solid #dce2eb; border-radius: 17px; background: #fff; box-shadow: 0 28px 80px rgba(12, 22, 41, .28); }
+.carrier-price-breakdown-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 17px 20px; border-bottom: 1px solid #e8ecf2; }
+.carrier-price-breakdown-dialog-header > div { display: grid; gap: 5px; }
+.carrier-price-breakdown-dialog-header > div > span { color: #3866c8; font-size: 10px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+.carrier-price-breakdown-dialog-header h2 { display: flex; align-items: center; gap: 8px; margin: 0; color: #1f2b42; font-size: 20px; letter-spacing: -.035em; }
+.carrier-price-breakdown-dialog-header h2 svg { color: #2563eb; }
+.carrier-price-breakdown-dialog-content { padding: 17px 20px 20px; }
+.carrier-price-breakdown-dialog .carrier-price-breakdown-panel { position: static; max-height: none; overflow: visible; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
 .carrier-overview-response-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 8px; }
 .carrier-overview-response-actions > button:first-child { min-height: 36px; flex: 1 1 auto; font-size: 12px; }
 .carrier-overview-response-actions .text-action { flex: 0 0 auto; font-size: 12px; }
@@ -1830,6 +1839,11 @@ html[dir="rtl"] .carrier-detail-facts > div > strong { text-align: start; }
 @media (max-width: 560px) {
   .functional-card { align-items: stretch; }
   .functional-card-open { min-width: 0; }
+  .carrier-price-breakdown-overlay { padding: 12px; }
+  .carrier-price-breakdown-dialog { max-height: 92dvh; border-radius: 14px; }
+  .carrier-price-breakdown-dialog-header { padding: 14px 15px; }
+  .carrier-price-breakdown-dialog-header h2 { font-size: 18px; }
+  .carrier-price-breakdown-dialog-content { padding: 14px 15px 17px; }
   .carrier-detail-overlay { padding: 8px; }
   .carrier-detail-dialog { width: 100%; max-height: 96dvh; border-radius: 14px; }
   .carrier-detail-header { flex-direction: column; gap: 12px; padding: 16px 14px; }
