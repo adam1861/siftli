@@ -3000,6 +3000,9 @@ const carrierDocumentsArabic: Record<string, string> = {
 };
 
 const simpleFrench: Record<string, string> = {
+  "Today": "Aujourd’hui",
+  "All time": "Tout l’historique",
+  "No comparison available for all time": "Pas de comparaison disponible pour tout l’historique",
   "Date range": "Période",
   "Last 3 days": "3 derniers jours",
   "This week": "Cette semaine",
@@ -3383,6 +3386,8 @@ const simpleEnglish: Record<string, string> = {
 };
 
 const simpleArabic: Record<string, string> = {
+  "All time": "كل الفترة",
+  "No comparison available for all time": "لا تتوفر مقارنة لكل الفترة",
   "Date range": "الفترة",
   "Last 3 days": "آخر 3 أيام",
   "This week": "هذا الأسبوع",

@@ -33,7 +33,7 @@ type BookingContact = { full_name?: string; company_name?: string; phone?: strin
 type BookingRow = { id: string; shipment_id: string; offer_id: string; shipper_id: string; carrier_id: string; truck_id: string; accepted_price_mad: number; siftli_commission_percent: number; siftli_commission_mad: number; siftli_commission_included_in_total?: boolean; siftli_commission_status: "legacy" | "due" | "received"; siftli_commission_received_at?: string | null; cash_due_from_shipper: boolean; status: BookingStatus; created_at: string; updated_at?: string; delivered_at?: string | null; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "pickup_time" | "estimated_duration_hours" | "frequency" | "frequency_days" | "weight_tonnes"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: BookingContact | null; shipper?: BookingContact | null };
 type BookingReviewRow = { id: string; booking_id: string; reviewer_id: string; reviewee_id: string; rating: number; comment: string; is_demo: boolean; created_at: string };
 type RatingSummary = { average: number; count: number };
-type EarningsPeriod = "today" | "last_3_days" | "this_week" | "this_month";
+type EarningsPeriod = "today" | "last_3_days" | "this_week" | "this_month" | "all_time";
 
 function addCalendarDays(date: Date, count: number) {
   const result = new Date(date);
@@ -44,6 +44,10 @@ function addCalendarDays(date: Date, count: number) {
 function earningsPeriodWindow(period: EarningsPeriod, now = new Date()) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const end = new Date(now);
+  if (period === "all_time") {
+    const start = new Date(0);
+    return { start, end, previousStart: start, previousEnd: start };
+  }
   if (period === "today") {
     const previousStart = addCalendarDays(today, -1);
     return { start: today, end, previousStart, previousEnd: new Date(previousStart.getTime() + end.getTime() - today.getTime()) };
@@ -277,16 +281,16 @@ function Metric({ label, value, detail, icon: Icon }: { label: string; value: Re
 
 function AdminOverviewMetric({ label, value, detail, icon: Icon, change }: {
   label: string; value: ReactNode; detail: string; icon: typeof Truck;
-  change?: { label: string; tone: "positive" | "negative" | "neutral" };
+  change?: { label: string; tone: "positive" | "negative" | "neutral"; title?: string };
 }) {
   return <article className="admin-overview-metric">
     <div className="admin-overview-metric-top"><span>{t(label)}</span><span className="admin-overview-metric-icon"><Icon size={18} /></span></div>
-    <div className="admin-overview-metric-value">{value}{change && <span className={`admin-overview-metric-change ${change.tone}`} title={t("Compared with the previous period")}>{change.label}</span>}</div>
+    <div className="admin-overview-metric-value">{value}{change && <span className={`admin-overview-metric-change ${change.tone}`} title={t(change.title ?? "Compared with the previous period")}>{change.label}</span>}</div>
     <small>{t(detail)}</small>
   </article>;
 }
 
-function adminCommissionChartBuckets(period: EarningsPeriod, window: ReturnType<typeof earningsPeriodWindow>) {
+function adminCommissionChartBuckets(period: EarningsPeriod, window: ReturnType<typeof earningsPeriodWindow>, bookings: BookingRow[]) {
   if (period === "today") {
     const start = new Date(window.start);
     return Array.from({ length: 24 }, (_, hour) => {
@@ -300,13 +304,22 @@ function adminCommissionChartBuckets(period: EarningsPeriod, window: ReturnType<
     return Array.from({ length: 3 }, (_, index) => new Date(window.start.getTime() + index * day));
   }
   if (period === "this_week") return Array.from({ length: 7 }, (_, index) => addCalendarDays(window.start, index));
+  if (period === "all_time") {
+    const timestamps = bookings.map((booking) => Date.parse(booking.created_at))
+      .filter((timestamp) => Number.isFinite(timestamp) && timestamp >= window.start.getTime() && timestamp < window.end.getTime());
+    const firstDate = new Date(timestamps.length ? Math.min(...timestamps) : window.end.getTime());
+    const firstMonth = new Date(firstDate.getFullYear(), firstDate.getMonth(), 1);
+    const lastMonth = new Date(window.end.getFullYear(), window.end.getMonth(), 1);
+    const monthCount = Math.max(1, (lastMonth.getFullYear() - firstMonth.getFullYear()) * 12 + lastMonth.getMonth() - firstMonth.getMonth() + 1);
+    return Array.from({ length: monthCount }, (_, index) => new Date(firstMonth.getFullYear(), firstMonth.getMonth() + index, 1));
+  }
   const dayCount = new Date(window.start.getFullYear(), window.start.getMonth() + 1, 0).getDate();
   return Array.from({ length: dayCount }, (_, index) => new Date(window.start.getFullYear(), window.start.getMonth(), index + 1));
 }
 
 function AdminCommissionChart({ bookings, period }: { bookings: BookingRow[]; period: EarningsPeriod }) {
   const window = earningsPeriodWindow(period);
-  const buckets = adminCommissionChartBuckets(period, window);
+  const buckets = adminCommissionChartBuckets(period, window, bookings);
   const totals = buckets.map(() => 0);
   for (const booking of bookings) {
     const timestamp = Date.parse(booking.created_at);
@@ -318,7 +331,9 @@ function AdminCommissionChart({ bookings, period }: { bookings: BookingRow[]; pe
         ? Math.floor((timestamp - window.start.getTime()) / (24 * 60 * 60 * 1000))
         : period === "this_week"
           ? Math.round((Date.UTC(createdAt.getFullYear(), createdAt.getMonth(), createdAt.getDate()) - Date.UTC(window.start.getFullYear(), window.start.getMonth(), window.start.getDate())) / (24 * 60 * 60 * 1000))
-          : createdAt.getDate() - 1;
+          : period === "this_month"
+            ? createdAt.getDate() - 1
+            : (createdAt.getFullYear() - buckets[0].getFullYear()) * 12 + createdAt.getMonth() - buckets[0].getMonth();
     if (bucketIndex >= 0 && bucketIndex < totals.length) totals[bucketIndex] += Number(booking.siftli_commission_mad) || 0;
   }
   const highestBucket = Math.max(...totals);
@@ -333,12 +348,15 @@ function AdminCommissionChart({ bookings, period }: { bookings: BookingRow[]; pe
   const areaPath = `${linePath} L ${plot.right} ${plot.bottom} L ${plot.left} ${plot.bottom} Z`;
   const axisFormatter = new Intl.NumberFormat(currentLocale(), { notation: "compact", maximumFractionDigits: 1 });
   const monthDayFormatter = new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "short" });
+  const monthYearFormatter = new Intl.DateTimeFormat(currentLocale(), { month: "short", year: "2-digit" });
   const weekdayFormatter = new Intl.DateTimeFormat(currentLocale(), { weekday: "short" });
   const hourFormatter = new Intl.DateTimeFormat(currentLocale(), { hour: "2-digit" });
   const visibleLabel = (index: number) => period === "today"
     ? index % 3 === 0
     : period === "last_3_days" || period === "this_week"
       ? true
+      : period === "all_time"
+        ? index % Math.ceil(totals.length / 8) === 0 || index === totals.length - 1
       : index % 4 === 0 || index === totals.length - 1;
   const labelFor = (index: number) => period === "today"
     ? hourFormatter.format(buckets[index])
@@ -346,12 +364,14 @@ function AdminCommissionChart({ bookings, period }: { bookings: BookingRow[]; pe
       ? weekdayFormatter.format(buckets[index])
       : period === "this_month"
         ? String(index + 1)
-        : monthDayFormatter.format(buckets[index]);
+        : period === "all_time"
+          ? monthYearFormatter.format(buckets[index])
+          : monthDayFormatter.format(buckets[index]);
 
   return <section className="panel admin-overview-chart">
     <header className="admin-overview-chart-heading">
       <div><h2>{t("Siftli commissions during selected period")}</h2><p>{t("Commission generated by bookings created during this period.")}</p></div>
-      <span className="admin-overview-chart-year">{t(period === "today" ? "Today" : period === "last_3_days" ? "Last 3 days" : period === "this_week" ? "This week" : "This month")}</span>
+      <span className="admin-overview-chart-year">{t(period === "today" ? "Today" : period === "last_3_days" ? "Last 3 days" : period === "this_week" ? "This week" : period === "this_month" ? "This month" : "All time")}</span>
     </header>
     <div className="admin-overview-chart-plot">
       <svg className="admin-commission-chart" viewBox="0 0 1000 215" role="img" aria-label={t("Siftli commissions during selected period")}>
@@ -1415,13 +1435,23 @@ function CarrierPages(props: {
   });
   const earningsRevenue = earningsBookings.reduce((sum, booking) => sum + booking.accepted_price_mad, 0);
   const previousEarningsRevenue = previousEarningsBookings.reduce((sum, booking) => sum + booking.accepted_price_mad, 0);
-  const earningsChangePercent = previousEarningsRevenue === 0
-    ? earningsRevenue === 0 ? 0 : null
+  const earningsChangePercent = earningsPeriod === "all_time"
+    ? null
+    : previousEarningsRevenue === 0
+      ? earningsRevenue === 0 ? 0 : null
     : ((earningsRevenue - previousEarningsRevenue) / previousEarningsRevenue) * 100;
   const roundedEarningsChange = earningsChangePercent === null ? null : Math.round(earningsChangePercent * 10) / 10;
-  const earningsChangeLabel = roundedEarningsChange === null
-    ? t("New")
+  const earningsChangeLabel = earningsPeriod === "all_time"
+    ? "—"
+    : roundedEarningsChange === null
+      ? t("New")
     : `${roundedEarningsChange > 0 ? "+" : ""}${roundedEarningsChange.toLocaleString(currentLocale(), { maximumFractionDigits: 1 })}%`;
+  const earningsChangeTone = earningsPeriod === "all_time" || roundedEarningsChange === 0
+    ? "neutral"
+    : roundedEarningsChange === null || roundedEarningsChange > 0 ? "positive" : "negative";
+  const earningsChangeDetail = earningsPeriod === "all_time"
+    ? "No comparison available for all time"
+    : previousEarningsRevenue === 0 && earningsRevenue > 0 ? "No revenue in the previous period" : "Compared with the previous period";
   const verification = profile.verification_status;
   const missingCompanyDocuments = missingCompanyDocumentRequirements(documents);
   const truckDocumentStatus = new Map(trucks.map((truck) => [truck.id, missingTruckDocumentRequirements(truck, documents)]));
@@ -1607,6 +1637,7 @@ function CarrierPages(props: {
             <option value="last_3_days">{t("Last 3 days")}</option>
             <option value="this_week">{t("This week")}</option>
             <option value="this_month">{t("This month")}</option>
+            <option value="all_time">{t("All time")}</option>
           </select>
         </div>
         <div className="functional-earnings-total">
@@ -1614,11 +1645,11 @@ function CarrierPages(props: {
             <span>{t("Cash received from shippers")}</span>
             <div className="functional-earnings-amount-row">
               <strong>{earningsRevenue.toLocaleString(currentLocale())} {t("MAD")}</strong>
-              <span className={`functional-earnings-change ${roundedEarningsChange === null || roundedEarningsChange > 0 ? "positive" : roundedEarningsChange < 0 ? "negative" : "neutral"}`} title={t(previousEarningsRevenue === 0 && earningsRevenue > 0 ? "No revenue in the previous period" : "Compared with the previous period")}>
+              <span className={`functional-earnings-change ${earningsChangeTone}`} title={t(earningsChangeDetail)}>
                 {earningsChangeLabel}
               </span>
             </div>
-            <small>{t(previousEarningsRevenue === 0 && earningsRevenue > 0 ? "No revenue in the previous period" : "Compared with the previous period")}</small>
+            <small>{t(earningsChangeDetail)}</small>
           </div>
           <div className="functional-earnings-count"><strong>{earningsBookings.length}</strong><span>{t("Completed trips")}</span></div>
         </div>
@@ -1839,6 +1870,7 @@ function AdminPages(props: {
   const previousCommissionReceived = commissionReceivedBookings.filter((booking) => isInPeriod(booking.siftli_commission_received_at, periodWindow.previousStart, periodWindow.previousEnd)).reduce((sum, booking) => sum + Number(booking.siftli_commission_mad || 0), 0);
   const madMetric = (amount: number) => <>{Math.round(amount).toLocaleString(currentLocale())}<small>{t("MAD")}</small></>;
   const periodChange = (current: number, previous: number) => {
+    if (period === "all_time") return { label: "—", tone: "neutral" as const, title: "No comparison available for all time" };
     if (previous === 0) return { label: current === 0 ? "0%" : t("New"), tone: current === 0 ? "neutral" as const : "positive" as const };
     const rounded = Math.round(((current - previous) / previous) * 1000) / 10;
     const change = rounded === 0 ? 0 : rounded;
@@ -1876,6 +1908,7 @@ function AdminPages(props: {
             <option value="last_3_days">{t("Last 3 days")}</option>
             <option value="this_week">{t("This week")}</option>
             <option value="this_month">{t("This month")}</option>
+            <option value="all_time">{t("All time")}</option>
           </select>
         </div>
       } />
