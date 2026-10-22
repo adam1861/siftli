@@ -258,14 +258,12 @@ function shipmentPriceForCarrier(shipment: ShipmentRow, fallbackCommissionPercen
   return operatingCost + Math.round(operatingCost * Math.max(0, commissionRate) / 100);
 }
 
-function shipmentCarrierProfit(shipment: ShipmentRow, fallbackCommissionPercent = 8) {
+function shipmentCarrierProfit(shipment: ShipmentRow, fallbackCommissionPercent = 8, fallbackMarginPercent = 20) {
   if (shipment.match_return_from_booking_id) return 0;
   const snapshot = shipment.price_breakdown;
   if (snapshot?.carrier_profit_mad != null && Number.isFinite(Number(snapshot.carrier_profit_mad))) {
     return Number(snapshot.carrier_profit_mad);
   }
-  const operatingCostMad = Number(snapshot?.carrier_cost_mad ?? shipment.carrier_cost_mad);
-  if (!Number.isFinite(operatingCostMad) || operatingCostMad < 0) return null;
   const totalPriceMad = Number(snapshot?.total_price_mad ?? shipment.indicative_price_mad);
   if (!Number.isFinite(totalPriceMad)) return null;
   const commissionPercent = Number(snapshot?.siftli_commission_percent ?? shipment.siftli_commission_percent ?? fallbackCommissionPercent);
@@ -276,7 +274,12 @@ function shipmentCarrierProfit(shipment: ShipmentRow, fallbackCommissionPercent 
       : shipment.siftli_commission_included_in_price === true
         ? commissionIncludedInGrossPrice(totalPriceMad, commissionPercent)
         : Math.round(totalPriceMad * Math.max(0, commissionPercent) / 100);
-  return Math.round(totalPriceMad - commissionMad - operatingCostMad);
+  const carrierPriceMad = totalPriceMad - commissionMad;
+  const savedOperatingCostMad = Number(snapshot?.carrier_cost_mad ?? shipment.carrier_cost_mad);
+  if (Number.isFinite(savedOperatingCostMad) && savedOperatingCostMad > 0) {
+    return Math.round(carrierPriceMad - savedOperatingCostMad);
+  }
+  return Math.round(carrierPriceMad * Math.max(0, fallbackMarginPercent) / 100);
 }
 
 function carrierPriceBreakdown(
@@ -318,7 +321,8 @@ function carrierPriceBreakdown(
   const vehicleMad = Math.round(estimate.vehicleMad);
   const tollMad = Math.round(estimate.tollMad);
   const componentSum = fuelMad + driverMad + vehicleMad + tollMad;
-  const operatingCostMad = Math.max(0, Math.round(finite(shipment.carrier_cost_mad, estimate.carrierCostMad)));
+  const savedOperatingCostMad = finite(shipment.carrier_cost_mad, 0);
+  const operatingCostMad = Math.max(0, Math.round(savedOperatingCostMad > 0 ? savedOperatingCostMad : estimate.carrierCostMad));
   const roundingAdjustmentMad = operatingCostMad - componentSum;
 
   if (isReturnTrip) {
@@ -1700,7 +1704,7 @@ function CarrierPages(props: {
         <PanelHeader title="Matching shipments" description={`${loads.length} ${t("compatible requests")}`} action={<StatusTag value={verification} label={verification === "pending" ? "Carrier verification pending" : undefined} />} />
         {verification !== "approved" ? <EmptyState title="Verification required" detail="Your documents must be reviewed and your carrier profile approved before you can access shipper requests." />
           : loads.length ? <>
-            <div className="functional-list">{loads.map((shipment) => <LoadCard key={shipment.id} shipment={shipment} trucks={eligibleTrucks} bookings={bookings} ratingSummaries={props.ratingSummaries} commissionPercent={props.pricing.platform_fee_percent} onOpenDetails={(request, truck) => setDetailSelection({ kind: "request", shipment: request, truck, returnFromBooking: request.match_return_from_booking_id ? bookings.find((booking) => booking.id === request.match_return_from_booking_id) ?? null : null })} onRespond={props.onRespondToShipment} canRespond={canRespondToLoads} busy={props.busy} />)}</div>
+            <div className="functional-list">{loads.map((shipment) => <LoadCard key={shipment.id} shipment={shipment} trucks={eligibleTrucks} bookings={bookings} ratingSummaries={props.ratingSummaries} commissionPercent={props.pricing.platform_fee_percent} marginPercent={props.pricing.carrier_margin_percent} onOpenDetails={(request, truck) => setDetailSelection({ kind: "request", shipment: request, truck, returnFromBooking: request.match_return_from_booking_id ? bookings.find((booking) => booking.id === request.match_return_from_booking_id) ?? null : null })} onRespond={props.onRespondToShipment} canRespond={canRespondToLoads} busy={props.busy} />)}</div>
           </>
               : eligibleTrucks.length === 0 && trucks.length > 0
                 ? <EmptyState title="Truck and driver files need approval" detail="Your trucks will appear here after the vehicle and assigned driver's documents are approved." />
@@ -2481,7 +2485,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
 }
 
 function LoadCard(props: {
-  shipment: ShipmentRow; trucks: TruckRow[]; bookings: BookingRow[]; ratingSummaries: Record<string, RatingSummary>; commissionPercent: number;
+  shipment: ShipmentRow; trucks: TruckRow[]; bookings: BookingRow[]; ratingSummaries: Record<string, RatingSummary>; commissionPercent: number; marginPercent: number;
   onOpenDetails: (shipment: ShipmentRow, truck: TruckRow) => void; onRespond: (shipment: ShipmentRow, truck: TruckRow, accept: boolean) => void; canRespond: boolean; busy: boolean;
 }) {
   const { shipment } = props;
@@ -2500,7 +2504,7 @@ function LoadCard(props: {
     });
   if (!matchingTruck) return null;
   const price = shipmentPriceForCarrier(shipment, props.commissionPercent);
-  const profit = shipmentCarrierProfit(shipment, props.commissionPercent);
+  const profit = shipmentCarrierProfit(shipment, props.commissionPercent, props.marginPercent);
   const openDetails = () => props.onOpenDetails(shipment, matchingTruck);
   return <article className="functional-card functional-card-clickable load-functional-card" onClick={openDetails}>
     <button type="button" className="functional-card-main functional-card-open" onClick={(event) => { event.stopPropagation(); openDetails(); }} aria-label={`${t("View details")}: ${shipmentReference(shipment.id)} ${shipmentRouteLabel(shipment)}`}>
