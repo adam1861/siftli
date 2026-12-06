@@ -10,9 +10,11 @@ import type { AccountRole } from "@/lib/account-roles";
 import type { WorkspacePage } from "@/lib/workspace-routes";
 import { Button } from "@/components/ui/button";
 import { LanguageToggle, currentLocale, t, useLanguage } from "@/lib/language";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { demoWorkspace, demoAction, insertDemo, updateDemo, removeDemoTruck, subscribeDemo, saveDemoFile, readDemoFile } from "@/lib/demo-store";
+import type { Profile, TruckRow, ShipmentFrequency, ShipmentStatus, CarrierPriceBreakdown, ShipmentRow, OfferRow, BookingRow, BookingReviewRow, RatingSummary, CarrierDocument, AdminProfile } from "@/lib/demo-types";
+import { demoRoadRoutes } from "@/lib/demo-routes";
 import { fetchAdmTollQuote } from "@/lib/adm-tolls";
-import { calculateTransportPrice, canonicalCity, cityNames, commissionIncludedInGrossPrice, defaultPricingParameters, sanitizePricingParameters, type AdmTollQuote, type PricingParameters, type TruckType } from "@/lib/pricing";
+import { calculateTransportPrice, canonicalCity, cityNames, commissionIncludedInGrossPrice, defaultPricingParameters, type AdmTollQuote, type PricingParameters, type TruckType } from "@/lib/pricing";
 import { fetchRouteEstimate, formatRouteDuration, useRouteEstimate } from "@/lib/route-estimates";
 import { FreightMap, type FreightMapRoute } from "@/components/marketplace/freight-map";
 import {
@@ -22,28 +24,6 @@ import {
   companyDocumentRequirementNotes, truckDocumentRequirementNotes, type CarrierDocumentScope, type CarrierDocumentType,
 } from "@/lib/carrier-documents";
 
-type Profile = { id: string; role: AccountRole; full_name: string; company_name: string; phone: string; verification_status: string; email?: string };
-type TruckRow = { id: string; carrier_id: string; label: string; vehicle_type: string; adm_class: number | null; capacity_tonnes: number; home_city: string; destination_cities: string[]; cargo_types: string[]; available_from: string; is_available: boolean; driver_name: string; driver_phone: string; created_at?: string };
-type ShipmentFrequency = "once" | "daily" | "weekly" | "custom";
-type ShipmentStatus = "requested" | "accepted" | "in_transit" | "delivered";
-type BookingStatus = "confirmed" | "in_transit" | "delivered";
-type PriceBreakdownSnapshot = {
-  fuel_mad?: number | null; driver_mad?: number | null; vehicle_mad?: number | null; toll_mad?: number | null;
-  toll_known?: boolean; rounding_adjustment_mad?: number | null; carrier_cost_mad?: number | null;
-  carrier_price_mad?: number | null; carrier_profit_mad?: number | null; siftli_commission_percent?: number | null;
-  siftli_commission_mad?: number | null; total_price_mad?: number | null; is_return_trip?: boolean;
-};
-type CarrierPriceBreakdown = {
-  fuelMad: number; driverMad: number; vehicleMad: number; tollMad: number; tollKnown: boolean;
-  roundingAdjustmentMad: number; operatingCostMad: number; carrierPriceMad: number; carrierProfitMad: number;
-  commissionPercent: number; commissionMad: number; totalPriceMad: number; isReturnTrip: boolean; isExact: boolean;
-};
-type ShipmentRow = { id: string; shipper_id: string; origin: string; destination: string; cargo_type: string; pickup_date: string; pickup_time?: string | null; estimated_duration_hours?: number | null; frequency: ShipmentFrequency; frequency_days: number[]; weight_tonnes: number; vehicle_type: string; indicative_price_mad: number; carrier_cost_mad?: number | null; price_breakdown?: PriceBreakdownSnapshot | null; siftli_commission_included_in_price?: boolean; siftli_commission_percent?: number | null; siftli_commission_mad?: number | null; selected_truck_id: string | null; selected_carrier_name: string | null; selected_truck_label: string | null; target_carrier_id: string | null; target_truck_id: string | null; distance_km: number | null; status: ShipmentStatus; created_at: string; shipper?: { company_name?: string } | null; match_return_from_booking_id?: string | null };
-type OfferRow = { id: string; shipment_id: string; carrier_id: string; truck_id: string; offered_price_mad: number; offered_commission_percent?: number | null; offered_commission_mad?: number | null; return_from_booking_id?: string | null; note?: string | null; status: "pending" | "accepted" | "declined" | string; created_at: string; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "pickup_time" | "estimated_duration_hours" | "frequency" | "frequency_days" | "weight_tonnes" | "indicative_price_mad"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: { company_name?: string; verification_status?: string } | null };
-type BookingContact = { full_name?: string; company_name?: string; phone?: string };
-type BookingRow = { id: string; shipment_id: string; offer_id: string; shipper_id: string; carrier_id: string; truck_id: string; accepted_price_mad: number; siftli_commission_percent: number; siftli_commission_mad: number; siftli_commission_included_in_total?: boolean; siftli_commission_status: "legacy" | "due" | "received"; siftli_commission_received_at?: string | null; cash_due_from_shipper: boolean; status: BookingStatus; created_at: string; updated_at?: string; delivered_at?: string | null; shipment?: Pick<ShipmentRow, "origin" | "destination" | "cargo_type" | "pickup_date" | "pickup_time" | "estimated_duration_hours" | "frequency" | "frequency_days" | "weight_tonnes"> | null; truck?: Pick<TruckRow, "label" | "vehicle_type"> | null; carrier?: BookingContact | null; shipper?: BookingContact | null };
-type BookingReviewRow = { id: string; booking_id: string; reviewer_id: string; reviewee_id: string; rating: number; comment: string; is_demo: boolean; created_at: string };
-type RatingSummary = { average: number; count: number };
 type EarningsPeriod = "today" | "last_3_days" | "this_week" | "this_month" | "all_time";
 
 function addCalendarDays(date: Date, count: number) {
@@ -80,23 +60,6 @@ function earningsPeriodWindow(period: EarningsPeriod, now = new Date()) {
   return { start, end, previousStart, previousEnd };
 }
 
-async function attachBookingCounterpartyContacts(bookings: BookingRow[], viewerRole: AccountRole) {
-  if (!bookings.length || viewerRole === "admin") return { bookings, error: null as Error | null };
-  const { data, error } = await createClient().rpc("get_booking_party_contacts", {
-    p_booking_ids: bookings.map((booking) => booking.id),
-  });
-  if (error) return { bookings, error };
-  const contacts = new Map(((data ?? []) as (BookingContact & { booking_id: string })[]).map((contact) => [contact.booking_id, contact]));
-  const withContacts = bookings.map((booking) => {
-    const contact = contacts.get(booking.id);
-    if (!contact) return booking;
-    return viewerRole === "carrier"
-      ? { ...booking, shipper: contact }
-      : { ...booking, carrier: { ...booking.carrier, ...contact } };
-  });
-  return { bookings: withContacts, error: null as Error | null };
-}
-
 const activeCapacityBookingStatuses = new Set(["confirmed", "in_transit"]);
 
 function cityKey(value: string) {
@@ -113,13 +76,6 @@ function truckSupportsShipment(truck: TruckRow, shipment: ShipmentRow) {
     && (!shipment.target_truck_id || shipment.target_truck_id === truck.id);
 }
 
-type CarrierDocument = {
-  id: string; carrier_id: string; document_type: string; document_detail: string; truck_id: string | null;
-  truck_label?: string; driver_name: string; document_issued_at: string | null; storage_path: string;
-  review_status: string; review_notes: string; created_at: string;
-  carrier?: { company_name?: string; full_name?: string } | null;
-};
-type AdminProfile = Pick<Profile, "id" | "role" | "full_name" | "company_name" | "phone" | "verification_status"> & { created_at?: string };
 type PageItem = { id: WorkspacePage; label: string; icon: typeof LayoutDashboard };
 
 function shipmentReference(id: string) {
@@ -170,28 +126,7 @@ function shipmentFrequencyLabel(frequency: ShipmentFrequency | undefined, days: 
   return t("One-time");
 }
 
-const demoDocumentPreviews: Record<string, string> = {
-  "company-registration.pdf": "company_registration",
-  "insurance.pdf": "insurance",
-  "transport-license.pdf": "transport_license",
-  "vehicle-registration.pdf": "vehicle_registration",
-  "driver-cin.pdf": "driver_documents",
-  "driver-license.pdf": "driver_documents",
-  "technical-visit-flatbed.pdf": "technical_visit",
-  "technical-visit-refrigerated.pdf": "technical_visit",
-  "atp-certificate.pdf": "technical_visit",
-  "company-registration-ice.pdf": "company_registration",
-  "company-registration-if.pdf": "company_registration",
-  "insurance-goods.pdf": "insurance",
-  "other-document.pdf": "other",
-  "truck-photo-front.jpg": "other",
-  "truck-photo-back.jpg": "other",
-  "truck-photo-left.jpg": "other",
-  "truck-photo-right.jpg": "other",
-  "gps-proof.pdf": "other",
-  "kbis.pdf": "other",
-  "cnss.pdf": "other",
-};
+
 
 const truckTypes = ["Refrigerated", "Curtainsider", "Container truck", "Tanker truck"] as const;
 const cargoTypes = ["Steel & metal", "Construction materials", "General cargo", "Wood & furniture", "Food & produce", "Refrigerated goods"] as const;
@@ -600,30 +535,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   }
 
   function setPageError(message: string, scope: WorkspacePage | "workspace" = activePage) {
-    const providerErrorPrefixes = [
-      "Some workspace data could not be loaded:",
-      "Shipment request was not saved:",
-      "Carrier response failed:",
-      "Carrier selection failed:",
-      "Trip status was not updated:",
-      "Review was not saved:",
-      "Truck was not saved:",
-      "ADM vehicle class was not updated:",
-      "Availability was not updated:",
-      "Truck was not removed:",
-      "Shipment request was not removed:",
-      "Document upload failed:",
-      "Document record failed:",
-      "Carrier review failed:",
-      "Document review failed:",
-      "Shipment update failed:",
-      "Profile was not saved:",
-      "Pricing parameters were not saved:",
-    ];
-    const displayMessage = providerErrorPrefixes.some((prefix) => message.startsWith(prefix))
-      ? "We couldn't complete this action. Please try again."
-      : message;
-    setPageErrorState(displayMessage);
+    setPageErrorState(message);
     if (message) setPageErrorPage(scope);
   }
 
@@ -649,159 +561,26 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   }
 
   useEffect(() => {
-    let active = true;
-    async function load() {
-      setLoading(true);
-      setPageError("");
-      if (!isSupabaseConfigured()) {
-        if (active) { setPageError("Supabase is not configured for this deployment.", "workspace"); setLoading(false); }
-        return;
-      }
-      const supabase = createClient();
-      const { data: auth, error: authError } = await supabase.auth.getUser();
-      if (authError || !auth.user) {
-        if (active) { setPageError("Sign in to open your Siftli workspace.", "workspace"); setLoading(false); }
-        return;
-      }
-      const { data: account, error: profileError } = await supabase.from("profiles").select("id,role,full_name,company_name,phone,verification_status").eq("id", auth.user.id).maybeSingle();
-      if (profileError || !account) {
-        if (active) { setPageError("Your Siftli profile could not be loaded. Contact support if the issue continues.", "workspace"); setLoading(false); }
-        return;
-      }
-      const accountWithEmail = { ...account, email: auth.user.email ?? "" } as Profile;
-      if (account.role !== role) {
-        if (active) { setProfile(accountWithEmail); setPageError("This session does not have access to this workspace. Sign out and choose the matching account.", "workspace"); setLoading(false); }
-        return;
-      }
-      const [truckResult, shipmentResult, offerResult, bookingResult, documentResult, pricingResult, profileResult, shipperResult] = await Promise.all([
-        role === "admin" ? supabase.from("trucks").select("*").order("created_at", { ascending: false }) : supabase.from("trucks").select("*").eq("carrier_id", auth.user.id).order("created_at", { ascending: false }),
-        supabase.from("shipments").select("*,shipper:profiles!shipments_shipper_id_fkey(company_name)").order("created_at", { ascending: false }),
-        supabase.from("carrier_offers").select("*,shipment:shipments!carrier_offers_shipment_id_fkey(origin,destination,cargo_type,pickup_date,pickup_time,estimated_duration_hours,frequency,frequency_days,weight_tonnes,indicative_price_mad),truck:trucks!carrier_offers_truck_id_fkey(label,vehicle_type),carrier:profiles!carrier_offers_carrier_id_fkey(company_name,verification_status)").order("created_at", { ascending: false }),
-        role === "admin"
-          ? supabase.from("bookings").select("*,shipment:shipments!bookings_shipment_id_fkey(origin,destination,cargo_type,pickup_date,pickup_time,estimated_duration_hours,frequency,frequency_days,weight_tonnes),truck:trucks!bookings_truck_id_fkey(label,vehicle_type),carrier:profiles!bookings_carrier_id_fkey(company_name),shipper:profiles!bookings_shipper_id_fkey(company_name,full_name,phone)").order("created_at", { ascending: false })
-          : supabase.from("bookings").select("*,shipment:shipments!bookings_shipment_id_fkey(origin,destination,cargo_type,pickup_date,pickup_time,estimated_duration_hours,frequency,frequency_days,weight_tonnes),truck:trucks!bookings_truck_id_fkey(label,vehicle_type),carrier:profiles!bookings_carrier_id_fkey(company_name)").order("created_at", { ascending: false }),
-        role === "admin" ? supabase.from("carrier_documents").select("*,carrier:profiles!carrier_documents_carrier_id_fkey(company_name,full_name)").order("created_at", { ascending: false }) : role === "shipper" ? supabase.from("carrier_documents").select("*").order("created_at", { ascending: false }) : supabase.from("carrier_documents").select("*").eq("carrier_id", auth.user.id).order("created_at", { ascending: false }),
-        supabase.from("pricing_parameters").select("*").eq("id", 1).maybeSingle(),
-        role === "admin" ? supabase.from("profiles").select("id,role,full_name,company_name,phone,verification_status,created_at").eq("role", "carrier").order("created_at", { ascending: false }) : Promise.resolve({ data: null, error: null }),
-        role === "admin" ? supabase.from("profiles").select("id,role,full_name,company_name,phone,verification_status,created_at").eq("role", "shipper").order("created_at", { ascending: false }) : Promise.resolve({ data: null, error: null }),
-      ]);
-      if (!active) return;
-      const firstError = [truckResult, shipmentResult, offerResult, bookingResult, documentResult, pricingResult, profileResult, shipperResult].find((item) => item.error)?.error;
-      if (firstError) setPageError(`Some workspace data could not be loaded: ${firstError.message}`, "workspace");
-      const loadedShipments = (shipmentResult.data ?? []) as ShipmentRow[];
-      const loadedOffers = (offerResult.data ?? []) as OfferRow[];
-      const rawBookings = (bookingResult.data ?? []) as BookingRow[];
-      const bookingContacts = await attachBookingCounterpartyContacts(rawBookings, role);
-      if (bookingContacts.error) setPageError(`Some workspace data could not be loaded: ${bookingContacts.error.message}`, "workspace");
-      const loadedBookings = bookingContacts.bookings;
-      const ratingProfileIds = [...new Set([
-        accountWithEmail.id,
-        ...loadedOffers.map((offer) => offer.carrier_id),
-        ...loadedShipments.map((shipment) => shipment.shipper_id),
-        ...loadedBookings.flatMap((booking) => [booking.shipper_id, booking.carrier_id]),
-      ])];
-      const [reviewResult, ratingResult] = role === "admin" ? [{ data: [], error: null }, { data: [], error: null }] : await Promise.all([
-        supabase.from("booking_reviews").select("id,booking_id,reviewer_id,reviewee_id,rating,comment,is_demo,created_at").or(`reviewer_id.eq.${auth.user.id},reviewee_id.eq.${auth.user.id}`).order("created_at", { ascending: false }),
-        supabase.rpc("get_profile_review_summaries", { p_profile_ids: ratingProfileIds }),
-      ]);
-      if (!active) return;
-      if (reviewResult.error) setPageError(`Some workspace data could not be loaded: ${reviewResult.error.message}`, "workspace");
-      setProfile(accountWithEmail);
-      const loadedTrucks = (truckResult.data ?? []) as TruckRow[];
-      setTrucks(loadedTrucks);
-      setShipments(loadedShipments);
-      setOffers(loadedOffers);
-      setBookings(loadedBookings);
-      setBookingReviews((reviewResult.data ?? []) as BookingReviewRow[]);
-      setRatingSummaries(Object.fromEntries(((ratingResult.data ?? []) as { profile_id: string; average_rating: number; review_count: number }[]).map((item) => [item.profile_id, { average: Number(item.average_rating) || 0, count: Number(item.review_count) || 0 }])));
-      const loadedDocuments = (documentResult.data ?? []) as CarrierDocument[];
-      setDocuments(loadedDocuments.map((document) => ({
-        ...document,
-        truck_label: loadedTrucks.find((truck) => truck.id === document.truck_id)?.label,
-      })));
-      setCarrierProfiles((profileResult.data ?? []) as AdminProfile[]);
-      setShipperProfiles((shipperResult.data ?? []) as AdminProfile[]);
-      if (pricingResult.data) {
-        const currentPricing = sanitizePricingParameters(pricingResult.data as PricingParameters);
-        setPricing(currentPricing);
-        setPricingDraft(Object.fromEntries(pricingFieldKeys.map((key) => [key, String(currentPricing[key])])));
-      }
+    const load = () => {
+      const data = demoWorkspace(role);
+      setProfile(data.profile);
+      setTrucks(data.trucks);
+      setShipments(data.shipments);
+      setOffers(data.offers);
+      setBookings(data.bookings);
+      setBookingReviews(data.bookingReviews);
+      setRatingSummaries(data.ratingSummaries);
+      setDocuments(data.documents);
+      setCarrierProfiles(data.carrierProfiles);
+      setShipperProfiles(data.shipperProfiles);
+      setPricing(data.pricing);
+      setPricingDraft(Object.fromEntries(pricingFieldKeys.map((key) => [key, String(data.pricing[key])])));
+      setCarrierRealtimeConnected(true);
       setLoading(false);
-    }
-    void load();
-    return () => { active = false; };
+    };
+    load();
+    return subscribeDemo(load);
   }, [role, reloadKey]);
-
-  useEffect(() => {
-    if (role !== "carrier" || !profile?.id || !isSupabaseConfigured()) {
-      setCarrierRealtimeConnected(false);
-      return;
-    }
-
-    const supabase = createClient();
-    let active = true;
-    let subscribed = false;
-    const refreshCarrierMarketplace = async () => {
-      const [shipmentResult, offerResult, bookingResult] = await Promise.all([
-        supabase.from("shipments").select("*,shipper:profiles!shipments_shipper_id_fkey(company_name)").order("created_at", { ascending: false }),
-        supabase.from("carrier_offers").select("*,shipment:shipments!carrier_offers_shipment_id_fkey(origin,destination,cargo_type,pickup_date,pickup_time,estimated_duration_hours,frequency,frequency_days,weight_tonnes,indicative_price_mad),truck:trucks!carrier_offers_truck_id_fkey(label,vehicle_type),carrier:profiles!carrier_offers_carrier_id_fkey(company_name,verification_status)").eq("carrier_id", profile.id).order("created_at", { ascending: false }),
-        supabase.from("bookings").select("*,shipment:shipments!bookings_shipment_id_fkey(origin,destination,cargo_type,pickup_date,pickup_time,estimated_duration_hours,frequency,frequency_days,weight_tonnes),truck:trucks!bookings_truck_id_fkey(label,vehicle_type),carrier:profiles!bookings_carrier_id_fkey(company_name)").eq("carrier_id", profile.id).order("created_at", { ascending: false }),
-      ]);
-      if (active && !shipmentResult.error) setShipments((shipmentResult.data ?? []) as ShipmentRow[]);
-      if (active && !offerResult.error) setOffers((offerResult.data ?? []) as OfferRow[]);
-      if (active && !bookingResult.error) {
-        const contacts = await attachBookingCounterpartyContacts((bookingResult.data ?? []) as BookingRow[], "carrier");
-        if (active) setBookings(contacts.bookings);
-      }
-    };
-    const channel = supabase
-      .channel(`carrier-marketplace-shipments-${profile.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "shipments" }, () => {
-        void refreshCarrierMarketplace();
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: `carrier_id=eq.${profile.id}` }, () => {
-        void refreshCarrierMarketplace();
-      })
-      .subscribe((status) => {
-        subscribed = status === "SUBSCRIBED";
-        if (active) setCarrierRealtimeConnected(subscribed);
-      });
-    const fallbackTimer = window.setInterval(() => {
-      if (!subscribed) void refreshCarrierMarketplace();
-    }, 45_000);
-
-    return () => {
-      active = false;
-      window.clearInterval(fallbackTimer);
-      void supabase.removeChannel(channel);
-    };
-  }, [role, profile?.id]);
-
-  useEffect(() => {
-    if (role !== "shipper" || !profile?.id || !isSupabaseConfigured()) return;
-
-    const supabase = createClient();
-    let active = true;
-    let subscribed = false;
-    const refreshShipperOffers = () => {
-      if (active) setReloadKey((key) => key + 1);
-    };
-    const channel = supabase
-      .channel(`shipper-marketplace-offers-${profile.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "carrier_offers" }, refreshShipperOffers)
-      .on("postgres_changes", { event: "*", schema: "public", table: "shipments", filter: `shipper_id=eq.${profile.id}` }, refreshShipperOffers)
-      .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: `shipper_id=eq.${profile.id}` }, refreshShipperOffers)
-      .subscribe((status) => { subscribed = status === "SUBSCRIBED"; });
-    const fallbackTimer = window.setInterval(() => {
-      if (!subscribed) refreshShipperOffers();
-    }, 45_000);
-
-    return () => {
-      active = false;
-      window.clearInterval(fallbackTimer);
-      void supabase.removeChannel(channel);
-    };
-  }, [role, profile?.id]);
 
   const myShipments = useMemo(() => role === "shipper" ? shipments.filter((shipment) => shipment.shipper_id === profile?.id) : shipments, [role, shipments, profile?.id]);
   const myOffers = useMemo(() => role === "carrier" ? offers.filter((offer) => offer.carrier_id === profile?.id) : offers, [role, offers, profile?.id]);
@@ -875,7 +654,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
       routeEstimate = await fetchRouteEstimate(origin, destination);
     } catch {
       setBusy(false);
-      setPageError("TomTom could not calculate this truck route. Try again in a moment.");
+      setPageError("Choose two different supported Moroccan cities to get a route estimate.");
       return;
     }
     const distanceKm = routeEstimate.distanceKm;
@@ -897,7 +676,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
       setPageError("The route estimate is unavailable. Check the pricing settings and try again.");
       return;
     }
-    const { error } = await createClient().from("shipments").insert(shipmentRows);
+    const { error } = await insertDemo("shipments", shipmentRows);
     setBusy(false);
     if (error) { setPageError(`Shipment request was not saved: ${error.message}`); return; }
     form.reset();
@@ -916,7 +695,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
 
     setPageError("");
     setBusy(true);
-    const { error } = await createClient().rpc("remove_unbooked_shipment", { p_shipment_id: shipment.id });
+    const { error } = await demoAction("remove_unbooked_shipment", { p_shipment_id: shipment.id }, role);
     setBusy(false);
     if (error) { setPageError(`Shipment request was not removed: ${error.message}`); return; }
     if (offerShipmentId === shipment.id) setOfferShipmentId(null);
@@ -926,12 +705,12 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
 
   async function respondToShipment(shipment: ShipmentRow, truck: TruckRow, accept: boolean) {
     setBusy(true);
-    const { data: offerId, error } = await createClient().rpc("carrier_respond_to_shipment", {
+    const { data: offerId, error } = await demoAction("carrier_respond_to_shipment", {
       p_shipment_id: shipment.id,
       p_truck_id: truck.id,
       p_accept: accept,
       p_return_from_booking_id: shipment.match_return_from_booking_id ?? null,
-    });
+    }, role);
     setBusy(false);
     if (error) { setPageError(`Carrier response failed: ${error.message}`); return; }
     if (accept && typeof offerId !== "string") { setPageError("The offer could not be saved. Refresh the page and try again."); return; }
@@ -941,10 +720,10 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
 
   async function selectCarrierOffer(offer: OfferRow) {
     setBusy(true);
-    const { error } = await createClient().rpc("shipper_select_carrier_offer", {
+    const { error } = await demoAction("shipper_select_carrier_offer", {
       p_offer_id: offer.id,
       p_documents_verified: true,
-    });
+    }, role);
     setBusy(false);
     if (error) { setPageError(`Carrier selection failed: ${error.message}`); return; }
     setReloadKey((key) => key + 1);
@@ -954,7 +733,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
 
   async function updateTrip(booking: BookingRow, status: "in_transit" | "delivered") {
     setBusy(true);
-    const { error } = await createClient().rpc("update_booking_status", { p_booking_id: booking.id, p_status: status });
+    const { error } = await demoAction("update_booking_status", { p_booking_id: booking.id, p_status: status }, role);
     setBusy(false);
     if (error) { setPageError(`Trip status was not updated: ${error.message}`); return; }
     setReloadKey((key) => key + 1);
@@ -963,10 +742,10 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
 
   async function setCommissionReceived(booking: BookingRow, received: boolean) {
     setBusy(true);
-    const { error } = await createClient().rpc("admin_update_carrier_commission", {
+    const { error } = await demoAction("admin_update_carrier_commission", {
       p_booking_id: booking.id,
       p_received: received,
-    });
+    }, role);
     setBusy(false);
     if (error) { setPageError(`Carrier commission status was not updated: ${error.message}`); return; }
     setReloadKey((key) => key + 1);
@@ -976,11 +755,11 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   async function submitBookingReview(bookingId: string, rating: number, comment: string) {
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) return;
     setBusy(true);
-    const { error } = await createClient().rpc("submit_booking_review", {
+    const { error } = await demoAction("submit_booking_review", {
       p_booking_id: bookingId,
       p_rating: rating,
       p_comment: comment.trim(),
-    });
+    }, role);
     setBusy(false);
     if (error) { setPageError(`Review was not saved: ${error.message}`); return; }
     setReloadKey((key) => key + 1);
@@ -1005,7 +784,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
       return cityNames.find((city) => t(city).toLocaleLowerCase() === trimmed.toLocaleLowerCase()) ?? canonicalCity(trimmed) ?? trimmed;
     }).filter(Boolean);
     setBusy(true);
-    const { data: addedTruck, error } = await createClient().from("trucks").insert({
+    const { data: addedTruck, error } = await insertDemo("trucks", {
       carrier_id: profile?.id, label: String(values.get("label") ?? "").trim(),
       vehicle_type: String(values.get("vehicleType") ?? "Container truck"),
       adm_class: Number(values.get("admClass")),
@@ -1014,12 +793,12 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
       driver_name: String(values.get("driverName") ?? "").trim(),
       driver_phone: String(values.get("driverPhone") ?? "").trim(),
       available_from: String(values.get("availableFrom") ?? new Date().toISOString().slice(0, 10)), is_available: true,
-    }).select("id").single();
+    });
     setBusy(false);
     if (error) { setPageError(`Truck was not saved: ${error.message}`); return; }
     form.reset();
     setNewTruckOpen(false);
-    setDocTruckId(addedTruck.id);
+    setDocTruckId(addedTruck!.id);
     setDocType("vehicle_registration");
     setDocDetail("registration_card");
     setDocumentScope("truck");
@@ -1030,20 +809,20 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
 
   async function updateTruckAdmClass(truck: TruckRow, value: string) {
     const admClass = value ? Number(value) : 3;
-    const { error } = await createClient().from("trucks").update({ adm_class: admClass }).eq("id", truck.id);
+    const { error } = await updateDemo("trucks", truck.id, { adm_class: admClass });
     if (error) { setPageError(`ADM vehicle class was not updated: ${error.message}`); return; }
     setReloadKey((key) => key + 1);
     ping("ADM vehicle class saved.");
   }
 
   async function toggleTruck(truck: TruckRow) {
-    const { error } = await createClient().from("trucks").update({ is_available: !truck.is_available }).eq("id", truck.id);
+    const { error } = await updateDemo("trucks", truck.id, { is_available: !truck.is_available });
     if (error) { setPageError(`Availability was not updated: ${error.message}`); return; }
     setReloadKey((key) => key + 1);
   }
 
   async function removeTruck(truck: TruckRow) {
-    const { error } = await createClient().from("trucks").delete().eq("id", truck.id);
+    const { error } = await removeDemoTruck(truck.id);
     if (error) { setPageError(`Truck was not removed: ${error.message}`); return; }
     setReloadKey((key) => key + 1);
     ping("Truck removed.");
@@ -1075,26 +854,15 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
         return;
       }
     }
-    const supabase = createClient();
     const path = `${profile.id}/${crypto.randomUUID()}_${docFile.name.replace(/[^\w.-]/g, "_")}`;
     setBusy(true);
-    const { error: uploadError } = await supabase.storage.from("carrier-documents").upload(path, docFile, { contentType: docFile.type, upsert: false });
-    if (uploadError) { setBusy(false); setPageError(`Document upload failed: ${uploadError.message}`); return; }
-    const { error } = await supabase.from("carrier_documents").insert({
-      carrier_id: profile.id,
-      document_type: docType,
-      document_detail: docDetail,
-      truck_id: needsTruck ? docTruckId : null,
-      driver_name: needsDriver ? assignedTruck!.driver_name.trim() : "",
-      document_issued_at: needsIssueDate ? issueDate : null,
-      storage_path: path,
+    await saveDemoFile(path, docFile);
+    const { error } = insertDemo("carrier_documents", {
+      carrier_id: profile.id, document_type: docType, document_detail: docDetail,
+      truck_id: needsTruck ? docTruckId : null, driver_name: needsDriver ? assignedTruck!.driver_name.trim() : "",
+      document_issued_at: needsIssueDate ? issueDate : null, storage_path: path,
     });
-    if (error) {
-      await supabase.storage.from("carrier-documents").remove([path]);
-      setBusy(false);
-      setPageError(`Document record failed: ${error.message}`);
-      return;
-    }
+    if (error) { setBusy(false); setPageError(error.message); return; }
     setBusy(false);
     setDocFile(null);
     setDocIssueDate("");
@@ -1106,15 +874,13 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   async function openDocument(document: CarrierDocument) {
     setPageError("");
     setDocumentViewer({ document, url: null, loading: true });
-    const fileName = document.storage_path.split("/").pop() ?? "";
-    const demoType = document.storage_path.includes("demo-seed/") ? demoDocumentPreviews[fileName] ?? "other" : undefined;
-    const { data, error } = await createClient().storage.from("carrier-documents").download(document.storage_path);
-    if (!error && data) {
-      setDocumentViewer({ document, url: URL.createObjectURL(data), loading: false });
+    if (document.storage_path.startsWith("demo-seed/")) {
+      setDocumentViewer({ document, url: `/demo-document-preview.html?type=${encodeURIComponent(document.document_type)}`, loading: false });
       return;
     }
-    if (demoType) {
-      setDocumentViewer({ document, url: `/demo-document-preview.html?type=${encodeURIComponent(demoType)}`, loading: false });
+    const file = await readDemoFile(document.storage_path);
+    if (file) {
+      setDocumentViewer({ document, url: URL.createObjectURL(file), loading: false });
       return;
     }
     setDocumentViewer(null);
@@ -1123,7 +889,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
 
   async function reviewCarrier(carrier: AdminProfile, status: "approved" | "rejected" | "pending") {
     setBusy(true);
-    const { error } = await createClient().rpc("admin_review_carrier", { p_carrier_id: carrier.id, p_status: status });
+    const { error } = await demoAction("admin_review_carrier", { p_carrier_id: carrier.id, p_status: status }, role);
     setBusy(false);
     if (error) {
       setPageError(error.message.includes("Carrier documents are incomplete")
@@ -1136,13 +902,13 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   }
 
   async function reviewDocument(document: CarrierDocument, status: "approved" | "rejected") {
-    const { error } = await createClient().rpc("admin_review_carrier_document", { p_document_id: document.id, p_status: status, p_notes: "" });
+    const { error } = await demoAction("admin_review_carrier_document", { p_document_id: document.id, p_status: status, p_notes: "" }, role);
     if (error) { setPageError(`Document review failed: ${error.message}`); return; }
     setReloadKey((key) => key + 1);
   }
 
   async function updateAdminShipment(shipment: ShipmentRow, status: string) {
-    const { error } = await createClient().rpc("admin_update_shipment_status", { p_shipment_id: shipment.id, p_status: status, p_details: "Updated in operations workspace" });
+    const { error } = await demoAction("admin_update_shipment_status", { p_shipment_id: shipment.id, p_status: status, p_details: "Updated in operations workspace" }, role);
     if (error) { setPageError(`Shipment update failed: ${error.message}`); return; }
     setReloadKey((key) => key + 1);
   }
@@ -1152,11 +918,11 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
     if (!profile) return;
     const values = new FormData(event.currentTarget);
     setBusy(true);
-    const { error } = await createClient().from("profiles").update({
+    const { error } = await updateDemo("profiles", profile.id, {
       full_name: String(values.get("fullName") ?? "").trim(),
       company_name: String(values.get("companyName") ?? "").trim(),
       phone: String(values.get("phone") ?? "").trim(),
-    }).eq("id", profile.id);
+    });
     setBusy(false);
     if (error) { setPageError(`Profile was not saved: ${error.message}`); return; }
     setProfileSaved(true);
@@ -1176,16 +942,11 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
       return;
     }
     setBusy(true);
-    const { error } = await createClient().rpc("admin_update_pricing_parameters", { p_parameters: config });
+    const { error } = await demoAction("admin_update_pricing_parameters", { p_parameters: config }, role);
     setBusy(false);
     if (error) { setPageError(`Pricing parameters were not saved: ${error.message}`); return; }
     setReloadKey((key) => key + 1);
     ping("Pricing model saved. New estimates will use these parameters.");
-  }
-
-  async function signOut() {
-    await createClient().auth.signOut();
-    onBackToMarketplace();
   }
 
   const directCompatibleTrucksFor = (shipment: ShipmentRow) => trucks.filter((truck) => {
@@ -1293,14 +1054,14 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
           <ArrowRight className="sidebar-doc-warning-arrow" size={14} aria-hidden="true" />
         </button>}
         <div className="sidebar-spacer" />
-        <div className="sidebar-profile"><div className="avatar">{initials(person)}</div><span className="profile-copy"><strong>{person}</strong><small>{t(roleLabel)} {t("account")}</small></span><button type="button" className="functional-signout" onClick={signOut} aria-label={t("Sign out")}><X size={15} /></button></div>
+        <div className="sidebar-profile"><div className="avatar">{initials(person)}</div><span className="profile-copy"><strong>{person}</strong><small>{t(roleLabel)} {t("account")}</small></span><button type="button" className="functional-signout" onClick={onBackToMarketplace} aria-label={t("Back to Siftli")}><X size={15} /></button></div>
       </aside>
       {mobileNavOpen && <button className="sidebar-scrim" aria-label={t("Close navigation")} onClick={() => setMobileNavOpen(false)} />}
       <main className="dashboard-main">
         <div className="dashboard-content functional-content">
           <button className="icon-button workspace-mobile-menu" type="button" aria-label={t("Open navigation")} onClick={() => setMobileNavOpen(true)}><Menu size={18} /></button>
           {loading && <div className="functional-empty"><span className="empty-icon"><CircleHelp size={19} /></span><strong>{t("Loading your workspace…")}</strong></div>}
-          {!loading && pageError && (pageErrorPage === "workspace" || pageErrorPage === activePage) && <div className="functional-alert" role="alert"><CircleHelp size={16} />{t(pageError)}{pageError.includes("Sign in") && <Button variant="secondary" onClick={onBackToMarketplace}>{t("Back to Siftli")}</Button>}</div>}
+          {!loading && pageError && (pageErrorPage === "workspace" || pageErrorPage === activePage) && <div className="functional-alert" role="alert"><CircleHelp size={16} />{t(pageError)}</div>}
           {!loading && profile && (!pageError || (pageErrorPage !== "workspace" && pageErrorPage !== activePage)) && <>
             {role === "shipper" && <ShipperPages activePage={activePage} onNavigate={navigateToPage} onViewOffersForShipment={navigateToShipmentOffers} onRemoveShipmentRequest={removeShipmentRequest} onSelectCarrierOffer={selectCarrierOffer} offerShipmentId={offerShipmentId} profile={profile} shipments={myShipments} offers={offers.filter((offer) => myShipments.some((shipment) => shipment.id === offer.shipment_id))} bookings={bookings.filter((booking) => booking.shipper_id === profile.id)} documents={documents} onOpenDocument={openDocument} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} pricing={pricing} filteredShipments={filteredShipments} query={query} setQuery={setQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onCreateShipment={saveShipment} busy={busy} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
             {role === "carrier" && <CarrierPages activePage={activePage} profile={profile} trucks={trucks.filter((truck) => truck.carrier_id === profile.id)} shipments={shipments} loads={matchingShipments} canRespondToLoads={carrierCanRespondToLoads} offers={myOffers} bookings={bookings.filter((booking) => booking.carrier_id === profile.id)} bookingReviews={bookingReviews} ratingSummaries={ratingSummaries} onSubmitReview={submitBookingReview} documents={documents} pricing={pricing} busy={busy} realtimeConnected={carrierRealtimeConnected} onNavigate={navigateToPage} onRespondToShipment={respondToShipment} onUpdateTrip={updateTrip} onAddTruck={addTruck} onSetTruckAdmClass={updateTruckAdmClass} newTruckOpen={newTruckOpen} setNewTruckOpen={setNewTruckOpen} onToggleTruck={toggleTruck} onRemoveTruck={removeTruck} docFile={docFile} setDocFile={setDocFile} docType={docType} setDocType={setDocType} docDetail={docDetail} setDocDetail={setDocDetail} docTruckId={docTruckId} setDocTruckId={setDocTruckId} documentScope={documentScope} setDocumentScope={setDocumentScope} docIssueDate={docIssueDate} setDocIssueDate={setDocIssueDate} onUploadDocument={uploadDocument} onSaveProfile={saveCompany} profileSaved={profileSaved} />}
@@ -1380,7 +1141,7 @@ function ShipperPages(props: {
         {groupedOffers.size ? <div className="shipment-offer-groups">{[...groupedOffers].map(([shipmentId, shipmentOffers]) => { const shipment = shipments.find((item) => item.id === shipmentId); if (!shipment) return null; return <section className="shipment-offer-group" key={shipmentId}><div className="shipment-offer-group-heading"><div><strong>{`${shipmentReference(shipment.id)} · ${shipmentRouteLabel(shipment)}`}</strong><small>{shipmentDetailsLabel(shipment)} · {shipmentFrequencyLabel(shipment.frequency, shipment.frequency_days)}</small></div><span className="count-badge">{shipmentOffers.length}</span></div><div className="functional-list">{shipmentOffers.map((offer) => <CarrierResponseCard key={offer.id} offer={offer} documents={props.documents} onOpenDocument={props.onOpenDocument} onSelect={props.onSelectCarrierOffer} busy={props.busy} />)}</div></section>; })}</div> : <EmptyState title={props.offerShipmentId ? "No carrier responses for this shipment" : "No offers waiting for your choice"} detail={props.offerShipmentId ? "Carriers who accept the fixed price will appear here." : "Carriers who accept your fixed price will appear here. Review their documents and select the carrier you prefer."} />}
       </section>
     </>}
-    {activePage === "profile" && <><PageTitle kicker="SHIPPER WORKSPACE" title="Company profile" description="Update the contact details for your shipper account." /><form className="panel functional-panel functional-profile-form" onSubmit={props.onSaveProfile}><PanelHeader title="Account details" description="Changes are saved to your Supabase profile." /><ProfileForm profile={profile} /><div className="functional-save-row"><Button disabled={props.busy}>{t("Save profile")}</Button>{props.profileSaved && <span>{t("Profile saved")}</span>}</div></form></>}
+    {activePage === "profile" && <><PageTitle kicker="SHIPPER WORKSPACE" title="Company profile" description="Update the contact details for your shipper account." /><form className="panel functional-panel functional-profile-form" onSubmit={props.onSaveProfile}><PanelHeader title="Account details" description="Changes are saved only in this browser." /><ProfileForm profile={profile} /><div className="functional-save-row"><Button disabled={props.busy}>{t("Save profile")}</Button>{props.profileSaved && <span>{t("Profile saved")}</span>}</div></form></>}
   </>;
 }
 
@@ -1444,17 +1205,7 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
     const controller = new AbortController();
     setRoadRoute(null);
     setMapStatus("loading");
-    void fetch("/api/road-routes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        routes: [{ origin: selected.origin, destination: selected.destination }],
-        shipmentId: selected.id,
-      }),
-      signal: controller.signal,
-    }).then(async (response) => {
-      const result = await response.json() as { configured?: boolean; routes?: { origin: string; destination: string; coordinates: FreightMapRoute["coordinates"] }[] };
-      if (!response.ok) throw new Error("Road route request failed.");
+    void demoRoadRoutes(selected.origin, selected.destination).then((result) => {
       if (!active) return;
       const route = result.routes?.find((item) => item.coordinates.length >= 2);
       if (route) {
@@ -1507,13 +1258,13 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
 
   return <>
     <div className="carrier-overview-grid">
-      <section className="panel carrier-live-requests" aria-label={t("Live shipment requests")}>
+      <section className="panel carrier-live-requests" aria-label={t("Demo shipment requests")}>
         <header className="carrier-live-heading">
-          <div><span className="eyebrow">{t("LIVE LOAD BOARD")}</span><h2>{t("Live requests")}</h2><p>{t("Requests that match your fleet and availability.")}</p></div>
+          <div><span className="eyebrow">{t("DEMO LOAD BOARD")}</span><h2>{t("Sample requests")}</h2><p>{t("Requests that match your fleet and availability.")}</p></div>
           <span className="carrier-live-count">{loads.length}</span>
         </header>
         <div className={`carrier-live-connection ${realtimeConnected ? "carrier-live-connection-on" : "carrier-live-connection-fallback"}`} role="status">
-          <i aria-hidden="true" /><span>{t(realtimeConnected ? "Connected live" : "Auto-refreshing")}</span>
+          <i aria-hidden="true" /><span>{t(realtimeConnected ? "Saved in this browser" : "Auto-refreshing")}</span>
           {!realtimeConnected && <small>{t("Every 45 seconds")}</small>}
         </div>
         <div className="carrier-request-list" role="group" aria-label={t("Select a request to see its route")}>
@@ -1587,7 +1338,7 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
             <article className="carrier-timeline-step"><span className="carrier-timeline-icon"><Truck size={16} /></span><div><strong>{t("On the road")}</strong><small>{routeEstimate.route ? formatRouteDuration(routeEstimate.route.durationHours, currentLocale()) : routeEstimate.loading ? t("Calculating route duration…") : t("Duration unavailable")}</small></div></article>
             <span className="carrier-timeline-connector" aria-hidden="true" />
             <article className="carrier-timeline-step"><span className="carrier-timeline-icon"><Check size={16} /></span><div><strong>{t("Delivery estimate")}</strong><small>{estimatedDelivery ?? t("Estimate pending")}{estimatedDelivery && ` · ${t(selected.destination)}`}</small></div></article>
-          </div> : <EmptyState title="Select a request" detail="Select a live shipment request to see its pickup, route duration and estimated delivery." />}
+          </div> : <EmptyState title="Select a request" detail="Select a sample shipment request to see its pickup, route duration and estimated delivery." />}
         </section>
       </section>
     </div>
@@ -1939,7 +1690,7 @@ function CarrierPages(props: {
         {earningsBookings.length ? <div className="functional-list">{earningsBookings.map((booking) => <BookingCard key={booking.id} booking={booking} onUpdate={props.onUpdateTrip} busy={props.busy} isReturnTrip={offers.some((offer) => offer.id === booking.offer_id && Boolean(offer.return_from_booking_id))} />)}</div> : <EmptyState title="No trips in this period" detail="Delivered trips will appear here when they fall within the selected dates." />}
       </section>
     </>}
-    {activePage === "profile" && <><PageTitle kicker="CARRIER WORKSPACE" title="Company profile" description="Maintain the company and contact details for this carrier account." /><form className="panel functional-panel functional-profile-form" onSubmit={props.onSaveProfile}><PanelHeader title="Organization details" description="These details are saved to your Supabase profile." /><ProfileForm profile={profile} /><div className="functional-save-row"><Button disabled={props.busy}>{t("Save profile")}</Button>{props.profileSaved && <span>{t("Profile saved")}</span>}</div></form></>}
+    {activePage === "profile" && <><PageTitle kicker="CARRIER WORKSPACE" title="Company profile" description="Maintain the company and contact details for this carrier account." /><form className="panel functional-panel functional-profile-form" onSubmit={props.onSaveProfile}><PanelHeader title="Organization details" description="These details are saved only in this browser." /><ProfileForm profile={profile} /><div className="functional-save-row"><Button disabled={props.busy}>{t("Save profile")}</Button>{props.profileSaved && <span>{t("Profile saved")}</span>}</div></form></>}
     {detailSelection && <CarrierDetailDialog selection={detailSelection} onClose={closeDetails} onRespond={props.onRespondToShipment} canRespond={canRespondToLoads} busy={props.busy} />}
   </>;
 }
@@ -2000,14 +1751,7 @@ function CarrierDetailDialog({ selection, onClose, onRespond, canRespond, busy, 
     const controller = new AbortController();
     setRoadRoute(null);
     setMapState("loading");
-    void fetch("/api/road-routes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ routes: [{ origin, destination }], shipmentId }),
-      signal: controller.signal,
-    }).then(async (response) => {
-      const result = await response.json() as { routes?: { origin: string; destination: string; coordinates: FreightMapRoute["coordinates"] }[] };
-      if (!response.ok) throw new Error("Road route unavailable");
+    void demoRoadRoutes(origin, destination).then((result) => {
       if (!active) return;
       const route = result.routes?.find((item) => item.coordinates.length >= 2);
       if (!route) { setMapState("unavailable"); return; }
@@ -2222,7 +1966,7 @@ function AdminPages(props: {
     {activePage === "operations" && <AdminOperationsView shipments={shipments} offers={offers} bookings={bookings} trucks={trucks} carriers={carriers} shippers={shippers} documents={documents} onOpenDocument={props.onOpenDocument} busy={props.busy} onUpdateShipment={props.onUpdateShipment} adminStatusesFor={adminStatusesFor} />}
     {activePage === "pricing" && <><PageTitle kicker="SIFTLI OPERATIONS" title="Pricing model" description="Edit the assumptions used by public search and calculated shipment prices." /><form className="panel functional-panel" onSubmit={props.onSavePricing}><PanelHeader title="Cost inputs" description="Changes apply to future estimates and shipment requests." /><div className="functional-pricing-grid">{[
       ["diesel_price_mad", "Diesel price (MAD/L)"], ["flatbed_consumption_l_per_100km", "Container truck fuel (L/100 km)"], ["curtainsider_consumption_l_per_100km", "Curtainsider fuel (L/100 km)"], ["box_truck_consumption_l_per_100km", "Tanker truck fuel (L/100 km)"], ["refrigerated_consumption_l_per_100km", "Refrigerated fuel (L/100 km)"], ["driver_cost_per_hour_mad", "Driver cost (MAD/hour)"], ["vehicle_cost_per_km_mad", "Vehicle cost (MAD/km)"], ["carrier_margin_percent", "Carrier margin (%)"], ["platform_fee_percent", "Siftli commission (%)"],
-    ].map(([key, label]) => <label key={key}>{t(label)}<input type="number" step="0.01" min="0" required value={props.pricingDraft[key] ?? String(pricing[key as keyof PricingParameters] ?? "")} onChange={(event) => props.setPricingDraft({ ...props.pricingDraft, [key]: event.target.value })} /></label>)}</div><div className="functional-note"><ShieldCheck size={15} />{t("Toll costs now come from the ADM gate tariff grid by vehicle class. The old per-kilometre reserve is no longer used.")}</div><div className="functional-note"><Fuel size={15} /><div><strong>{t("Daily fuel price check")}</strong><br />{t("Siftli checks the source daily; the publication date shows when its price was last updated.")}<br />{t(pricing.diesel_price_sync_status === "error" ? "Fuel source check failed; the last saved price is kept." : pricing.diesel_price_sync_status === "manual" ? "The diesel price was entered manually; daily source checks continue." : pricing.diesel_price_sync_status === "fresh" ? "Source check succeeded." : "Waiting for the first source check")}<br />{t("Last check")}: {pricing.diesel_price_last_checked_at ? new Date(pricing.diesel_price_last_checked_at).toLocaleString(currentLocale()) : "—"}{pricing.diesel_price_data_as_of && <> · {t("Data as of")} {new Date(pricing.diesel_price_data_as_of).toLocaleDateString(currentLocale())}</>}{pricing.diesel_price_source && <> · {pricing.diesel_price_source_url ? <a href={pricing.diesel_price_source_url} target="_blank" rel="noreferrer">{pricing.diesel_price_source}</a> : pricing.diesel_price_source}</>}</div></div><div className="functional-note"><CircleHelp size={15} />{t("TomTom calculates commercial truck routes using road restrictions and current traffic. Route details may differ when a carrier vehicle has other dimensions.")}</div><Button disabled={props.busy}>{t("Save pricing parameters")}</Button><p className="functional-updated">{pricing.updated_at ? `${t("Last updated")} ${new Date(pricing.updated_at).toLocaleString(currentLocale())}` : ""}</p></form></>}
+    ].map(([key, label]) => <label key={key}>{t(label)}<input type="number" step="0.01" min="0" required value={props.pricingDraft[key] ?? String(pricing[key as keyof PricingParameters] ?? "")} onChange={(event) => props.setPricingDraft({ ...props.pricingDraft, [key]: event.target.value })} /></label>)}</div><div className="functional-note"><ShieldCheck size={15} />{t("Tolls are illustrative sample values by vehicle class. Unknown tolls are excluded from the estimate.")}</div><div className="functional-note"><Fuel size={15} /><div><strong>{t("Demo fuel assumption")}</strong><br />{t("This demo uses an editable fuel assumption. No live fuel service is connected.")}<br />{t(pricing.diesel_price_sync_status === "error" ? "Fuel source check failed; the last saved price is kept." : pricing.diesel_price_sync_status === "manual" ? "The diesel price is a sample value you can edit." : pricing.diesel_price_sync_status === "fresh" ? "Source check succeeded." : "Waiting for the first source check")}<br />{t("Last check")}: {pricing.diesel_price_last_checked_at ? new Date(pricing.diesel_price_last_checked_at).toLocaleString(currentLocale()) : "—"}{pricing.diesel_price_data_as_of && <> · {t("Data as of")} {new Date(pricing.diesel_price_data_as_of).toLocaleDateString(currentLocale())}</>}{pricing.diesel_price_source && <> · {pricing.diesel_price_source_url ? <a href={pricing.diesel_price_source_url} target="_blank" rel="noreferrer">{pricing.diesel_price_source}</a> : pricing.diesel_price_source}</>}</div></div><div className="functional-note"><CircleHelp size={15} />{t("Demo routes, tolls and fuel costs are illustrative assumptions, not live quotes. Changes are saved only in this browser.")}</div><Button disabled={props.busy}>{t("Save pricing parameters")}</Button><p className="functional-updated">{pricing.updated_at ? `${t("Last updated")} ${new Date(pricing.updated_at).toLocaleString(currentLocale())}` : ""}</p></form></>}
   </>;
 }
 
@@ -2545,7 +2289,7 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
             <strong>{estimate.recommendedPriceMad.toLocaleString(currentLocale())} <small>{t("MAD")}</small></strong>
           </div>
           <p className="shipper-request-disclaimer">{t("Pay the total recommended amount to the carrier in cash at delivery.")} {t(estimate.tollKnown ? "Toll estimated with default ADM class 3; confirm the truck's actual class before booking." : "The price estimate excludes ADM toll because no tariff is available for this route.")}</p>
-        </> : <div className="shipper-route-status" role="status">{routeState.loading ? <><span className="shipper-route-spinner" />{t("Calculating truck route and current traffic…")}</> : routeState.error ? t("TomTom could not calculate this truck route. Try again in a moment.") : t("Choose two different supported Moroccan cities to get a route estimate.")}</div>}
+        </> : <div className="shipper-route-status" role="status">{routeState.loading ? <><span className="shipper-route-spinner" />{t("Preparing sample route estimate…")}</> : routeState.error ? t("Choose two different supported Moroccan cities to get a route estimate.") : t("Choose two different supported Moroccan cities to get a route estimate.")}</div>}
         <Button className="shipper-request-submit" type="submit" disabled={busy || !estimate || !truckGroupsValid || Boolean(frequencyError)}><Plus size={18} aria-hidden="true" />{busy ? t("Saving…") : t("Create shipment request")}<ArrowRight size={18} aria-hidden="true" /></Button>
         <Button className="shipper-request-schedule" variant="secondary" type="button" aria-expanded={scheduleOpen} aria-controls="shipper-schedule-options" onClick={() => {
           const opening = !scheduleOpen;

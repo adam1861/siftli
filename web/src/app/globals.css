@@ -1860,3 +1860,35 @@ html[dir="rtl"] .carrier-detail-facts > div > strong { text-align: start; }
   html[dir="rtl"] .carrier-detail-close { right: auto; left: 10px; }
   html[dir="rtl"] .carrier-detail-price { justify-items: start; }
 }
+.demo-app { --demo-header-height: 80px; overflow-x: clip; }
+.demo-loading { display: grid; min-height: 100vh; place-items: center; color: #53627a; font-size: 14px; }
+.demo-header { position: sticky; z-index: 80; top: 0; display: flex; min-height: var(--demo-header-height); align-items: center; justify-content: space-between; gap: 20px; padding: 12px 24px; border-bottom: 1px solid #dce3ee; background: #f7f9fd; color: #122b5e; box-shadow: 0 2px 12px #122b5e08; }
+.demo-header-copy { display: grid; gap: 5px; }
+.demo-home { color: #122b5e; font-size: 19px; font-weight: 800; text-decoration: none; }
+.demo-home span { font-size: 12px; font-weight: 600; }
+.demo-header-copy small { color: #63718a; font-size: 11px; }
+.demo-role-tabs { display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid #dce3ee; border-radius: 12px; background: #eef2f8; }
+.demo-role-tabs a { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 8px; color: #53627a; font-size: 13px; font-weight: 650; text-decoration: none; transition: background 150ms; white-space: nowrap; }
+.demo-role-tabs a:hover { background: #fff; }
+.demo-role-tabs .demo-role-active { background: #122b5e; color: #fff; box-shadow: 0 2px 6px #122b5e1a; }
+.demo-role-tabs .demo-role-active:hover { background: #183b7f; }
+.demo-header-actions { position: relative; display: flex; align-items: center; gap: 12px; }
+.demo-credit, .demo-reset { display: flex; align-items: center; justify-content: center; gap: 6px; color: #53627a; font-size: 11px; text-decoration: none; }
+.demo-reset { min-height: 36px; padding: 7px 10px; border: 1px solid #dce3ee; border-radius: 8px; background: #fff; font: inherit; font-size: 11px; cursor: pointer; }
+.demo-header a:focus-visible, .demo-header button:focus-visible { outline: 3px solid #5488d8; outline-offset: 3px; }
+.demo-reset-notice { position: absolute; top: 100%; right: 0; padding: 8px; border-radius: 6px; background: #122b5e; color: #fff; white-space: nowrap; font-size: 11px; }
+.demo-app .sidebar { top: var(--demo-header-height); }
+.demo-app .dashboard-main { min-height: calc(100vh - var(--demo-header-height)); }
+.demo-app .workspace-mobile-menu { top: calc(var(--demo-header-height) + 10px); }
+@media (max-width: 1100px) { .demo-header { gap: 12px; padding-inline: 16px; } .demo-credit span { display: none; } .demo-role-tabs a { padding-inline: 14px; } }
+@media (max-width: 700px) {
+  .demo-app { --demo-header-height: 120px; }
+  .demo-header { height: var(--demo-header-height); flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+  .demo-header-copy { flex: 1; min-width: 0; }
+  .demo-home { font-size: 17px; } .demo-home span { font-size: 11px; }
+  .demo-header-copy small { font-size: 9px; }
+  .demo-role-tabs { order: 3; flex-basis: 100%; }
+  .demo-role-tabs a { flex: 1; padding: 9px 8px; font-size: 12px; }
+  html[lang="ar"] .demo-role-tabs a { font-size: 11px; gap: 5px; }
+  .demo-header-actions { gap: 8px; } .demo-reset { padding-inline: 8px; } .demo-reset span { display: none; }
+}
