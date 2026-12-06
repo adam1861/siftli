@@ -6,6 +6,22 @@ import { localizedHref } from "@/lib/workspace-routes";
 export type Language = "fr" | "en" | "ar";
 
 const french: Record<string, string> = {
+  "No account needed · Sample requests stay in your browser.": "Sans compte · Les demandes fictives restent dans ce navigateur.",
+  "Sample requests": "Demandes de démonstration",
+  "DEMO LOAD BOARD": "DEMANDES DE DÉMONSTRATION",
+  "Demo shipment requests": "Demandes de transport fictives",
+  "Saved in this browser": "Enregistré dans ce navigateur",
+  "Close request": "Fermer la demande",
+  "Sample fleet · capacity, cargo and availability checked": "Flotte fictive · capacité, marchandises et disponibilité vérifiées",
+  "Sample route estimate · calculated {time}": "Estimation de démonstration · calculée le {time}",
+  "Changes are saved only in this browser.": "Les modifications sont enregistrées uniquement dans ce navigateur.",
+  "These details are saved only in this browser.": "Ces informations sont enregistrées uniquement dans ce navigateur.",
+  "Preparing sample route estimate…": "Préparation de l’estimation de démonstration…",
+  "Demo fuel assumption": "Hypothèse carburant de démonstration",
+  "This demo uses an editable fuel assumption. No live fuel service is connected.": "Cette démo utilise un prix du carburant modifiable, sans service de prix en direct.",
+  "The diesel price is a sample value you can edit.": "Le prix du diesel est une valeur fictive modifiable.",
+  "Demo routes, tolls and fuel costs are illustrative assumptions, not live quotes. Changes are saved only in this browser.": "Les trajets, péages et coûts du carburant sont des exemples, sans devis en temps réel. Les modifications restent dans ce navigateur.",
+  "Tolls are illustrative sample values by vehicle class. Unknown tolls are excluded from the estimate.": "Les péages sont des exemples par classe de véhicule. Les péages inconnus sont exclus de l’estimation.",
   "Profit": "Profit",
   "Siftli commission (%)": "Commission Siftli (%)",
   "Carrier freight before Siftli commission": "Tarif transporteur (hors commission Siftli)",
@@ -1437,6 +1453,22 @@ const workspaceFrench: Record<string, string> = {
 };
 
 const arabic: Record<string, string> = {
+  "No account needed · Sample requests stay in your browser.": "دون حساب · تبقى الطلبات التجريبية في هذا المتصفح.",
+  "Sample requests": "طلبات تجريبية",
+  "DEMO LOAD BOARD": "لوحة الشحنات التجريبية",
+  "Demo shipment requests": "طلبات نقل تجريبية",
+  "Saved in this browser": "محفوظ في هذا المتصفح",
+  "Close request": "إغلاق الطلب",
+  "Sample fleet · capacity, cargo and availability checked": "أسطول تجريبي · التحقق من السعة والبضائع والتوفر",
+  "Sample route estimate · calculated {time}": "تقدير مسار تجريبي · حُسب في {time}",
+  "Changes are saved only in this browser.": "تُحفظ التغييرات في هذا المتصفح فقط.",
+  "These details are saved only in this browser.": "تُحفظ هذه البيانات في هذا المتصفح فقط.",
+  "Preparing sample route estimate…": "جارٍ إعداد تقدير المسار التجريبي…",
+  "Demo fuel assumption": "سعر وقود افتراضي للتجربة",
+  "This demo uses an editable fuel assumption. No live fuel service is connected.": "يستخدم العرض سعر وقود افتراضيًا قابلًا للتعديل دون خدمة أسعار مباشرة.",
+  "The diesel price is a sample value you can edit.": "سعر الديزل قيمة تجريبية يمكنك تعديلها.",
+  "Demo routes, tolls and fuel costs are illustrative assumptions, not live quotes. Changes are saved only in this browser.": "المسارات والرسوم وتكاليف الوقود افتراضية وليست عروض أسعار مباشرة. تُحفظ التغييرات في هذا المتصفح فقط.",
+  "Tolls are illustrative sample values by vehicle class. Unknown tolls are excluded from the estimate.": "رسوم المرور قيم تجريبية حسب فئة المركبة. تُستبعد الرسوم غير المعروفة من التقدير.",
   "Siftli commission (%)": "عمولة سيفتلي (%)",
   "Carrier freight before Siftli commission": "أجرة النقل قبل عمولة سيفتلي",
   "Total price paid to carrier": "الإجمالي المدفوع للناقل",
@@ -2554,9 +2586,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const routeLanguage = window.location.pathname.split("/").filter(Boolean)[0];
-    const saved = routeLanguage === "fr" || routeLanguage === "en" || routeLanguage === "ar"
-      ? routeLanguage
-      : window.localStorage.getItem("siftli-language");
+    let saved = routeLanguage;
+    if (saved !== "fr" && saved !== "en" && saved !== "ar") {
+      try { saved = window.localStorage.getItem("siftli-language") ?? "fr"; }
+      catch { saved = "fr"; }
+    }
     if (saved === "fr" || saved === "en" || saved === "ar") {
       document.documentElement.lang = saved;
       document.documentElement.dir = saved === "ar" ? "rtl" : "ltr";
@@ -2566,6 +2600,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // Let the initial route-language restoration finish before updating the DOM.
+    if (!initialized) return;
     document.documentElement.lang = language;
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
     document.title = language === "fr"
@@ -2582,18 +2618,22 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
           ? "اعثر على شاحنة مناسبة في المغرب، وقارن بين الناقلين، واحجز شحنتك."
           : "Find the right truck in Morocco, compare carriers, and book your shipment.",
     );
-    if (initialized) window.localStorage.setItem("siftli-language", language);
+    try { window.localStorage.setItem("siftli-language", language); }
+    catch { /* Language switching still works when browser storage is blocked. */ }
   }, [initialized, language]);
 
   const setLanguage = useCallback((next: Language) => {
     document.documentElement.lang = next;
     document.documentElement.dir = next === "ar" ? "rtl" : "ltr";
-    window.localStorage.setItem("siftli-language", next);
+    try { window.localStorage.setItem("siftli-language", next); }
+    catch { /* Keep this visit usable without persistent storage. */ }
     setLanguageState(next);
   }, []);
 
   const value = useMemo(() => ({ language, setLanguage }), [language, setLanguage]);
-  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+  // The demo reads browser storage and the document language. Mount its screens
+  // after restoring that language so server and hydration text stay identical.
+  return <LanguageContext.Provider value={value}>{initialized ? children : <div className="demo-loading" role="status">Opening Siftli demo…</div>}</LanguageContext.Provider>;
 }
 
 export function useLanguage() {
