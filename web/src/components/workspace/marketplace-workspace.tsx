@@ -8,15 +8,17 @@ import {
 } from "lucide-react";
 import type { AccountRole } from "@/lib/account-roles";
 import type { WorkspacePage } from "@/lib/workspace-routes";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { LanguageToggle, currentLocale, t, useLanguage } from "@/lib/language";
 import { demoWorkspace, demoAction, insertDemo, updateDemo, removeDemoTruck, subscribeDemo, saveDemoFile, readDemoFile } from "@/lib/demo-store";
-import type { Profile, TruckRow, ShipmentFrequency, ShipmentStatus, CarrierPriceBreakdown, ShipmentRow, OfferRow, BookingRow, BookingReviewRow, RatingSummary, CarrierDocument, AdminProfile } from "@/lib/demo-types";
-import { demoRoadRoutes } from "@/lib/demo-routes";
+import type { Profile, TruckRow, ShipmentFrequency, CarrierPriceBreakdown, ShipmentRow, OfferRow, BookingRow, BookingReviewRow, RatingSummary, CarrierDocument, AdminProfile } from "@/lib/demo-types";
+import { demoToll } from "@/lib/demo-routes";
+import { useDemoRoadRoute } from "@/lib/use-demo-road-route";
 import { fetchAdmTollQuote } from "@/lib/adm-tolls";
-import { calculateTransportPrice, canonicalCity, cityNames, commissionIncludedInGrossPrice, defaultPricingParameters, type AdmTollQuote, type PricingParameters, type TruckType } from "@/lib/pricing";
+import { calculateTransportPrice, canonicalCity, cityNames, commissionIncludedInGrossPrice, defaultPricingParameters, type PricingParameters, type TruckType } from "@/lib/pricing";
 import { fetchRouteEstimate, formatRouteDuration, useRouteEstimate } from "@/lib/route-estimates";
-import { FreightMap, type FreightMapRoute } from "@/components/marketplace/freight-map";
+import { FreightMap } from "@/components/marketplace/freight-map";
 import {
   carrierDocumentDetailLabel, carrierDocumentNeedsDriver, carrierDocumentNeedsIssueDate, missingCompanyDocumentRequirements,
   missingTruckDocumentRequirements, isTruckDocumentEligible, carrierDocumentNeedsTruck, carrierDocumentScope,
@@ -499,7 +501,10 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   const [pageErrorPage, setPageErrorPage] = useState<WorkspacePage | "workspace">(activePage);
   const [reloadKey, setReloadKey] = useState(0);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try { return window.localStorage.getItem(`siftli-sidebar-${role}`) === "collapsed"; }
+    catch { return false; }
+  });
   const [newTruckOpen, setNewTruckOpen] = useState(false);
   const [docFile, setDocFile] = useState<File | null>(null);
   const [docType, setDocType] = useState<CarrierDocumentType>("company_registration");
@@ -513,14 +518,6 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   const [query, setQuery] = useState("");
   const [offerShipmentId, setOfferShipmentId] = useState<string | null>(null);
   const [pricingDraft, setPricingDraft] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    try {
-      setSidebarCollapsed(window.localStorage.getItem(`siftli-sidebar-${role}`) === "collapsed");
-    } catch {
-      setSidebarCollapsed(false);
-    }
-  }, [role]);
 
   function toggleSidebar() {
     setSidebarCollapsed((collapsed) => {
@@ -586,8 +583,6 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
   const myOffers = useMemo(() => role === "carrier" ? offers.filter((offer) => offer.carrier_id === profile?.id) : offers, [role, offers, profile?.id]);
   const pendingOffers = offers.filter((offer) => offer.status === "pending"
     && myShipments.some((shipment) => shipment.id === offer.shipment_id && shipment.status === "requested"));
-  const completedBookings = bookings.filter((booking) => booking.status === "delivered");
-  const activeBookings = bookings.filter((booking) => booking.status === "confirmed" || booking.status === "in_transit");
   const pendingCarriers = carrierProfiles.filter((carrier) => carrier.verification_status === "pending");
   const roleLabel = role === "shipper" ? "Shipper" : role === "carrier" ? "Carrier" : "Admin";
   const person = profile?.full_name || t("Account owner");
@@ -1009,7 +1004,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
       <aside className={`sidebar ${mobileNavOpen ? "sidebar-open" : ""}`}>
         <div className="sidebar-brand-row">
           <button className="brand-lockup functional-brand" type="button" onClick={onBackToMarketplace} title={t("Siftli workspace home")}>
-            <img className="brand-mark" src="/brand/siftli-mark.svg" alt="" />
+            <Image className="brand-mark" src="/brand/siftli-mark.svg" alt="" width={40} height={40} />
             <span className="brand-copy"><strong className="brand-name">{t("siftli")}</strong><span className="brand-descriptor">{t("FREIGHT, IN MOTION")}</span></span>
           </button>
           <button className="icon-button sidebar-collapse-toggle" type="button" aria-label={t(sidebarCollapsed ? "Expand navigation" : "Collapse navigation")} title={t(sidebarCollapsed ? "Expand navigation" : "Collapse navigation")} onClick={toggleSidebar}>
@@ -1079,7 +1074,7 @@ export function MarketplaceWorkspace({ role, activePage, onNavigate, onBackToMar
           <div className="document-viewer-content">
             {documentViewer.loading && <p role="status">{t("Loading private document…")}</p>}
             {!documentViewer.loading && documentViewer.url && (documentViewer.document.storage_path.toLowerCase().endsWith(".jpg") || documentViewer.document.storage_path.toLowerCase().endsWith(".jpeg") || documentViewer.document.storage_path.toLowerCase().endsWith(".png")
-              ? <img src={documentViewer.url} alt={t("Private carrier document")} />
+              ? <Image src={documentViewer.url} alt={t("Private carrier document")} width={1200} height={1600} unoptimized />
               : <iframe src={documentViewer.url} title={t("Private carrier document")} />)}
           </div>
           <footer className="document-viewer-footer">{documentViewer.document.storage_path.includes("demo-seed/") && t("Fictional demo document — not valid proof.")}</footer>
@@ -1158,12 +1153,8 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
 }) {
   const { language } = useLanguage();
   const [selectedId, setSelectedId] = useState<string | null>(loads[0]?.id ?? null);
-  const [priceDetailsOpen, setPriceDetailsOpen] = useState(false);
-  const closePriceDetails = useCallback(() => setPriceDetailsOpen(false), []);
-  const [roadRoute, setRoadRoute] = useState<FreightMapRoute | null>(null);
-  const [admTollQuote, setAdmTollQuote] = useState<AdmTollQuote | null>(null);
-  const [admTollLoaded, setAdmTollLoaded] = useState(false);
-  const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "error" | "unavailable" | "empty">("empty");
+  const [priceDetailsFor, setPriceDetailsFor] = useState<string | null>(null);
+  const closePriceDetails = useCallback(() => setPriceDetailsFor(null), []);
   const selected = loads.find((shipment) => shipment.id === selectedId) ?? loads[0] ?? null;
   const routeEstimate = useRouteEstimate(selected?.origin ?? "", selected?.destination ?? "", Boolean(selected));
   const selectedPricingTruck = selected?.target_truck_id
@@ -1172,56 +1163,12 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
   const pricingTruckType = (selectedPricingTruck?.vehicle_type ?? selected?.vehicle_type ?? "Any compatible truck") as TruckType | "Any compatible truck";
   const pricingAdmClass = selectedPricingTruck?.adm_class ?? 3;
 
-  useEffect(() => {
-    if (!selected || !routeEstimate.route) {
-      setAdmTollQuote(null);
-      setAdmTollLoaded(false);
-      return;
-    }
-    let active = true;
-    setAdmTollQuote(null);
-    setAdmTollLoaded(false);
-    void fetchAdmTollQuote(selected.origin, selected.destination, pricingAdmClass, routeEstimate.route.distanceKm)
-      .then((quote) => { if (active) setAdmTollQuote(quote); })
-      .catch(() => { if (active) setAdmTollQuote(null); })
-      .finally(() => { if (active) setAdmTollLoaded(true); });
-    return () => { active = false; };
-  }, [selected?.id, selected?.origin, selected?.destination, selected?.target_truck_id, pricingAdmClass, routeEstimate.route?.distanceKm]);
-
-  useEffect(() => {
-    if (selectedId && loads.some((shipment) => shipment.id === selectedId)) return;
-    setSelectedId(loads[0]?.id ?? null);
-  }, [loads, selectedId]);
-
-  useEffect(() => setPriceDetailsOpen(false), [selected?.id]);
-
-  useEffect(() => {
-    if (!selected) {
-      setRoadRoute(null);
-      setMapStatus("empty");
-      return;
-    }
-    let active = true;
-    const controller = new AbortController();
-    setRoadRoute(null);
-    setMapStatus("loading");
-    void demoRoadRoutes(selected.origin, selected.destination).then((result) => {
-      if (!active) return;
-      const route = result.routes?.find((item) => item.coordinates.length >= 2);
-      if (route) {
-        setRoadRoute({ id: selected.id, origin: route.origin, destination: route.destination, truckCount: 1, coordinates: route.coordinates });
-        setMapStatus("ready");
-      } else {
-        setMapStatus(result.configured === false ? "unavailable" : "error");
-      }
-    }).catch(() => {
-      if (active) setMapStatus("error");
-    });
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [selected?.id, selected?.origin, selected?.destination]);
+  const selectedOrigin = selected?.origin ?? "";
+  const selectedDestination = selected?.destination ?? "";
+  const { route: roadRoute, status: mapStatus } = useDemoRoadRoute(selectedOrigin, selectedDestination, selected?.id ?? "");
+  const admTollLoaded = Boolean(selected && routeEstimate.route);
+  const admTollQuote = admTollLoaded ? demoToll(selectedOrigin, selectedDestination, pricingAdmClass) : null;
+  const priceDetailsOpen = Boolean(selected && priceDetailsFor === selected.id);
 
   const returnFromBooking = selected?.match_return_from_booking_id
     ? bookings.find((booking) => booking.id === selected.match_return_from_booking_id) ?? null
@@ -1234,7 +1181,7 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
       return !truckHasBookingConflict(truck.id, selected, bookings);
     }) ?? null) : null;
   const mapRoutes = selected && roadRoute?.id === selected.id ? [roadRoute] : [];
-  const routeLabel = useCallback(() => selected ? `${t(selected.origin)} → ${t(selected.destination)}` : t("Selected road route"), [selected?.id, selected?.origin, selected?.destination, language]);
+  const routeLabel = () => selectedOrigin ? `${t(selectedOrigin, undefined, language)} → ${t(selectedDestination, undefined, language)}` : t("Selected road route", undefined, language);
   const estimatedDelivery = selected && routeEstimate.route
     ? (() => {
       const start = shipmentStartTimestamp(selected);
@@ -1273,7 +1220,7 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
             type="button"
             aria-pressed={shipment.id === selected?.id}
             className={`carrier-request-option${shipment.id === selected?.id ? " carrier-request-option-selected" : ""}`}
-            onClick={() => setSelectedId(shipment.id)}
+            onClick={() => { setSelectedId(shipment.id); setPriceDetailsFor(null); }}
           >
             <span className="carrier-request-ref">{shipmentReference(shipment.id)}</span>
             <strong className="carrier-request-route">{t(shipment.origin)} <ArrowRight size={13} aria-hidden="true" /> {t(shipment.destination)}</strong>
@@ -1319,7 +1266,7 @@ function CarrierOverview({ loads, trucks, bookings, pricing, realtimeConnected, 
               {returnFromBooking?.shipment && <div className="carrier-return-match-note"><Route size={14} /><span>{t("Return load after {route}", { route: shipmentRouteLabel(returnFromBooking.shipment) })} · {t("5-hour turnaround")}</span></div>}
               {estimatedCarrierMargin !== null && <div className={`carrier-margin-estimate${estimatedCarrierMargin < 0 ? " carrier-margin-estimate-negative" : ""}`}><span>{t("Profit")}</span><strong>{estimatedCarrierMargin.toLocaleString(currentLocale())} <small>MAD</small></strong></div>}
               <div className="carrier-price-details-control">
-                <Button className="carrier-route-offer" aria-haspopup="dialog" aria-expanded={priceDetailsOpen} onClick={() => setPriceDetailsOpen(true)}><FileText size={15} />{t("View price details")}</Button>
+                <Button className="carrier-route-offer" aria-haspopup="dialog" aria-expanded={priceDetailsOpen} onClick={() => setPriceDetailsFor(selected?.id ?? null)}><FileText size={15} />{t("View price details")}</Button>
               </div>
               <div className="carrier-overview-response-actions">
                 <Button disabled={busy || !canRespond || !selectedTruck} title={!canRespond ? t("Carrier documents need attention") : undefined} onClick={() => { if (selected && selectedTruck) onRespond(selected, selectedTruck, true); }}>{t("Accept at this price")}</Button>
@@ -1716,9 +1663,8 @@ function CarrierDetailDialog({ selection, onClose, onRespond, canRespond, busy, 
   const origin = shipment?.origin ?? responseShipment?.origin ?? "";
   const destination = shipment?.destination ?? responseShipment?.destination ?? "";
   const routeEstimate = useRouteEstimate(origin, destination, Boolean(origin && destination));
-  const [roadRoute, setRoadRoute] = useState<FreightMapRoute | null>(null);
-  const [mapState, setMapState] = useState<"loading" | "ready" | "unavailable">("loading");
   const shipmentId = isRequest ? selection.shipment.id : selection.offer.shipment_id;
+  const { route: roadRoute, status: mapState } = useDemoRoadRoute(origin, destination, shipmentId);
   const cargoType = shipment?.cargo_type ?? responseShipment?.cargo_type ?? "";
   const weight = shipment?.weight_tonnes ?? responseShipment?.weight_tonnes;
   const pickupDate = shipment?.pickup_date ?? responseShipment?.pickup_date ?? "";
@@ -1739,27 +1685,7 @@ function CarrierDetailDialog({ selection, onClose, onRespond, canRespond, busy, 
       ? offer.note?.includes("Another carrier was selected by the shipper") ? "Another carrier was selected" : "Declined by you"
       : "Waiting for shipper choice";
   const reference = shipmentReference(shipmentId);
-  const routeLabel = useCallback(() => `${t(origin)} → ${t(destination)}`, [origin, destination, language]);
-
-  useEffect(() => {
-    if (!origin || !destination) {
-      setRoadRoute(null);
-      setMapState("unavailable");
-      return;
-    }
-    let active = true;
-    const controller = new AbortController();
-    setRoadRoute(null);
-    setMapState("loading");
-    void demoRoadRoutes(origin, destination).then((result) => {
-      if (!active) return;
-      const route = result.routes?.find((item) => item.coordinates.length >= 2);
-      if (!route) { setMapState("unavailable"); return; }
-      setRoadRoute({ id: shipmentId, origin: route.origin, destination: route.destination, truckCount: 1, coordinates: route.coordinates });
-      setMapState("ready");
-    }).catch(() => { if (active) setMapState("unavailable"); });
-    return () => { active = false; controller.abort(); };
-  }, [origin, destination, shipmentId]);
+  const routeLabel = useCallback(() => `${t(origin, undefined, language)} → ${t(destination, undefined, language)}`, [origin, destination, language]);
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -2120,30 +2046,16 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
   ] as const;
   const [origin, setOrigin] = useState("Casablanca");
   const [destination, setDestination] = useState("Marrakech");
-  const [pickupDate, setPickupDate] = useState("");
-  const [pickupTime, setPickupTime] = useState("08:00");
+  const [initialPickup] = useState(defaultPickupSchedule);
+  const [pickupDate, setPickupDate] = useState(initialPickup.date);
+  const [pickupTime, setPickupTime] = useState(initialPickup.time);
   const [truckGroups, setTruckGroups] = useState<TruckGroup[]>([{ id: 1, vehicleType: "Container truck", quantity: "1", cargo: "General cargo", weight: "10" }]);
   const [nextTruckGroupId, setNextTruckGroupId] = useState(2);
   const [frequency, setFrequency] = useState<ShipmentFrequency>("once");
   const [frequencyDays, setFrequencyDays] = useState<number[]>([]);
   const [scheduleOpen, setScheduleOpen] = useState(false);
-  const [admTollQuote, setAdmTollQuote] = useState<AdmTollQuote | null>(null);
-  useEffect(() => {
-    const schedule = defaultPickupSchedule();
-    setPickupDate(schedule.date);
-    setPickupTime(schedule.time);
-  }, []);
   const routeState = useRouteEstimate(origin, destination);
-  const routeDistanceKm = routeState.route?.distanceKm ?? null;
-  useEffect(() => {
-    let active = true;
-    setAdmTollQuote(null);
-    if (routeDistanceKm === null) return () => { active = false; };
-    void fetchAdmTollQuote(origin, destination, 3, routeDistanceKm)
-      .then((quote) => { if (active) setAdmTollQuote(quote); })
-      .catch(() => { if (active) setAdmTollQuote(null); });
-    return () => { active = false; };
-  }, [origin, destination, routeDistanceKm]);
+  const admTollQuote = routeState.route ? demoToll(origin, destination, 3) : null;
   const totalTruckCount = truckGroups.reduce((total, group) => total + (Number(group.quantity) || 0), 0);
   const truckGroupsValid = truckGroups.length > 0 && truckGroups.length <= 100
     && truckGroups.every((group) => Number.isInteger(Number(group.quantity)) && Number(group.quantity) >= 1 && Number(group.quantity) <= 100
@@ -2212,7 +2124,7 @@ function ShipmentForm({ onSubmit, busy, pricing }: { onSubmit: (event: FormEvent
               <div className="shipper-truck-options">
                 {truckOptions.map(({ type, image, consumption }) => <label className={`shipper-truck-option ${group.vehicleType === type ? "is-selected" : ""}`} key={type}>
                   <input type="radio" name={`truck-type-${group.id}`} value={type} checked={group.vehicleType === type} onChange={() => updateTruckGroup(group.id, { vehicleType: type })} />
-                  <span className="shipper-truck-option-visual"><img className="shipper-truck-option-image" src={image} alt="" /><strong>{t(type)}</strong></span>
+                  <span className="shipper-truck-option-visual"><Image className="shipper-truck-option-image" src={image} alt="" width={320} height={180} /><strong>{t(type)}</strong></span>
                   <span className="shipper-truck-option-copy"><small>{t("Estimated consumption · {litres} L/100 km", { litres: consumption })}</small></span>
                   {group.vehicleType === type && <Check className="shipper-truck-selected" size={18} aria-hidden="true" />}
                 </label>)}
@@ -2355,8 +2267,7 @@ function LoadCard(props: {
   </article>;
 }
 function TruckForm({ onSubmit, busy }: { onSubmit: (event: FormEvent<HTMLFormElement>) => void; busy: boolean }) {
-  const [availableFrom, setAvailableFrom] = useState("");
-  useEffect(() => { setAvailableFrom(localTodayString()); }, []);
+  const [availableFrom, setAvailableFrom] = useState(localTodayString);
   return <form className="functional-create-form" onSubmit={onSubmit}>
     <div className="functional-form-grid">
       <label>{t("Truck label / model")}<input name="label" placeholder="Volvo FH 460" required minLength={2} maxLength={100} /></label>

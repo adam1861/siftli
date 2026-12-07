@@ -1,22 +1,25 @@
-# Current follow-up work
+# Roadmap
 
-**Updated 21 October 2026.** Status is based on the code and migrations in this checkout. Production access and remote database state were not checked during this update.
+This roadmap applies to the browser-only portfolio demo, not a live logistics operation.
 
-## Next
+## Implemented and verified
 
-- Verify the full workflow in a dedicated non-production environment: create and remove an open request, confirm that removal is blocked after booking, accept or decline a request as a carrier, update delivery status, and record commission settlement.
-- Reconcile the linked Supabase migration history with all twenty-six local migrations before applying another remote change. The 19 October production audit found migration-history drift; current remote state has not been rechecked.
-- Verify the direct-cash booking and commission workflow in a dedicated environment, and reconcile the settlement migration with remote history before production use.
-- Confirm the Vercel settings for Supabase, TomTom, OpenRouteService, and the scheduled diesel reference refresh. This checkout does not establish whether each remote setting is active.
-- Continue checking French, English, and Arabic copy and accessibility across public and authenticated screens.
-- Validate carrier cost assumptions, truck restrictions, document expiry/review operations, Moroccan legal and insurance requirements, cash settlement, and invoicing before a broad launch.
-- Treat automatic return-load discovery and ranking as a separate future feature; it is not implemented in the current app.
+- Public marketplace and direct Shipper / Carrier / Admin navigation.
+- Explainable cost-based pricing and stable quote snapshots.
+- Reverse-route matching, five-hour turnaround and reduced return pricing.
+- Carrier responses followed by shipper selection, booking-conflict checks and delivery updates.
+- Fictional document review, participant reviews, pricing controls and simulated commission settlement.
+- Browser persistence, local file storage, reset and blocked-storage fallback.
+- French, English and Arabic/RTL screens.
+- Workflow tests and a public-data guard. GitHub Actions reports lint, test and production-build results.
 
-## Implemented in source; production behavior still needs evidence
+## Next improvements
 
-- Admin operational indicators, carrier/document review, pricing controls, and manual commission status updates.
-- Diesel unit-price/source information in pricing surfaces, plus stored source and timestamp fields.
-- A carrier accepting the fixed recommended price confirms the booking immediately and closes competing responses. The shipper pays the carrier in cash; Siftli commission is recorded as separately due from the carrier.
-- A booking uses one compatible truck for the complete shipment route. Carrier trip plans, shared-route allocations, and segment-capacity reservations have been retired by the latest local migration.
-- The carrier accepts or declines the fixed recommended price; acceptance confirms the booking immediately.
-- A shipper can remove an open unbooked request, including its carrier responses. Confirmed bookings have no cancellation status or removal action.
+- Expand browser automation for keyboard navigation, mobile dialogs and language switching.
+- Add more illustrative route pairs and explain unknown tolls more clearly.
+- Cover storage-version migrations and consider export/import of fictional records.
+- Improve accessibility and document-preview handling across browsers.
+
+## Separate future research
+
+Partial-route return matching, calibrated carrier-specific costs, ML pricing and multi-stop optimization need additional design and evaluation. A production marketplace would also need authenticated access, durable backend transactions, reviewed storage policies, operational validation and payment handling. None is required to try this demo.

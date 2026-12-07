@@ -1,6 +1,8 @@
 # Siftli browser demo
 
-A Next.js portfolio demo by [@adam1861](https://github.com/adam1861), with public Shipper, Carrier and Admin tabs. No authentication service, SQL database, backend credentials, or routing API subscription is used.
+**[Try the live demo](https://siftli-xi.vercel.app/en)**
+
+A solo-built Next.js portfolio demo by [@adam1861](https://github.com/adam1861), with public Shipper, Carrier and Admin tabs. No authentication service, SQL database, backend credentials, or routing API subscription is used.
 
 ## Development
 
@@ -38,8 +40,10 @@ Quote calculations run locally. Known city pairs use sample route distance, dura
 
 Road geometry is read from `public/data/morocco-road-routes.json`, with reverse routes reused when needed. OpenStreetMap map tiles still require internet access. No authenticated API routes or request proxy remain.
 
-The existing `supabase/` directory and earlier product documents are historical references only. Supabase packages and runtime clients have been removed. Existing environment files are ignored by the demo; `.env.example` intentionally contains no credentials.
+The existing `supabase/` directory and [archived proposals](../docs/archive/) are historical references only. Supabase packages and runtime clients have been removed. Existing environment files are ignored by the demo; `.env.example` intentionally contains no credentials.
 
 ## Tests
 
 `npm test` uses Node's built-in test runner against the actual domain code. It covers role datasets, the request-to-review lifecycle, return pricing and turnaround, duplicate/conflicting bookings, price snapshots, reload persistence, reset, blocked storage and corrupt JSON recovery.
+
+For the solo contribution, pricing rationale and current architecture, see the [repository README](../README.md) and [architecture guide](../docs/architecture.md).

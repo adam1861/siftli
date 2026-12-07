@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowDownUp,
   ArrowRight,
@@ -146,9 +147,10 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
   const { language } = useLanguage();
   const [origin, setOrigin] = useState("Casablanca");
   const [destination, setDestination] = useState("Marrakech");
-  const [pickupDate, setPickupDate] = useState("");
-  const [pickupTime, setPickupTime] = useState("08:00");
-  const [minimumDate, setMinimumDate] = useState("");
+  const [initialPickup] = useState(nextPickupSchedule);
+  const [pickupDate, setPickupDate] = useState(initialPickup.date);
+  const [pickupTime, setPickupTime] = useState(initialPickup.time);
+  const [minimumDate] = useState(() => localDateString(new Date()));
   const [cargoType, setCargoType] = useState<CargoType>("Steel & metal");
   const [weight, setWeight] = useState("18.5");
   const [vehicleType, setVehicleType] = useState("Any compatible truck");
@@ -215,14 +217,6 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
     window.addEventListener("keydown", onKeyDown);
     return () => { window.removeEventListener("keydown", onKeyDown); previousFocus?.focus(); };
   }, [bookingOpen]);
-
-  useEffect(() => {
-    const today = localDateString(new Date());
-    const schedule = nextPickupSchedule();
-    setMinimumDate(today);
-    setPickupDate(schedule.date);
-    setPickupTime(schedule.time);
-  }, []);
 
   useEffect(() => {
     const load = () => {
@@ -429,7 +423,7 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
     <MarketplaceRoot className={`public-marketplace${embedded ? " embedded-marketplace-search" : ""}`} data-language={language}>
       <header className="public-header">
         <a className="public-brand" href="#top" aria-label={t("Siftli marketplace home")}>
-          <img src="/brand/siftli-mark.svg" alt="" />
+          <Image src="/brand/siftli-mark.svg" alt="" width={40} height={40} />
           <span><strong>{t("siftli")}</strong><small>{t("FREIGHT, IN MOTION")}</small></span>
         </a>
         <nav className="public-nav" aria-label={t("Main navigation")}>
@@ -504,7 +498,7 @@ export function PublicMarketplace({ onOpenWorkspace, embedded = false, onBooking
         <section className="public-cta-section"><div><span className="public-section-kicker">{t("READY WHEN YOU ARE")}</span><h2>{t("Describe your shipment and see what fits.")}</h2><p>{t("Search verified trucks and send a real booking request when you are ready.")}</p></div><a className="button button-primary" href="#find-truck">{t("Search trucks")}<ArrowRight size={15} /></a></section>
       </div>
 
-      <footer className="public-footer"><a className="public-brand public-brand-footer" href="#top"><img src="/brand/siftli-mark.svg" alt="" /><span><strong>{t("siftli")}</strong><small>{t("FREIGHT, IN MOTION")}</small></span></a><span>{t("Freight that moves both ways.")}</span><div className="public-footer-links"><Link href={localizedHref(language, "/a-propos")}>{t("About Siftli")}</Link><Link href={localizedHref(language, "/contact")}>{t("Contact")}</Link><Link href={localizedHref(language, "/comment-ca-marche")}>{t("How it works")}</Link></div><Link href={localizedHref(language, "/transporteurs")}>{t("Join as a carrier")}</Link></footer>
+      <footer className="public-footer"><a className="public-brand public-brand-footer" href="#top"><Image src="/brand/siftli-mark.svg" alt="" width={40} height={40} /><span><strong>{t("siftli")}</strong><small>{t("FREIGHT, IN MOTION")}</small></span></a><span>{t("Freight that moves both ways.")}</span><div className="public-footer-links"><Link href={localizedHref(language, "/a-propos")}>{t("About Siftli")}</Link><Link href={localizedHref(language, "/contact")}>{t("Contact")}</Link><Link href={localizedHref(language, "/comment-ca-marche")}>{t("How it works")}</Link></div><Link href={localizedHref(language, "/transporteurs")}>{t("Join as a carrier")}</Link></footer>
 
       {bookingOpen && <div className="auth-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeBooking(); }}>
         <section ref={bookingDialogRef} className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">

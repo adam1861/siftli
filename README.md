@@ -1,51 +1,76 @@
-# Siftli — interactive freight marketplace demo
+# Siftli — freight pricing and return-load matching
 
-Developed by [@adam1861](https://github.com/adam1861). A portfolio demonstration of a Morocco-focused freight marketplace, cost-based pricing engine, and discounted return-load workflow.
+**[Try the live demo →](https://siftli-xi.vercel.app/en)** · [Carrier workspace](https://siftli-xi.vercel.app/en/carrier) · [Architecture](docs/architecture.md)
 
-## Try the three roles
+[![Verification](https://github.com/adam1861/siftli/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/adam1861/siftli/actions/workflows/verify.yml)
 
-The header opens **Shipper**, **Carrier**, and **Admin** workspaces immediately. There are no accounts, passwords, or database connections.
+A Morocco-focused freight marketplace prototype connecting shippers with suitable trucks. It explores two practical problems: making a freight quote explainable and finding a useful load for a truck's return journey.
 
-- **Shipper:** create requests, review carrier responses and fictional documents, choose a carrier, and review completed deliveries.
-- **Carrier:** manage the sample fleet, accept or decline requests, explore return loads, and update deliveries.
-- **Admin:** review carriers and documents, inspect bookings, record simulated commission settlements, and edit pricing assumptions.
+**Solo developer: [@adam1861](https://github.com/adam1861).** I designed and implemented the application end to end during a freelance mission: interface, pricing engine, matching rules, booking workflows and original backend schema. I also adapted it into this public portfolio demo.
 
-The demo starts with fictional trucks, open requests, a pending carrier response, an outbound booking, a matching return load, and a completed trip. Try Carrier → load board to explore Marrakech → Casablanca after the sample Casablanca → Marrakech booking.
+[![Siftli carrier workspace showing a discounted return load, route map and pricing controls](docs/assets/siftli-carrier-demo.png)](https://siftli-xi.vercel.app/en/carrier)
+
+## Explore in 90 seconds
+
+No account, password, API key or installation is required.
+
+1. Open **Carrier** and select the sample Marrakech → Casablanca return load. Inspect its price breakdown and accept it.
+2. Switch to **Shipper → Carrier responses**, review the fictional documents, check the review confirmation and choose that carrier. This is the step that creates the booking.
+3. Explore **Admin → Pricing settings**, change an assumption, then create a new shipper request. Existing quotes keep their saved breakdown.
+
+The header switches between all three roles. **Reset demo** restores the fictional starting data. Each visitor has a separate dataset saved only in their browser.
+
+## What I built
+
+| Area | My implementation |
+| --- | --- |
+| Interface | Responsive marketplace and three role workspaces, with French, English and Arabic/RTL support. |
+| Pricing | Route distance/duration, load-adjusted fuel consumption, diesel price, driver/vehicle costs, tolls, carrier margin and commission. |
+| Matching | Truck type, cargo, capacity and availability checks; compatible reverse-route loads with a five-hour turnaround. |
+| Booking | Accept/decline responses, shipper selection after document review, conflict checks, delivery updates and participant reviews. |
+| Original backend | Database schema, SQL workflow functions, access policies and carrier-document verification. SQL migrations remain as historical engineering work. |
+| Public demo | Browser-local records/files, fictional fixtures, reset, privacy checks and automated workflow tests. |
+
+Stack: **Next.js · React · TypeScript · Tailwind CSS · Leaflet**. The original full-stack implementation used PostgreSQL/Supabase; the public build has no authentication service or shared database.
+
+## Technical decisions
+
+- **Explain costs before recommending a price.** Operating cost combines fuel, driver time, vehicle cost and known tolls. Carrier price uses `cost / (1 − margin)`, followed by rounding and commission. This is a deterministic cost model, not an ML model or negotiation engine.
+- **Constrain return matching.** A return load must reverse an existing trip, fit the same truck, avoid conflicting bookings and start at least five hours after the outbound arrival (using the later of estimated arrival and recorded delivery). Return pricing removes the carrier margin while retaining estimated operating costs and commission.
+- **Separate responses from bookings.** Carrier acceptance creates a response. The shipper reviews documents and chooses a carrier to confirm a booking; competing responses close.
+- **Preserve quoted prices.** Saved cost and commission snapshots prevent later admin edits from changing existing requests.
+- **Make the work easy to try.** localStorage holds demo records and IndexedDB holds fictional uploads, with an in-memory fallback when storage is blocked. Visitors need no backend setup and do not share records with other visitors.
+
+Route, fuel and toll inputs are **sample assumptions**, with approximate distances for some city pairs. Map tiles require internet access. Live GPS, automatic dispatch, actual payments, shared loads, multi-stop optimization and measured savings are outside the demo. See [pricing details](web/docs/moteur-tarification.md).
 
 ## Run locally
 
 ```sh
-cd web
+git clone https://github.com/adam1861/siftli.git
+cd siftli/web
 npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. No environment variables, Supabase project, Docker, or routing API credentials are required.
+Open http://localhost:3000. No environment variables or database setup are needed.
 
-## Browser persistence
-
-Demo records live in `localStorage` under `siftli-demo-v1`. Uploaded sample files live in the browser's IndexedDB. All three roles share the same local data, and changes survive refreshes. Each browser has its own independent demo; nothing is sent to a shared database. If browser storage is blocked, an in-memory fallback keeps the current visit usable and the header shows a notice.
-
-**Reset demo** restores the fictional examples and clears locally uploaded files. Clearing site data also removes the demo. Use fictional documents when trying uploads.
-
-## Pricing and return loads
-
-The engine uses distance, duration, fuel consumption, driver and vehicle costs, illustrative tolls, carrier margin, and platform commission. New requests retain their calculated price breakdown when pricing assumptions change.
-
-Compatible reverse-route loads can be offered after a five-hour turnaround buffer. Their price covers estimated operating costs plus platform commission, with the carrier margin removed. This is an illustrative business rule, not a guarantee that a truck will receive a return load or make a profit.
-
-Distances, durations, tolls and diesel prices are **sample assumptions**, not live quotes. Common routes have bundled sample values; other supported city pairs use approximate distance estimates. Map geometry is bundled; map tiles are loaded from OpenStreetMap.
-
-## Validation
+## Verification
 
 ```sh
 cd web
-npm run check:privacy
+npm run lint -- --max-warnings=0
 npm test
 npm run build
-npm run lint
 ```
 
-See [web/README.md](web/README.md) for implementation details. Existing `web/supabase/` migrations and older planning documents are retained as historical source material; the demo does not execute or connect to them.
+`npm test` also runs the public-data guard. Tests cover the request-to-review lifecycle, return pricing/turnaround, duplicate and conflicting bookings, quote snapshots, persistence, reset, blocked storage and malformed saved data. [GitHub Actions](https://github.com/adam1861/siftli/actions/workflows/verify.yml) runs lint, tests and a production build on pushes and pull requests.
 
-Public sample-data rules and exposure handling are documented in [SECURITY.md](SECURITY.md).
+## More detail
+
+- [Architecture and engineering decisions](docs/architecture.md)
+- [Current product context](context.md) and [roadmap](todo.md)
+- [Web app setup and source map](web/README.md)
+- [Public sample-data rules](SECURITY.md)
+- [Archived proposals](docs/archive/) — historical ideas, not current functionality
+
+Explore my other work on [GitHub](https://github.com/adam1861) or my [portfolio](https://www.adamlachkar.com/).

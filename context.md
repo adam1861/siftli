@@ -1,149 +1,29 @@
-# Siftli product context
+# Current product context
 
-**Updated 21 October 2026.** The product brief below includes long-term concepts. The current repository implements the marketplace and pricing foundations, but not the automatic return-load optimizer, predictive pricing, live GPS, or native mobile applications.
+Siftli is a solo-developed freelance freight marketplace project presented as a public, interactive portfolio demo. It connects sample shippers and carriers through explainable pricing, compatibility checks and a booking workflow.
 
-## Current product snapshot
+## What visitors can do
 
-Siftli is a Morocco-focused freight marketplace with public search and shipper, carrier, and admin workspaces in one Next.js web application backed by Supabase. Shippers create requests at the calculated fixed recommended price. Compatible carriers accept or decline that price; there are no counteroffers. Carriers manage trucks and availability, respond to compatible shipments, manage documents, and update booking status. Admins review carriers and documents and adjust cost assumptions. Each booking assigns one truck to the shipment's full origin-to-destination route; the app has no shared-load or multi-stop route option.
+- **Shipper:** search sample trucks, create requests, review carrier responses/documents, choose a carrier, follow delivery and leave reviews.
+- **Carrier:** manage sample trucks and documents, browse matching requests and return loads, accept/decline prices, update trip status and inspect earnings.
+- **Admin:** review sample carriers/documents, inspect operations, change pricing assumptions and record simulated commission settlement.
 
-When a carrier accepts the fixed recommended price, Siftli records the response for the shipper to review; this does not reserve the request. The shipper reviews the accepting carriers and their documents, then chooses one to create the booking and reserve the shipment. Before that point, the shipper can remove an open request; the request and its carrier responses are deleted. Once booked, the shipment cannot be removed, and the app has no cancellation status or action. For new requests, the shipper pays the total price in cash to the carrier, including Siftli's commission; the carrier receives the full amount and remits the commission to Siftli periodically. Older requests retain their previous commission calculation. The latest local migrations retire the former shared-route model and remove legacy cancellation states; production deployment has not been verified. The former ChariPay handlers have been removed from the local source, and old payment records are retained only as archived database history. Automatic return-load matching is not implemented.
+These are navigable demo roles, not authenticated accounts. Roles share records inside one visitor's browser; other visitors/devices have separate datasets. Uploaded fictional files are stored locally in IndexedDB. Reset restores the starting examples.
 
-The calculated recommended price is saved to the shipment request and is the fixed price presented to compatible carriers. A carrier can accept or decline it; the carrier cannot submit a different price. Route and traffic estimates use a representative truck profile and describe conditions when calculated, not a guaranteed future travel time. Read plan.md for the implementation status and web/docs/moteur-tarification.md for the formula and source limitations.
+## Rules implemented today
 
-## Original product vision
+Each request covers one truck and one complete route. Prices are calculated rather than negotiated. Carrier acceptance creates a response; only the shipper's choice confirms the booking. Open unbooked requests can be removed. Bookings progress through in-transit and delivered states.
 
-The sections that follow preserve the original product concept and economic rationale. Statements about automatic matching, dynamic/ML pricing, return discounts, and future feedback loops describe intended direction, not current functionality or measured results.
+Matching checks capacity, cargo, vehicle type, availability and booking windows. A return load must reverse an earlier trip and allow a five-hour turnaround after arrival. Return pricing removes the carrier margin, retaining estimated operating costs and commission.
 
----
-## 1. Core marketplace
-A shipper creates a transport request:
-Pickup A → Delivery B + cargo type + weight/volume + truck requirements + date/time.
-For example:
-22 tonnes of steel
-Casablanca → Marrakech
-Flatbed truck
-Pickup tomorrow at 08:00
+Price/commission snapshots keep existing requests stable when admin assumptions change. Payment and commission records are simulated; no money is transferred.
 
-Siftli then finds compatible trucks/drivers and lets the shipment be accepted/booked. Think of the interaction model of Uber/Glovo, but adapted to B2B freight, where cargo constraints, truck type, tonnage, loading/unloading, documents, and scheduling matter much more.
-## 2. Innovation #1 — Intelligent Pricing Engine
-Instead of simply asking the shipper or driver to guess a price, Siftli calculates a recommended transport price.
-A first model could be:
-\[
-P_{\text{recommended}}
-=
-C_{\text{fuel}}
-+
-C_{\text{driver}}
-+
-C_{\text{truck}}
-+
-C_{\text{tolls}}
-+
-C_{\text{traffic}}
-+
-C_{\text{loading}}
-+
-M_{\text{carrier}}
-+
-F_{\text{Siftli}}
-\]
-But the interesting part is making these components dynamic.
-For example, fuel cost could be estimated as:
-\[
-C_{\text{fuel}}
-=
-D
-\times
-\frac{\text{Consumption}}{100}
-\times
-P_{\text{diesel}}
-\]
-So for a 300 km trip, a truck consuming 32 L/100 km and diesel at 12 MAD/L:
-\[
-300\times\frac{32}{100}\times12
-=
-1152\text{ MAD}
-\]
-Then Siftli adjusts the recommendation according to distance, current fuel prices, truck type, cargo weight/volume, tolls, traffic/congestion, expected trip duration, loading/unloading time, origin/destination, demand for trucks, urgency, historical prices, and potentially weather/road conditions.
-Eventually this could become an ML model trained on completed Siftli trips:
-\[
-\hat P=f(
-distance,
-duration,
-fuel,
-traffic,
-truck,
-cargo,
-weight,
-route,
-time,
-demand,
-supply,
-...
-)
-\]
-The fixed recommended price is the only freight amount offered for a request. Carriers accept it or decline it; price negotiation is outside the product workflow.
-## 3. Innovation #2 — Empty-return matching
-This is potentially the strongest part of the concept.
-Suppose:
-\[
-A \xrightarrow[\text{loaded}]{5000\ MAD} B
-\]
-Normally the truck then does:
-\[
-B \xrightarrow[\text{empty}]{0\ MAD} A
-\]
-The truck owner is already paying for fuel, driver time, depreciation, etc. on the return.
-Siftli knows that the truck will be in B, knows approximately when it becomes available, and knows its likely return destination.
-The platform can therefore search automatically for shipments such as:
-\[
-B \rightarrow A
-\]
-or even:
-\[
-B' \rightarrow A'
-\]
-where \(B'\) is reasonably close to B and \(A'\) is reasonably close to the truck's return route.
-Now a second shipper can receive a discounted offer:
-Return Trip Opportunity
-Normal estimated price: 4,700 MAD
-Return-trip price: 3,200 MAD
-Truck available tomorrow after 15:00
+## Architecture and boundaries
 
-The shipper gets cheaper transport, while the carrier converts an otherwise empty trip into additional revenue.
-The important economic insight is that the return price doesn't necessarily have to cover the entire cost of B → A, because part of that cost was going to exist anyway.
-So you can optimize:
-\[
-\text{Return Match Score}
-=
-f(
-\text{extra distance},
-\text{extra time},
-\text{cargo compatibility},
-\text{truck compatibility},
-\text{schedule},
-\text{return destination},
-\text{revenue}
-)
-\]
-Rather than only matching exact B → A routes.
-## 4. This gives Siftli a powerful feedback loop
-Every completed trip generates information:
-request → recommended price → proposed price → accepted price → truck → cargo → actual duration → route → return trip → final outcome
-That data improves the pricing engine.
-At the same time, every shipment creates a potential future truck position:
-\[
-Shipment(A,B)
-\Rightarrow
-TruckAvailable(B,t)
-\]
-That improves return-trip matching.
-More shippers → more shipments → more possible return loads → higher truck utilization → lower prices → more attractive platform → more shippers and carriers.
-## 5. How I'd define Siftli technically
-I wouldn't describe Siftli merely as "Uber for trucks."
-A stronger definition is:
-Siftli is an intelligent freight marketplace connecting shippers with truck owners and drivers. It uses dynamic pricing to estimate fair transportation costs and route-matching algorithms to monetize empty return trips, reducing transportation costs for shippers while increasing truck utilization and carrier revenue.
+The active app is Next.js/React/TypeScript with a browser-local domain store. It has no Supabase client, login service, server-side database connection or routing API credentials. Quotes use sample distances/durations and illustrative fuel/toll inputs. Bundled geometry supports road maps; OpenStreetMap tiles require internet access.
 
-And architecturally, I would treat it as four engines, not just an app:
-Marketplace → Pricing Engine → Matching Engine → Empty-Return Optimization Engine
-with tracking, payments, verification, ratings, notifications and analytics surrounding them.
+The earlier full-stack schema and workflow functions remain in `web/supabase/migrations/` as historical engineering work. The public demo does not execute them.
+
+Live GPS, automatic dispatch, ML pricing, partial-route backhauls, shared loads, multi-stop optimization, actual payments and a native mobile app are outside this demo. No customer adoption or quantified savings are claimed.
+
+See [architecture](docs/architecture.md), [pricing](web/docs/moteur-tarification.md) and the [roadmap](todo.md). Original ideas are preserved separately in [the archive](docs/archive/product-vision.md).

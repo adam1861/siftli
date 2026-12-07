@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { localizedHref } from "@/lib/workspace-routes";
 
 export type Language = "fr" | "en" | "ar";
@@ -2565,24 +2565,32 @@ const arabic: Record<string, string> = {
 type LanguageContextValue = { language: Language; setLanguage: (language: Language) => void };
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>("fr");
-  const [initialized, setInitialized] = useState(false);
+function readBrowserLanguage(): Language {
+  const route = window.location.pathname.split("/").filter(Boolean)[0];
+  if (route === "fr" || route === "en" || route === "ar") return route;
+  try {
+    const saved = window.localStorage.getItem("siftli-language");
+    return saved === "en" || saved === "ar" ? saved : "fr";
+  } catch { return "fr"; }
+}
 
-  useEffect(() => {
-    const routeLanguage = window.location.pathname.split("/").filter(Boolean)[0];
-    let saved = routeLanguage;
-    if (saved !== "fr" && saved !== "en" && saved !== "ar") {
-      try { saved = window.localStorage.getItem("siftli-language") ?? "fr"; }
-      catch { saved = "fr"; }
-    }
-    if (saved === "fr" || saved === "en" || saved === "ar") {
-      document.documentElement.lang = saved;
-      document.documentElement.dir = saved === "ar" ? "rtl" : "ltr";
-      setLanguageState(saved);
-    }
-    setInitialized(true);
-  }, []);
+function subscribeBrowserLanguage(listener: () => void) {
+  window.addEventListener("popstate", listener);
+  window.addEventListener("storage", listener);
+  window.addEventListener("siftli-language-change", listener);
+  return () => {
+    window.removeEventListener("popstate", listener);
+    window.removeEventListener("storage", listener);
+    window.removeEventListener("siftli-language-change", listener);
+  };
+}
+
+const serverLanguage = () => null;
+
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const restoredLanguage = useSyncExternalStore(subscribeBrowserLanguage, readBrowserLanguage, serverLanguage);
+  const initialized = restoredLanguage !== null;
+  const language = restoredLanguage ?? "fr";
 
   useEffect(() => {
     // Let the initial route-language restoration finish before updating the DOM.
@@ -2612,7 +2620,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     document.documentElement.dir = next === "ar" ? "rtl" : "ltr";
     try { window.localStorage.setItem("siftli-language", next); }
     catch { /* Keep this visit usable without persistent storage. */ }
-    setLanguageState(next);
+    window.dispatchEvent(new Event("siftli-language-change"));
   }, []);
 
   const value = useMemo(() => ({ language, setLanguage }), [language, setLanguage]);
@@ -2628,9 +2636,7 @@ export function useLanguage() {
 }
 
 function activeLanguage(): Language {
-  if (typeof document === "undefined") return "fr";
-  const language = document.documentElement.lang;
-  return language === "en" || language === "ar" ? language : "fr";
+  return typeof window === "undefined" ? "fr" : readBrowserLanguage();
 }
 
 function makeInterpolatedTranslations(dictionary: Record<string, string>) {

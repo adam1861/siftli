@@ -77,11 +77,11 @@ export function FreightMap({ routes, label, routeLabel, zoomInLabel, zoomOutLabe
         attributionControl: false,
         preferCanvas: true,
       });
-      L.control.zoom({ zoomInTitle: zoomInLabel, zoomOutTitle: zoomOutLabel }).addTo(map);
+      L.control.zoom().addTo(map);
       L.control.attribution({ prefix: false }).addTo(map);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · Routing by <a href="https://openrouteservice.org" target="_blank" rel="noreferrer">openrouteservice.org by HeiGIT</a>'.replace(/Routing by/, routeAttributionLabel),
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>',
       }).addTo(map);
 
       mapRef.current = map;
@@ -108,6 +108,20 @@ export function FreightMap({ routes, label, routeLabel, zoomInLabel, zoomOutLabe
       rendererRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (!mapReady) return;
+    const container = containerRef.current;
+    const map = mapRef.current;
+    for (const [selector, title] of [[".leaflet-control-zoom-in", zoomInLabel], [".leaflet-control-zoom-out", zoomOutLabel]]) {
+      const control = container?.querySelector(selector);
+      control?.setAttribute("title", title);
+      control?.setAttribute("aria-label", title);
+    }
+    const attribution = `${routeAttributionLabel} <a href="https://openrouteservice.org" target="_blank" rel="noreferrer">openrouteservice.org by HeiGIT</a>`;
+    map?.attributionControl.addAttribution(attribution);
+    return () => { map?.attributionControl.removeAttribution(attribution); };
+  }, [mapReady, routeAttributionLabel, zoomInLabel, zoomOutLabel]);
 
   useEffect(() => {
     const map = mapRef.current;

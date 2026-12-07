@@ -6,7 +6,7 @@
 
 **Tagline:** Freight that moves both ways.
 
-The tagline expresses the long-term brand ambition. Automatic return-load matching is not a current product capability.
+The demo illustrates this idea through compatible reverse-route matching and a reduced return-price rule. It does not promise that every trip receives a return load.
 
 **Personality:** Capable, direct, transparent, and grounded in the day-to-day realities of shipping. The identity should feel trustworthy to B2B operators without looking like legacy logistics software.
 
@@ -50,4 +50,4 @@ Example labels: “Suggested price”, “Compatible truck”, “Available afte
 
 ## Implementation note
 
-The current web app uses Geist Sans and Geist Mono, with the palette above defined as CSS variables in web/src/app/globals.css. The logo source remains web/public/brand/siftli-mark.svg. The visual guidance is stable; product capability and rollout status are tracked in plan.md rather than this brand document.
+The current web app uses Inter and Geist Mono. The implemented color tokens are defined in web/src/app/globals.css; the palette above is the original brand reference. The logo source remains web/public/brand/siftli-mark.svg. The visual guidance is stable; product capability and rollout status are tracked in plan.md rather than this brand document.
