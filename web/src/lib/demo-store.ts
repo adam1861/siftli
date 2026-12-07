@@ -47,10 +47,10 @@ function priceShipment(input: Partial<ShipmentRow>, pricing: PricingParameters, 
 
 export function createDemoState(): DemoState {
   const profiles: Profile[] = [
-    { id: demoProfileIds.shipper, role: "shipper", full_name: "Demo Shipper", company_name: "Atlas Cargo · Demo", phone: "", email: "shipper@example.com", verification_status: "approved" },
-    { id: demoProfileIds.carrier, role: "carrier", full_name: "Demo Carrier", company_name: "Beldi Transport · Demo", phone: "", email: "carrier@example.com", verification_status: "approved" },
-    { id: demoProfileIds.admin, role: "admin", full_name: "Demo Admin", company_name: "Siftli · Demo", phone: "", email: "admin@example.com", verification_status: "approved" },
-    { id: "demo-pending-carrier", role: "carrier", full_name: "Sample Carrier", company_name: "New Fleet · Demo", phone: "", verification_status: "pending" },
+    { id: demoProfileIds.shipper, role: "shipper", full_name: "Demo Shipper", company_name: "Demo Shipper Company", phone: "", email: "shipper@example.com", verification_status: "approved" },
+    { id: demoProfileIds.carrier, role: "carrier", full_name: "Demo Carrier", company_name: "Demo Carrier Company", phone: "", email: "carrier@example.com", verification_status: "approved" },
+    { id: demoProfileIds.admin, role: "admin", full_name: "Demo Admin", company_name: "Demo Operations", phone: "", email: "admin@example.com", verification_status: "approved" },
+    { id: "demo-pending-carrier", role: "carrier", full_name: "Demo Pending Carrier", company_name: "Demo Pending Carrier Company", phone: "", verification_status: "pending" },
   ];
   const trucks: TruckRow[] = ["Container truck", "Curtainsider", "Refrigerated", "Tanker truck"].map((vehicle_type, index) => ({
     id: `demo-truck-${index}`, carrier_id: demoProfileIds.carrier, label: `${vehicle_type} ${index + 1} · Demo`, vehicle_type,

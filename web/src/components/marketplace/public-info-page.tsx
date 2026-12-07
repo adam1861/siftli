@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, ArrowUpRight, Mail, MapPinned, PackageCheck, Truck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, MapPinned, PackageCheck, Truck } from "lucide-react";
 import { LanguageToggle, t, useLanguage } from "@/lib/language";
 import { localizedHref } from "@/lib/workspace-routes";
 
@@ -96,14 +96,14 @@ const pageCopy: Record<InfoPage, InfoPageCopy> = {
     introduction: "Whether you ship goods or run a carrier fleet, share what would make freight search and coordination more useful for your team.",
     sectionKicker: "START A CONVERSATION",
     sectionTitle: "Tell us what you would like to move forward.",
-    sectionDescription: "For this MVP, email is the most direct way to get in touch. We welcome feedback from both sides of the marketplace.",
+    sectionDescription: "This is a portfolio demo. Explore the source or contact the developer through their public GitHub profile.",
     cards: [
-      { number: "01", title: "Shipper feedback", description: "Tell us about your routes, cargo requirements and what you need to compare before booking.", href: "mailto:demo@example.com?subject=Shipper%20feedback", linkLabel: "Email Siftli" },
-      { number: "02", title: "Carrier feedback", description: "Share the vehicle types, availability and fixed-price response flow that would fit your operations.", href: "mailto:demo@example.com?subject=Carrier%20feedback", linkLabel: "Email Siftli" },
-      { number: "03", title: "General questions", description: "Questions about using Siftli or getting your organization started are welcome too.", href: "mailto:demo@example.com?subject=Siftli%20question", linkLabel: "Write to us" },
+      { number: "01", title: "Shipper feedback", description: "Tell us about your routes, cargo requirements and what you need to compare before booking.", href: "https://github.com/adam1861/siftli", linkLabel: "View repository" },
+      { number: "02", title: "Carrier feedback", description: "Share the vehicle types, availability and fixed-price response flow that would fit your operations.", href: "https://github.com/adam1861/siftli", linkLabel: "View repository" },
+      { number: "03", title: "General questions", description: "Questions about using Siftli or getting your organization started are welcome too.", href: "https://github.com/adam1861", linkLabel: "View developer profile" },
     ],
-    noteTitle: "Contact the Siftli team.",
-    noteDescription: "Send a note to demo@example.com and include the best way to reach you.",
+    noteTitle: "About this portfolio demo.",
+    noteDescription: "The demo contains fictional records. Developer credit and contact are available through the linked public GitHub profile.",
     ctaTitle: "Prefer to explore first?",
     ctaDescription: "Explore the sample marketplace or switch roles using the tabs above.",
     ctaLabel: "Search freight",
@@ -167,7 +167,7 @@ export function PublicInfoPage({ page }: { page: InfoPage }) {
           </div>
         </section>
 
-        <section className="public-info-note"><span className="public-info-note-icon">{contactPage ? <Mail size={19} /> : <PackageCheck size={19} />}</span><div><h2>{t(copy.noteTitle)}</h2><p>{t(copy.noteDescription)}</p></div>{contactPage && <a href="mailto:demo@example.com">demo@example.com<ArrowUpRight size={14} /></a>}</section>
+        <section className="public-info-note"><span className="public-info-note-icon">{contactPage ? <ArrowUpRight size={19} /> : <PackageCheck size={19} />}</span><div><h2>{t(copy.noteTitle)}</h2><p>{t(copy.noteDescription)}</p></div>{contactPage && <a href="https://github.com/adam1861">@adam1861<ArrowUpRight size={14} /></a>}</section>
 
         <section className="public-cta-section"><div><span className="public-section-kicker">{t("SIFTLI FREIGHT MARKETPLACE")}</span><h2>{t(copy.ctaTitle)}</h2><p>{t(copy.ctaDescription)}</p></div><Link className="button button-primary" href={localizedHref(language, copy.ctaHref)}>{t(copy.ctaLabel)}<ArrowRight size={15} /></Link></section>
       </div>

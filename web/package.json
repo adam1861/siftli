@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test scripts/test-demo.cjs"
+    "test": "node scripts/check-public-data.mjs && node --test scripts/test-demo.cjs",
+    "check:privacy": "node scripts/check-public-data.mjs"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

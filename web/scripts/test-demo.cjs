@@ -97,7 +97,7 @@ test('edits persist across a fresh module load and reset restores sample data', 
   const fresh = require(join(output, 'demo-store.js'));
   assert.equal(fresh.demoWorkspace('shipper').profile.company_name, 'Browser test company');
   success(store.resetDemo());
-  assert.equal(store.demoWorkspace('shipper').profile.company_name, 'Atlas Cargo · Demo');
+  assert.equal(store.demoWorkspace('shipper').profile.company_name, 'Demo Shipper Company');
 });
 
 test('unavailable browser storage leaves the demo usable for the current visit', () => {

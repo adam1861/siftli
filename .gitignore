@@ -1,0 +1,25 @@
+# Credentials and local environment overrides
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+
+# Local database copies, private uploads and audit reports
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.sql.gz
+/private-audit/
+/backups/
+/uploads/
+/web/uploads/
+/gitleaks*.json
+*secrets-report*.json

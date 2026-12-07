@@ -12,6 +12,7 @@ npm run dev
 Open http://localhost:3000. French, English and Arabic routes remain available under `/fr`, `/en` and `/ar`. Workspaces can be opened directly, for example `/en/carrier` or `/fr/admin/pricing`.
 
 ```sh
+npm run check:privacy
 npm test
 npm run build
 npm start

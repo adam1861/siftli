@@ -40,9 +40,12 @@ Distances, durations, tolls and diesel prices are **sample assumptions**, not li
 
 ```sh
 cd web
+npm run check:privacy
 npm test
 npm run build
 npm run lint
 ```
 
 See [web/README.md](web/README.md) for implementation details. Existing `web/supabase/` migrations and older planning documents are retained as historical source material; the demo does not execute or connect to them.
+
+Public sample-data rules and exposure handling are documented in [SECURITY.md](SECURITY.md).

@@ -1,42 +1,14 @@
-# Siftli — implementation status and product plan
+# Siftli — demo implementation notes
 
-**Current code reviewed: 21 October 2026.** This status summary describes the repository and local migrations, not a fresh production audit. Provider credentials, scheduled jobs, remote migration history, and production behavior were not checked during this update.
+The current application is a browser-only portfolio demonstration. See README.md and web/README.md for the supported workflow and local setup.
 
-## What is implemented in this repository
+- Shipper, Carrier and Admin are fictional roles visitors can switch between without authentication.
+- Requests, responses, bookings, reviews and pricing assumptions are saved only in the visitor's browser.
+- Pricing uses sample route/toll assumptions. Return matches use the reverse route and a five-hour turnaround buffer.
+- Retained SQL migrations document the earlier architecture. Production account fixtures and operational audit records are excluded from the public tree.
 
-| Area | Current source state | Readiness boundary |
-|---|---|---|
-| Public marketplace | Guest search, route map, public information pages, French/English/Arabic UI | Live results and road geometry depend on configured services. |
-| Shipper workspace | Shipment requests at a calculated fixed recommended price, removal of open unbooked requests, carrier accept/decline responses, shipper selection after document review, bookings, reviews, profile | A request can be removed only before booking; choosing an accepted response creates the booking and reserves it. The shipper pays the carrier directly in cash. |
-| Carrier workspace | Fleet, availability, compatible fixed-price requests, accept/decline responses, documents, earnings, reviews, booking status | A booking assigns one truck to the shipment's full route. No native mobile app or live GPS tracking. |
-| Admin workspace | Carrier and document review, operations, pricing controls, operational indicators | Admin role is assigned to a trusted account outside signup. |
-| Pricing | Deterministic cost estimates using TomTom truck routes, editable assumptions, diesel reference data, and mapped ADM tolls | Representative truck dimensions; no future-traffic forecast, learned pricing model, or calibrated carrier-specific costs. |
-| Booking/settlement | Carrier acceptance is a response for shipper review; the shipper confirms the booking by choosing an accepted offer after checking documents. The shipper pays the gross recommended total in cash to the carrier, including Siftli's commission, which the carrier remits periodically | New requests snapshot the commission rate and amount; older requests retain their previous calculation. The old ChariPay route handlers have been removed locally. |
-| Data and access | Supabase Auth, PostgreSQL, RLS, private document storage, database workflow functions | Production policies, storage, secrets, and migration history need environment-level checks. |
+The historical architecture proposal below describes design ideas, not a connection to a live customer environment.
 
-The implementation is a single Next.js 16.4.2 App Router application using React 19, TypeScript, Tailwind CSS 4, Leaflet, and Supabase. No separate FastAPI service, React Native app, Redis service, or PostGIS routing service is present. See web/README.md for local setup and server-side environment variables.
-
-The latest local migrations retire shared-route fields, assign accepted shipments to a dedicated truck, allow removal of unbooked requests, and remove shipment/booking cancellation states and legacy demo rows. The last recorded production audit (19 October) found migration-history drift when ten local migrations existed. Supabase was rechecked on 21 October, and the commission inclusion and quote snapshot migrations are applied remotely; reconcile any older migration-history drift before applying other migrations.
-
-## Current workflow summary
-
-A shipper creates a request with the calculated recommended total, including Siftli's commission, which is fixed for that request. The shipper can remove the request while it is still open and unbooked; this also removes its carrier responses. Verified carriers with a compatible truck can accept or decline it. Accepted responses remain available for the shipper to compare, including the carrier documents; choosing one response creates the single booking and reserves the request. Booked shipments cannot be cancelled or removed in the app. The shipper pays the full total directly to the carrier in cash. The carrier receives the full amount and remits Siftli's included commission periodically. Carriers can update confirmed bookings to in-transit and delivered; participants can review after delivery.
-
-The app does not create carrier trip plans or shared-route allocations. Each accepted shipment is assigned to one compatible truck for its complete route. Automatic return-load discovery and ranking are also future work. See web/docs/moteur-tarification.md for pricing details and web/docs/rapport-test-global.md for dated production observations versus code-level status.
-
-## Next priorities
-
-1. Validate open-request removal before booking, blocked removal after booking, fixed-price carrier acceptance/refusal, shipper selection after document review, commission tracking, and delivery in a dedicated non-production environment.
-2. Run the full workflow, RLS, document storage, dedicated-truck availability, and review checks in a dedicated non-production environment.
-3. Reconcile Supabase migration history and verify deployment secrets and scheduled jobs before another remote schema change.
-4. Design and measure a backhaul matching policy before describing automatic return-load optimization as a product capability.
-5. Validate real carrier costs, truck restrictions, document expiry operations, legal responsibilities, insurance, invoicing, and settlement before a broad launch.
-
-## Original product and architecture proposal
-
-The detailed blueprint below preserves the original product and technical proposal. Any older negotiation-based pricing references are superseded: the current product uses a fixed calculated request price that carriers accept or decline. Recommendations for a separate backend, mobile apps, providers, roadmap, and launch targets are planning material, not the as-built architecture or verified status. The implementation summary above is the source of truth for what exists in this repository.
-
----
 ## Original technical blueprint
 PRODUCT BLUEPRINT • VERSION 1.0 • OCTOBER 2026
 Siftli is a digital freight marketplace connecting businesses that need to transport large quantities of goods with truck owners, logistics companies, and drivers.
